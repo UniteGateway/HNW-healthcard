@@ -1,0 +1,165 @@
+/**
+ * Master screen inventory — single source of truth for docs/screen-inventory.md, docs/screen-route-map.md
+ * and the web app's route registry. Modules 01–28 form the master plan (the spec states 420 screens, but its per-module lists sum to 434 — all 434 are tracked); Module 29 is the
+ * Healthcare Infrastructure & Resource Rental Marketplace.
+ *
+ * Status is only "IMPLEMENTED" when the screen is wired to working APIs — not merely rendered.
+ */
+export type ScreenStatus = 'IMPLEMENTED' | 'PARTIAL' | 'PLANNED';
+
+export interface ScreenDef {
+  id: string;
+  module: string;
+  moduleName: string;
+  name: string;
+  role: string;
+  route: string;
+  status: ScreenStatus;
+  api: string[];
+  db: string[];
+  tests: string;
+}
+
+interface ModuleDef {
+  no: number;
+  name: string;
+  base: string;
+  role: string;
+  phase: number;
+  screens: string[];
+}
+
+const M = (no: number, name: string, base: string, role: string, phase: number, screens: string): ModuleDef => ({
+  no,
+  name,
+  base,
+  role,
+  phase,
+  screens: screens.split(',').map((s) => s.trim()).filter(Boolean),
+});
+
+export const MASTER_MODULES: ModuleDef[] = [
+  M(1, 'Public Website', '/', 'Guest', 1, 'Homepage, About HNW, How HNW Works, Health Solutions, Wealth Solutions, Membership Benefits, Membership Comparison, Hospital Network, Doctor Network, Diagnostic Network, HNWmart Preview, Corporate Membership, Gift a Card, Become a Partner, Partner Categories, Health Camp & Events, Success Stories, News & Blog, Contact Us, FAQ, Legal & Privacy, Careers'),
+  M(2, 'Authentication & Onboarding', '/auth', 'Guest', 1, 'Splash, Language Selection, Welcome Walkthrough, Sign In, Mobile OTP, Email Verification, Registration, Profile Details, Family Setup, Address & Location, Identity Verification, Consent Management, Membership Selection, Checkout, Payment Confirmation, Digital Card Activation, Physical Card Delivery, Biometric Login, Account Recovery, Notification Preferences'),
+  M(3, 'Membership Cards', '/membership', 'HNW Member', 1, 'Membership Home, Digital Card, Platinum, Gold, Silver, Oxygen, Elite Preview, Card Comparison, Upgrade, Renewal, Transactions, Benefit Ledger, Gift Membership, Gift Redemption, Family Card Management, Corporate Activation, Physical Card Tracking, Card Replacement, Usage Analytics, QR Verification'),
+  M(4, 'Member Dashboard', '/member', 'HNW Member', 1, 'Unified Home, Health Summary, Wealth Summary, Quick Actions, Member Profile, Family Dashboard, Personalized Recommendations, Notifications, Calendar, Activity Timeline, Saved Services, Partner Directory, Help, Settings, Accessibility, Account Deactivation'),
+  M(5, 'Hospitals & OPD', '/hospitals', 'HNW Member', 1, 'Hospital Search, Map, Profile, Specialties, Free OPD Slots, Doctor Availability, Booking, Confirmation, Upcoming Appointments, Rescheduling, Cancellation, Check-In, QR Check-In, Consultation Summary, Specialist Referral, Bed Request, Admission Assistance, Discharge Summary, Billing, Insurance Coordination'),
+  M(6, 'Telemedicine', '/telemedicine', 'HNW Member', 1, 'Instant Doctor Home, Available Doctors, Doctor Profile, Specialty Filter, Call Queue, Audio Call, Video Call, In-Call Chat, Share Medical Reports, Consultation Notes, E-Prescription, Follow-Up, Consultation History, Second Opinion, Feedback, Urgent Care Guidance'),
+  M(7, 'Labs & Medical Records', '/diagnostics', 'HNW Member', 1, 'Diagnostic Home, Lab Search, Lab Profile, Test Catalogue, Free Test Entitlements, MRI/CT Booking, Slot Booking, Home Sample Collection, Preparation Instructions, Confirmation, Sample Tracking, Report Viewer, Historical Results, Trend Charts, Upload Record, Medical Vault, Doctor Sharing, Consent History'),
+  M(8, 'Pharmacy', '/pharmacy', 'HNW Member', 2, 'Pharmacy Home, Medicine Search, Nearby Pharmacies, Prescription Upload, Prescription Validation, Product Details, Generic Comparison, Cart, Checkout, Discount Eligibility, Address, Delivery Tracking, Refill Reminder, Order History, Returns, Pharmacist Request'),
+  M(9, 'Blood Bank', '/blood-bank', 'HNW Member', 3, 'Blood Bank Home, Availability Search, Directory, Request Form, Request Tracking, Donor Registration, Eligibility Screening, Donor Matching, Donation Appointment, Donation History, Blood Drives, Donor Recognition'),
+  M(10, 'HNWmart', '/mart', 'HNW Member', 2, 'Marketplace Home, Categories, Search, Listings, Product Details, Vendor Storefront, Comparison, Reviews, Wishlist, Cart, Coupons, Checkout, Shipping, Payments, Confirmation, Tracking, Orders, Returns, Subscriptions, Support, Recommendations, Organic Store, Nutrition Store, Fitness Store'),
+  M(11, 'Referral & Cashback', '/rewards', 'HNW Member', 2, 'Rewards Dashboard, Referral Program, Referral Code, Share Link, Referral Network, Conversion Status, Cashback Products, Campaign Details, Progress Meter, Qualifying Referrals, Reward Calculation, Reward Wallet, Transaction History, Withdrawal, Payout Details, Disputes'),
+  M(12, 'Wealth & Finance', '/wealth', 'HNW Member', 3, 'Wealth Dashboard, Financial Profile, Bank Directory, Loan Marketplace, Personal Loans, Medical Loans, Secured Loans, Eligibility, Application, Documents, Status, Comparison, Insurance Marketplace, Product Details, Insurance Application, Policy Vault, Claim Assistance, Investment Education, Investment Opportunities, Savings Goals, Calculators, Advisor Booking, Bank Card, Transactions'),
+  M(13, 'Fitness & Lifestyle', '/wellness', 'HNW Member', 3, 'Wellness Dashboard, Fitness Assessment, Fitness Plan, Workout Tracker, BMI Trends, Nutrition Assessment, Meal Plan, Dietitian Booking, Weight Management, Wearables, Sleep Dashboard, Mental Wellness, Meditation, Challenges, Travel Offers, Hotels'),
+  M(14, 'BSquare Children', '/bsquare', 'Family Account Manager', 3, 'BSquare Welcome, Child Registration, Parental Consent, Child Card, Health Dashboard, Growth Percentiles, Pediatric Screening, Nutrition, Developmental Assessment, Cognitive Activities, School Calendar, Expert Booking, Reports, Parent Guidance, Safety Education, Wellness Plan, School Communications, Child Privacy'),
+  M(15, 'Community', '/community', 'HNW Member', 3, 'Community Home, Groups, Discussion Feed, Post Details, Create Post, Events, Health Camp Registration, Event Ticket, Volunteering, CSR, Adoption Information, Safety Reporting'),
+  M(16, 'Hospital Dashboard', '/portal/hospital', 'Hospital Administrator', 1, 'Login, Overview, Profile, Departments, Doctor Roster, OPD Allocation, Appointment Queue, Check-In, Member Verification, Admission Requests, Patient Access, Billing, Analytics, Staff Permissions'),
+  M(17, 'Doctor Dashboard', '/portal/doctor', 'Doctor', 1, 'Login, Verification, Profile, Calendar, Live Status, Consultation Queue, Patient Summary, Video Consultation, Clinical Notes, E-Prescription, Diagnostic Referral, Follow-Ups, Earnings, Analytics'),
+  M(18, 'Laboratory Dashboard', '/portal/lab', 'Diagnostic Laboratory', 1, 'Login, Overview, Profile, Test Catalogue, Free Slot Allocation, Calendar, Check-In, Sample Collection, Report Upload, Equipment Capacity, Settlements, Analytics'),
+  M(19, 'Pharmacy Dashboard', '/portal/pharmacy', 'Pharmacy', 2, 'Login, Overview, Verification, Catalogue, Inventory, Prescription Verification, Orders, Fulfillment, Delivery Assignment, Discount Rules, Returns, Reports'),
+  M(20, 'Blood Bank Dashboard', '/portal/blood-bank', 'Blood Bank', 3, 'Login, Overview, Licensing, Inventory, Blood Type & Expiry, Requests, Donors, Calendar, Testing Records, Blood Drives'),
+  M(21, 'Seller Dashboard', '/portal/seller', 'HNWmart Seller', 2, 'Registration, Verification, Overview, Catalogue, Add Product, Inventory, Orders, Shipping, Returns, Promotions, Settlements, Analytics, Reviews, Support'),
+  M(22, 'Financial Partner Dashboard', '/portal/finance-partner', 'Bank / NBFC / Insurance Partner', 3, 'Login, Verification, Overview, Offers, Consented Leads, Applications, KYC Review, Underwriting, Disbursement Tracking, Insurance Administration, Claims, Analytics'),
+  M(23, 'Corporate Dashboard', '/portal/corporate', 'Corporate HR Administrator', 2, 'Login, Profile, Dashboard, Employee Enrollment, Bulk Purchase, Card Allocation, Gifting, Billing, Benefit Utilization, HR Reports'),
+  M(24, 'School Dashboard', '/portal/school', 'School Administrator', 3, 'Login, Profile, Overview, Student Enrollment, Parental Consent, Camp Scheduling, Attendance, Aggregate Reports, Expert Coordination, Safeguarding'),
+  M(25, 'Health Kiosk Dashboard', '/portal/kiosk', 'Kiosk Operator / Franchise Partner', 3, 'Welcome/Login, Operator Overview, Card Scan, Membership Sale, Device Check, Vital Capture, Measurement Result, Doctor Referral, Earnings, Maintenance'),
+  M(26, 'Super Admin', '/admin', 'HNW Platform Administrator', 1, 'Admin Login, Executive Dashboard, Members, Membership Plans, Partner Approval, Hospitals, Doctors, Labs, Pharmacies, Blood Banks, Sellers, Financial Partners, Corporates/Schools, Kiosks, Appointments, Orders, Payments, Rewards, Fraud Monitoring, Campaigns, Support, Compliance, Permissions, Analytics'),
+  M(27, 'AI & IoT', '/ai', 'HNW Member', 4, 'AI Assistant, Health Summary, Wellness Recommendations, Symptom Guidance, Medical Report Explanation, Financial Education Assistant, Product Discovery, Doctor Matching, Wearable Manager, Device Readings, Health Alert Review, AI Transparency'),
+  M(28, 'Support, Safety & Security', '/support', 'HNW Member', 1, 'Help Center, Support Ticket, Live Chat, Grievance Tracker, Emergency Directory, Privacy Dashboard, Data Export, Data Deletion, Device Sessions, Two-Factor Authentication'),
+];
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/** Explicit routes for screens that are implemented elsewhere than the generated path. */
+const OVERRIDES: Record<string, Partial<ScreenDef>> = {
+  'M01-001': { route: '/', status: 'IMPLEMENTED', api: ['GET /api/marketplace/stats'], tests: 'e2e' },
+  'M01-014': { route: '/partner/register', status: 'IMPLEMENTED', api: ['POST /api/providers'], db: ['Organization'], tests: 'api+e2e' },
+  'M02-004': { route: '/login', status: 'IMPLEMENTED', api: ['POST /api/auth/login'], db: ['User', 'Session'], tests: 'api+e2e' },
+  'M02-007': { route: '/register', status: 'IMPLEMENTED', api: ['POST /api/auth/register'], db: ['User'], tests: 'api' },
+  'M05-016': { route: '/marketplace/search?vertical=HOSPITAL_BED', status: 'PARTIAL', api: ['GET /api/marketplace/search', 'POST /api/bookings'], db: ['Resource', 'Booking'], tests: 'api+e2e' },
+  'M16-010': { route: '/partner', status: 'PARTIAL', api: ['GET /api/orgs/:orgId/bookings/incoming'], db: ['Booking'], tests: 'api' },
+  'M18-010': { route: '/partner', status: 'PARTIAL', api: ['GET /api/orgs/:orgId/resources'], db: ['Resource', 'AvailabilityWindow'], tests: 'api' },
+  'M26-001': { route: '/login', status: 'IMPLEMENTED', api: ['POST /api/auth/login'], db: ['User'], tests: 'api' },
+  'M26-005': { route: '/admin/marketplace/verifications', status: 'IMPLEMENTED', api: ['GET /api/admin/verifications', 'POST /api/admin/orgs/:id/review'], db: ['Organization', 'Credential'], tests: 'api' },
+  'M26-022': { route: '/admin/marketplace/verifications', status: 'PARTIAL', api: ['GET /api/admin/verifications'], db: ['Credential', 'AuditEvent'], tests: 'api' },
+};
+
+/** Module 29 — HNW Healthcare Infrastructure & Resource Rental Marketplace. */
+export const MODULE_29_SCREENS: Array<Omit<ScreenDef, 'id' | 'module' | 'moduleName'>> = [
+  // Member / customer experience
+  { name: 'Marketplace Home', role: 'Guest / Member / Provider', route: '/marketplace', status: 'IMPLEMENTED', api: ['GET /api/marketplace/stats'], db: ['Resource'], tests: 'e2e' },
+  { name: 'Search & Results (location, specialty, vertical)', role: 'Guest / Member / Provider', route: '/marketplace/search', status: 'IMPLEMENTED', api: ['GET /api/marketplace/search'], db: ['Resource', 'Facility', 'AvailabilityWindow'], tests: 'api+e2e' },
+  { name: 'Resource Detail & Availability Calendar', role: 'Guest / Member / Provider', route: '/marketplace/resources/[id]', status: 'IMPLEMENTED', api: ['GET /api/marketplace/resources/:id', 'GET /api/marketplace/resources/:id/availability'], db: ['Resource', 'PricingPlan', 'AvailabilityWindow'], tests: 'api+e2e' },
+  { name: 'Provider Public Profile & Ratings', role: 'Guest / Member / Provider', route: '/marketplace/providers/[id]', status: 'IMPLEMENTED', api: ['GET /api/marketplace/providers/:id'], db: ['Organization', 'Rating'], tests: 'api' },
+  { name: 'Booking Request (quote, eligibility, compliance notices)', role: 'Member / Provider (B2B)', route: '/marketplace/resources/[id]/book', status: 'IMPLEMENTED', api: ['POST /api/marketplace/quote', 'POST /api/bookings'], db: ['Booking', 'BookingChecklistItem', 'BookingPatientInfo'], tests: 'api+e2e' },
+  { name: 'My Bookings', role: 'Member', route: '/marketplace/bookings', status: 'IMPLEMENTED', api: ['GET /api/bookings/mine'], db: ['Booking'], tests: 'api+e2e' },
+  { name: 'Booking Detail (timeline, checklist, agreement, payments, rating, dispute)', role: 'Member / Provider', route: '/marketplace/bookings/[id]', status: 'IMPLEMENTED', api: ['GET /api/bookings/:id', 'POST /api/bookings/:id/*'], db: ['Booking', 'Contract', 'Payment', 'Invoice', 'Rating', 'Dispute'], tests: 'api' },
+  { name: 'Service Agreement', role: 'Member / Provider', route: '/marketplace/bookings/[id]/agreement', status: 'IMPLEMENTED', api: ['GET /api/bookings/:id', 'POST /api/bookings/:id/contract/accept'], db: ['Contract'], tests: 'api' },
+  { name: 'Invoice', role: 'Member / Provider / Admin', route: '/marketplace/invoices/[id]', status: 'IMPLEMENTED', api: ['GET /api/invoices/:id'], db: ['Invoice', 'InvoiceLine'], tests: 'api' },
+  // Provider side
+  { name: 'Provider Registration', role: 'Provider', route: '/partner/register', status: 'IMPLEMENTED', api: ['POST /api/providers'], db: ['Organization', 'OrgMembership'], tests: 'api' },
+  { name: 'Provider Workspace Selector', role: 'Provider', route: '/partner', status: 'IMPLEMENTED', api: ['GET /api/me'], db: ['OrgMembership'], tests: 'api' },
+  { name: 'Hospital Dashboard', role: 'Hospital Administrator', route: '/partner/[orgId]', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/dashboard'], db: ['Booking', 'Resource'], tests: 'api' },
+  { name: 'Doctor Dashboard', role: 'Doctor', route: '/partner/[orgId]', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/dashboard'], db: ['Booking', 'Professional'], tests: 'api' },
+  { name: 'Lab Dashboard', role: 'Diagnostic Laboratory', route: '/partner/[orgId]', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/dashboard'], db: ['Booking', 'Resource'], tests: 'api' },
+  { name: 'Equipment Owner Dashboard', role: 'Equipment Owner', route: '/partner/[orgId]', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/dashboard'], db: ['Booking', 'Resource'], tests: 'api' },
+  { name: 'Staffing Agency Dashboard', role: 'Staffing Agency', route: '/partner/[orgId]', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/dashboard'], db: ['Booking', 'Professional'], tests: 'api' },
+  { name: 'Verification & Credentials', role: 'Provider', route: '/partner/[orgId]/verification', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/compliance', 'POST /api/orgs/:orgId/credentials', 'POST /api/orgs/:orgId/submit-verification'], db: ['Credential'], tests: 'api' },
+  { name: 'Professionals Roster', role: 'Staffing Agency / Doctor / Hospital', route: '/partner/[orgId]/professionals', status: 'IMPLEMENTED', api: ['GET/POST /api/orgs/:orgId/professionals'], db: ['Professional', 'Credential'], tests: 'api' },
+  { name: 'Listings', role: 'Provider', route: '/partner/[orgId]/listings', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/resources'], db: ['Resource'], tests: 'api' },
+  { name: 'Create Listing (pricing, cancellation, B2C opt-in)', role: 'Provider', route: '/partner/[orgId]/listings/new', status: 'IMPLEMENTED', api: ['POST /api/orgs/:orgId/resources'], db: ['Resource', 'PricingPlan'], tests: 'api' },
+  { name: 'Listing Manager & Availability Calendar', role: 'Provider', route: '/partner/[orgId]/listings/[id]', status: 'IMPLEMENTED', api: ['POST /api/orgs/:orgId/resources/:id/availability', 'POST /api/orgs/:orgId/resources/:id/census', 'POST /api/orgs/:orgId/resources/:id/submit'], db: ['AvailabilityWindow', 'CensusUpdate'], tests: 'api' },
+  { name: 'Incoming Requests & Approvals', role: 'Provider', route: '/partner/[orgId]/requests', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/bookings/incoming', 'POST /api/bookings/:id/approve'], db: ['Booking'], tests: 'api' },
+  { name: 'Outgoing B2B Bookings', role: 'Hospital / Provider', route: '/partner/[orgId]/outgoing', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/bookings/outgoing'], db: ['Booking'], tests: 'api' },
+  { name: 'Booking Workspace (provider)', role: 'Provider', route: '/partner/[orgId]/bookings/[id]', status: 'IMPLEMENTED', api: ['GET /api/bookings/:id', 'POST /api/bookings/:id/*'], db: ['Booking', 'BookingChecklistItem'], tests: 'api' },
+  { name: 'Finance: Invoices, Payments & Settlements', role: 'Provider', route: '/partner/[orgId]/finance', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/finance'], db: ['Invoice', 'Settlement', 'LedgerEntry'], tests: 'api' },
+  { name: 'Ratings & Performance', role: 'Provider', route: '/partner/[orgId]/performance', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/performance'], db: ['Rating', 'Booking'], tests: 'api' },
+  { name: 'Utilization & Revenue Analytics', role: 'Provider', route: '/partner/[orgId]/analytics', status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/analytics'], db: ['Booking', 'AvailabilityWindow'], tests: 'api' },
+  // Admin
+  { name: 'Marketplace Admin Overview', role: 'HNW Administrator', route: '/admin/marketplace', status: 'IMPLEMENTED', api: ['GET /api/admin/overview'], db: ['Booking', 'Organization'], tests: 'api' },
+  { name: 'Provider & Credential Verification Queue', role: 'HNW Administrator', route: '/admin/marketplace/verifications', status: 'IMPLEMENTED', api: ['GET /api/admin/verifications', 'POST /api/admin/orgs/:id/review', 'POST /api/admin/credentials/:id/review'], db: ['Organization', 'Credential'], tests: 'api' },
+  { name: 'Listing Approval Queue', role: 'HNW Administrator', route: '/admin/marketplace/listings', status: 'IMPLEMENTED', api: ['GET /api/admin/resources', 'POST /api/admin/resources/:id/review'], db: ['Resource'], tests: 'api' },
+  { name: 'Bookings Monitor', role: 'HNW Administrator', route: '/admin/marketplace/bookings', status: 'IMPLEMENTED', api: ['GET /api/admin/bookings'], db: ['Booking'], tests: 'api' },
+  { name: 'Dispute Management', role: 'HNW Administrator', route: '/admin/marketplace/disputes', status: 'IMPLEMENTED', api: ['GET /api/admin/disputes', 'POST /api/admin/disputes/:id/resolve'], db: ['Dispute', 'Refund'], tests: 'api' },
+  { name: 'Settlements & Ledger', role: 'HNW Administrator', route: '/admin/marketplace/settlements', status: 'IMPLEMENTED', api: ['GET /api/admin/settlements', 'POST /api/admin/bookings/:id/settle'], db: ['Settlement', 'LedgerTransaction'], tests: 'api' },
+  { name: 'Marketplace Analytics', role: 'HNW Administrator', route: '/admin/marketplace/analytics', status: 'IMPLEMENTED', api: ['GET /api/admin/analytics'], db: ['Booking'], tests: 'api' },
+  { name: 'Audit Log', role: 'HNW Administrator', route: '/admin/marketplace/audit', status: 'IMPLEMENTED', api: ['GET /api/admin/audit'], db: ['AuditEvent'], tests: 'api' },
+];
+
+export function buildScreenInventory(): ScreenDef[] {
+  const out: ScreenDef[] = [];
+  for (const m of MASTER_MODULES) {
+    const mod = `M${String(m.no).padStart(2, '0')}`;
+    m.screens.forEach((name, i) => {
+      const id = `${mod}-${String(i + 1).padStart(3, '0')}`;
+      const route = i === 0 ? m.base : `${m.base === '/' ? '' : m.base}/${slugify(name)}`;
+      out.push({
+        id,
+        module: mod,
+        moduleName: m.name,
+        name,
+        role: m.role,
+        route,
+        status: 'PLANNED',
+        api: [],
+        db: [],
+        tests: 'none',
+        ...OVERRIDES[id],
+      });
+    });
+  }
+  MODULE_29_SCREENS.forEach((s, i) => {
+    out.push({ id: `M29-${String(i + 1).padStart(3, '0')}`, module: 'M29', moduleName: 'Healthcare Infrastructure Marketplace', ...s });
+  });
+  return out;
+}
+
+export const MODULE_PHASE: Record<string, number> = Object.fromEntries(
+  MASTER_MODULES.map((m) => [`M${String(m.no).padStart(2, '0')}`, m.phase]),
+);

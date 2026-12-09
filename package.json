@@ -1,0 +1,19 @@
+{
+  "name": "hnw-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "HNW — Health & Wealth platform monorepo",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build:packages": "pnpm --filter @hnw/design-tokens --filter @hnw/validation run build",
+    "build": "pnpm build:packages && pnpm --filter @hnw/api run build && pnpm --filter @hnw/web run build",
+    "dev:api": "pnpm --filter @hnw/api run dev",
+    "dev:web": "pnpm --filter @hnw/web run dev",
+    "db:migrate": "pnpm --filter @hnw/api run db:migrate",
+    "db:seed": "pnpm --filter @hnw/api run db:seed",
+    "test": "pnpm build:packages && pnpm --filter @hnw/validation run test && pnpm --filter @hnw/api run test",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts --trace off",
+    "typecheck": "pnpm -r run typecheck"
+  }
+}
