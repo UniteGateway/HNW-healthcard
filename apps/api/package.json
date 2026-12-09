@@ -9,9 +9,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "db:seed": "ts-node --transpile-only prisma/seed.ts",
-    "db:reset": "prisma migrate reset --force --skip-seed",
-    "test": "dotenv -e .env.test -- prisma migrate reset --force --skip-seed --skip-generate && dotenv -e .env.test -- jest --runInBand"
+    "db:seed": "node --env-file=.env -r ts-node/register/transpile-only prisma/seed.ts",
+    "test": "dotenv -e .env.test -- prisma migrate deploy && dotenv -e .env.test -- jest --runInBand"
   },
   "dependencies": {
     "@hnw/validation": "workspace:*",

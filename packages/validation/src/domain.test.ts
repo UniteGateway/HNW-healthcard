@@ -150,6 +150,11 @@ describe('booking state machine', () => {
 });
 
 describe('schemas', () => {
+  it('accepts Indian mobile numbers with or without country code', async () => {
+    const { zIndianMobile } = await import('./schemas');
+    for (const ok of ['9876543210', '6123456789', '+919876543210', '+91 9876543210', '919876543210']) expect(zIndianMobile.safeParse(ok).success).toBe(true);
+    for (const bad of ['5876543210', '98765', '+1 9876543210', '98765432100']) expect(zIndianMobile.safeParse(bad).success).toBe(false);
+  });
   it('booking request requires acknowledgement and org for B2B', () => {
     const base = { resourceId: 'r', pricingPlanId: 'p', startsAt: '2026-01-01T10:00:00Z', endsAt: '2026-01-01T12:00:00Z', purpose: 'Elective surgery', acknowledgedNotices: true };
     expect(bookingRequestSchema.safeParse({ ...base, requesterType: 'MEMBER' }).success).toBe(true);

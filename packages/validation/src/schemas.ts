@@ -24,7 +24,8 @@ export const zCredentialType = z.enum(values(CredentialType));
 export const zRequesterType = z.enum(values(RequesterType));
 export const zUrgency = z.enum(values(Urgency));
 
-const indianMobile = z.string().regex(/^\+?91?[6-9]\d{9}$/, 'Enter a valid Indian mobile number');
+const indianMobile = z.string().trim().regex(/^(?:\+?91[- ]?)?[6-9]\d{9}$/, 'Enter a valid Indian mobile number');
+export const zIndianMobile = indianMobile;
 const pincode = z.string().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit PIN code');
 const isoDate = z.coerce.date();
 
