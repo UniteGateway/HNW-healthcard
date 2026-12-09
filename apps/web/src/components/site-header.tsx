@@ -47,7 +47,7 @@ export function SiteHeader() {
           ) : (
             <>
               <LinkButton href="/login" variant="ghost" size="sm">Sign in</LinkButton>
-              <LinkButton href="/register" size="sm" className="hidden sm:block">Join HNW</LinkButton>
+              <LinkButton href="/register" size="sm" className="hidden sm:inline-flex">Join HNW</LinkButton>
             </>
           )}
           <button className="rounded-full p-2 md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>
