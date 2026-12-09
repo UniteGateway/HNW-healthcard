@@ -160,19 +160,33 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-orange">{eyebrow}</p>}
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy sm:text-3xl">{title}</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-navy sm:text-[2rem]">{title}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-600">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
-export function Stat({ label, value, hint, tone }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: 'default' | 'alert' }) {
+const STAT_ACCENT = {
+  navy: { chip: 'bg-navy-50 text-navy', bar: 'bg-navy' },
+  orange: { chip: 'bg-orange-50 text-orange-600', bar: 'bg-orange' },
+  gold: { chip: 'bg-amber-50 text-amber-700', bar: 'bg-gold' },
+  green: { chip: 'bg-emerald-50 text-emerald-700', bar: 'bg-emerald-500' },
+  red: { chip: 'bg-red-50 text-red-700', bar: 'bg-red-500' },
+} as const;
+export type StatAccent = keyof typeof STAT_ACCENT;
+/** KPI tile. `icon` renders in a tinted chip; `tone="alert"` switches the accent to orange and adds a marker bar. */
+export function Stat({ label, value, hint, tone, icon, accent = 'navy', className }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: 'default' | 'alert'; icon?: ReactNode; accent?: StatAccent; className?: string }) {
+  const a = STAT_ACCENT[tone === 'alert' ? 'orange' : accent];
   return (
-    <Card className={cn('p-4', tone === 'alert' && 'ring-orange-200 bg-orange-50/50')}>
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-navy">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+    <Card className={cn('relative h-full overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-lift', className)}>
+      {tone === 'alert' && <div aria-hidden className={cn('absolute inset-y-0 left-0 w-1', a.bar)} />}
+      <div className="relative flex items-start justify-between gap-3">
+        <p className="text-[13px] font-medium leading-snug text-slate-500">{label}</p>
+        {icon && <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl [&_svg]:h-5 [&_svg]:w-5', a.chip)} aria-hidden>{icon}</span>}
+      </div>
+      <p className="relative mt-2 text-[1.75rem] font-bold leading-none tracking-tight text-navy">{value}</p>
+      {hint && <p className="relative mt-2 text-xs text-slate-500">{hint}</p>}
     </Card>
   );
 }

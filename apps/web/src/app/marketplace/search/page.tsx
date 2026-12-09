@@ -3,7 +3,8 @@ import { Suspense, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { SearchX, LocateFixed } from 'lucide-react';
-import { Button, Card, EmptyState, ErrorState, Field, Input, LoadingBlock, PageHeader, Select } from '@hnw/ui';
+import { Button, Card, EmptyState, ErrorState, Field, Input, LoadingBlock, Select } from '@hnw/ui';
+import { IMG, PageHero, VERTICAL_IMAGE } from '@/components/visuals';
 import { BedType, EquipmentClass, StaffRole, VERTICAL_LABELS } from '@hnw/validation';
 import { api, qs } from '@/lib/api';
 import { humanize, fromLocalInput } from '@/lib/format';
@@ -30,10 +31,11 @@ function SearchInner() {
   const v = params.vertical;
   const page = Number(params.page || 1);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <PageHeader eyebrow="Search" title={v ? VERTICAL_LABELS[v as keyof typeof VERTICAL_LABELS] : 'All healthcare infrastructure'} description="Only HNW-verified providers with current licences appear in results." />
+    <div>
+      <PageHero size="sm" image={VERTICAL_IMAGE[v] ?? IMG.hospital} eyebrow="Search the marketplace" title={v ? VERTICAL_LABELS[v as keyof typeof VERTICAL_LABELS] : 'All healthcare infrastructure'} description="Only HNW-verified providers with current licences appear in results." />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <Card className="h-fit space-y-4 p-4" aria-label="Filters">
+        <Card className="h-fit space-y-4 p-5 lg:sticky lg:top-24" aria-label="Filters">
           <Field label="Vertical" htmlFor="f-v">
             <Select id="f-v" value={v} onChange={(e) => set({ vertical: e.target.value, bedType: '', staffRole: '', equipmentClass: '' })}>
               <option value="">All verticals</option>
@@ -88,7 +90,7 @@ function SearchInner() {
           ) : (
             <>
               <p className="mb-3 text-sm text-slate-600" aria-live="polite">{q.data.total} result{q.data.total === 1 ? '' : 's'}</p>
-              <div className="grid gap-4 xl:grid-cols-2">{q.data.results.map((r) => <ResourceCard key={r.id} r={r} />)}</div>
+              <div className="grid gap-5 md:grid-cols-2">{q.data.results.map((r) => <ResourceCard key={r.id} r={r} />)}</div>
               {q.data.total > q.data.pageSize && (
                 <div className="mt-6 flex justify-center gap-2">
                   <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>Previous</Button>
@@ -99,6 +101,7 @@ function SearchInner() {
             </>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

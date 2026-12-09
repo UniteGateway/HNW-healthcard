@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle } from 'lucide-react';
-import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, LoadingBlock, PageHeader, Stat, Table, Td } from '@hnw/ui';
+import { AlertTriangle, BedDouble, CalendarClock, FileCheck2, Gavel, IndianRupee, Inbox, LayoutGrid, Send } from 'lucide-react';
+import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, LoadingBlock, Stat, Table, Td } from '@hnw/ui';
+import { GlassStat, IMG, ORG_IMAGE, WelcomeBanner } from '@/components/visuals';
 import { CREDENTIAL_LABELS, type CredentialType } from '@hnw/validation';
 import { api } from '@/lib/api';
 import { ago, fmtDate, fmtDateTime, formatINR, humanize } from '@/lib/format';
@@ -45,6 +46,11 @@ function BedRow({ b, orgId, canOperate }: { b: Dash['beds'][number]; orgId: stri
   );
 }
 
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
 export default function Dashboard() {
   const { org, canOperate } = useOrg();
   const q = useQuery({ queryKey: ['dash', org.id], queryFn: () => api<Dash>(`/orgs/${org.id}/dashboard`) });
@@ -55,22 +61,36 @@ export default function Dashboard() {
   const base = `/partner/${org.id}`;
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Dashboard" title={org.displayName} description={`${humanize(org.type)} · ${org.city}, ${org.state}`} actions={<LinkButton href={`${base}/listings/new`}>New listing</LinkButton>} />
+      <WelcomeBanner
+        image={ORG_IMAGE[org.type] ?? IMG.hospital}
+        eyebrow={`${humanize(org.type)} · ${org.city}, ${org.state}`}
+        title={org.displayName}
+        description={`${greeting()} — here is what needs your attention today.`}
+        actions={<>
+          <LinkButton href={`${base}/listings/new`} variant="accent">New listing</LinkButton>
+          <Link href={`${base}/requests`} className="inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/20">Review requests</Link>
+        </>}
+        aside={<div className="grid grid-cols-3 gap-2 lg:min-w-[340px]">
+          <GlassStat label="To review" value={k.pendingRequests} />
+          <GlassStat label="Next 7 days" value={k.upcomingCount} />
+          <GlassStat label="Live listings" value={d.listingsByStatus.ACTIVE ?? 0} />
+        </div>}
+      />
       {k.emergencyRequests > 0 && (
         <Card className="flex items-center gap-3 bg-red-50 p-4 ring-red-200">
-          <AlertTriangle className="h-5 w-5 text-danger" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-red-100"><AlertTriangle className="h-5 w-5 text-danger" /></span>
           <p className="text-sm text-red-900"><strong>{k.emergencyRequests} emergency request(s)</strong> awaiting your decision. <Link className="underline" href={`${base}/requests`}>Review now</Link></p>
         </Card>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Requests to review" value={k.pendingRequests} tone={k.pendingRequests ? 'alert' : 'default'} />
-        {org.type === 'HOSPITAL' && <Stat label="Admissions to confirm" value={k.awaitingAdmission} tone={k.awaitingAdmission ? 'alert' : 'default'} hint="Bed must be re-verified" />}
-        <Stat label="Upcoming (7 days)" value={k.upcomingCount} />
-        <Stat label="Revenue this month" value={formatINR(k.monthRevenuePaise)} hint="Completed engagements" />
-        <Stat label="Open disputes" value={k.openDisputes} />
-        <Stat label="Documents awaiting HNW" value={k.pendingCredentials} />
-        {(org.type === 'HOSPITAL' || org.type === 'DIAGNOSTIC_LAB') && <Stat label="Open B2B requests you made" value={k.outgoingOpen} />}
-        <Stat label="Live listings" value={d.listingsByStatus.ACTIVE ?? 0} hint={Object.entries(d.listingsByStatus).filter(([s]) => s !== 'ACTIVE').map(([s, n]) => `${n} ${humanize(s).toLowerCase()}`).join(' · ') || undefined} />
+        <Stat icon={<Inbox />} label="Requests to review" value={k.pendingRequests} tone={k.pendingRequests ? 'alert' : 'default'} />
+        {org.type === 'HOSPITAL' && <Stat icon={<BedDouble />} label="Admissions to confirm" value={k.awaitingAdmission} tone={k.awaitingAdmission ? 'alert' : 'default'} hint="Bed must be re-verified" />}
+        <Stat icon={<CalendarClock />} accent="navy" label="Upcoming (7 days)" value={k.upcomingCount} />
+        <Stat icon={<IndianRupee />} accent="green" label="Revenue this month" value={formatINR(k.monthRevenuePaise)} hint="Completed engagements" />
+        <Stat icon={<Gavel />} accent={k.openDisputes ? 'red' : 'navy'} label="Open disputes" value={k.openDisputes} />
+        <Stat icon={<FileCheck2 />} accent="gold" label="Documents awaiting HNW" value={k.pendingCredentials} />
+        {(org.type === 'HOSPITAL' || org.type === 'DIAGNOSTIC_LAB') && <Stat icon={<Send />} label="Open B2B requests you made" value={k.outgoingOpen} />}
+        <Stat icon={<LayoutGrid />} accent="gold" label="Live listings" value={d.listingsByStatus.ACTIVE ?? 0} hint={Object.entries(d.listingsByStatus).filter(([s]) => s !== 'ACTIVE').map(([s, n]) => `${n} ${humanize(s).toLowerCase()}`).join(' · ') || undefined} />
       </div>
 
       {org.type === 'HOSPITAL' && (

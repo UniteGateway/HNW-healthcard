@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field, Input, Notice } from '@hnw/ui';
 import { api } from '@/lib/api';
+import { AuthShell } from '@/components/auth-shell';
 
 const DEMO = ['member', 'hospital', 'lab', 'equipment', 'agency', 'doctor', 'admin'];
 
@@ -32,10 +33,8 @@ function LoginForm() {
     }
   }
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight text-navy">Sign in</h1>
-      <p className="mt-1 text-sm text-slate-600">Members, providers and HNW administrators use the same sign-in.</p>
-      <Card className="mt-6 p-6">
+    <AuthShell title="Welcome back" subtitle="Members, providers and HNW administrators use the same sign-in.">
+      <Card className="p-6 sm:p-7">
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Field label="Email" htmlFor="email" required>
             <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -44,22 +43,22 @@ function LoginForm() {
             <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </Field>
           {error && <Notice tone="danger">{error}</Notice>}
-          <Button type="submit" className="w-full" loading={busy}>Sign in</Button>
+          <Button type="submit" variant="accent" className="w-full" loading={busy}>Sign in</Button>
         </form>
-        <p className="mt-4 text-center text-sm text-slate-600">New to HNW? <Link href="/register" className="font-medium text-navy underline">Create an account</Link></p>
+        <p className="mt-5 text-center text-sm text-slate-600">New to HNW? <Link href="/register" className="font-semibold text-orange-600 hover:underline">Create an account</Link></p>
       </Card>
-      <Card className="mt-4 p-4">
+      <div className="mt-5 rounded-2xl border border-dashed border-navy-100 bg-white/60 p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Demo accounts (sample data)</p>
-        <p className="mt-1 text-xs text-slate-500">Password for all: <code>HnwDemo@2026</code></p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <p className="mt-1 text-xs text-slate-500">Password for all: <code className="rounded bg-navy-50 px-1">HnwDemo@2026</code> · tap to fill</p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {DEMO.map((d) => (
-            <button key={d} type="button" className="rounded-full bg-navy-50 px-2.5 py-1 text-xs font-medium text-navy hover:bg-navy-100" onClick={() => { setEmail(`${d}@hnw-demo.example`); setPassword('HnwDemo@2026'); }}>
+            <button key={d} type="button" className="rounded-full bg-white px-3 py-1 text-xs font-medium capitalize text-navy ring-1 ring-navy-100 transition hover:bg-navy hover:text-white" onClick={() => { setEmail(`${d}@hnw-demo.example`); setPassword('HnwDemo@2026'); }}>
               {d}
             </button>
           ))}
         </div>
-      </Card>
-    </div>
+      </div>
+    </AuthShell>
   );
 }
 

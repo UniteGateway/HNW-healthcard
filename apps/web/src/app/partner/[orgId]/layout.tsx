@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/status';
 import { humanize } from '@/lib/format';
 import { OrgContext, type Org } from './org-context';
 
+const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const RANK = { VIEWER: 0, STAFF: 1, ADMIN: 2, OWNER: 3 } as const;
 
 function Shell({ orgId, me, children }: { orgId: string; me: Me; children: ReactNode }) {
@@ -40,24 +41,33 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   ];
   return (
     <OrgContext.Provider value={ctx}>
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr]">
-        <aside className="lg:sticky lg:top-20 lg:self-start">
-          <div className="mb-4">
-            <Link href="/partner" className="text-xs text-slate-500 hover:underline">← All workspaces</Link>
-            <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-orange">{humanize(org.type)}</p>
-            <h2 className="font-semibold leading-tight text-navy">{org.displayName}</h2>
-            <div className="mt-1 flex items-center gap-2 text-xs text-slate-500"><StatusBadge status={org.verificationStatus} /> {role ? humanize(role) : 'HNW staff view'}</div>
+      <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[260px_1fr]">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <div className="overflow-hidden rounded-3xl bg-navy-900 text-white shadow-card">
+            <div className="relative isolate p-5">
+              <div aria-hidden className="absolute -right-10 -top-10 -z-10 h-32 w-32 rounded-full bg-orange/30 blur-2xl" />
+              <Link href="/partner" className="text-xs text-white/60 hover:text-white">← All workspaces</Link>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange to-gold text-sm font-bold text-white shadow">{initials(org.displayName)}</span>
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold leading-tight">{org.displayName}</h2>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-orange-300">{humanize(org.type)}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-white/70"><StatusBadge status={org.verificationStatus} /> {role ? humanize(role) : 'HNW staff view'}</div>
+            </div>
+            <nav aria-label="Workspace" className="flex gap-1 overflow-x-auto border-t border-white/10 p-2 lg:flex-col">
+              {nav.map((n) => {
+                const active = n.href === base ? path === base : path.startsWith(n.href);
+                return (
+                  <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={cn('relative flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition', active ? 'bg-white/10 font-semibold text-white' : 'text-white/70 hover:bg-white/5 hover:text-white')}>
+                    {active && <span aria-hidden className="absolute inset-y-2 left-0 hidden w-1 rounded-full bg-orange lg:block" />}
+                    <n.icon className={cn('h-4 w-4', active ? 'text-orange' : '')} /> {n.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-          <nav aria-label="Workspace" className="flex gap-1 overflow-x-auto lg:flex-col">
-            {nav.map((n) => {
-              const active = n.href === base ? path === base : path.startsWith(n.href);
-              return (
-                <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={cn('flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm', active ? 'bg-navy text-white' : 'text-slate-700 hover:bg-navy-50')}>
-                  <n.icon className="h-4 w-4" /> {n.label}
-                </Link>
-              );
-            })}
-          </nav>
         </aside>
         <div className="min-w-0">
           {!role && <Notice tone="warning" className="mb-4">You are viewing this workspace as HNW staff (read-only). Actions are recorded in the audit log.</Notice>}

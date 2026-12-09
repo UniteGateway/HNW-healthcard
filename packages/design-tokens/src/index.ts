@@ -13,7 +13,7 @@ export const colors = {
 
 export const radius = { sm: '8px', md: '12px', lg: '18px', xl: '24px', pill: '999px' } as const;
 export const font = {
-  sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Segoe UI', 'Roboto', 'sans-serif'],
+  sans: ['Plus Jakarta Sans Variable', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Segoe UI', 'Roboto', 'sans-serif'],
 } as const;
 export const shadow = {
   card: '0 1px 2px rgba(16,42,70,0.04), 0 8px 24px rgba(16,42,70,0.06)',

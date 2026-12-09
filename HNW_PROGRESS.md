@@ -55,6 +55,15 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 * Legal review: provider terms, service agreement template, privacy notice, GST treatment.
 * Default platform fee: currently 10%, configurable per organisation.
 
+## 3b. Milestone report — UI redesign (homepage reference)
+* **Brand:** SVG HNW logo, Plus Jakarta Sans typeface, CSS membership cards for all five tiers (Elite marked proposed).
+* **Public site:** new header (dropdown menus, account menu) and footer; homepage rebuilt to the supplied reference with royalty-free Pexels photography; network figures shown as goals, not current figures.
+* **Marketplace:** photographic hero with search, popular searches and live counts; image vertical cards; how-it-works steps; photo listing cards; detail-page photo.
+* **Auth:** split-screen sign-in and registration.
+* **Planned screens:** every unbuilt route now shows a module hero, its sibling screens with status and progress, and links to live features.
+* **Dashboards:** navy sidebar shells for provider and admin workspaces; welcome banners with quick actions; icon KPI tiles; admin overview charts; member bookings summary with membership card.
+* **Verified:** typecheck clean, production build, 44/44 E2E checks, no horizontal overflow on mobile dashboards. Screenshots in `preview/`.
+
 ## 4. Next implementation tasks
 1. Phase 1 foundation:
    * Module 02: OTP and email verification, consent records, 2FA, account recovery.

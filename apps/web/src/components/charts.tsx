@@ -12,11 +12,14 @@ export function RevenueChart({ data }: { data: Array<{ month: string; revenuePai
     <div className="h-64" role="img" aria-label="Revenue by month">
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+          <defs>
+            <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F07828" /><stop offset="100%" stopColor="#F3873F" stopOpacity={0.55} /></linearGradient>
+          </defs>
           <CartesianGrid vertical={false} stroke="#eef2f7" />
           <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} />
           <YAxis tick={axis} axisLine={false} tickLine={false} width={72} tickFormatter={(v: number) => formatINR(v).replace('.00', '')} />
           <Tooltip cursor={{ fill: '#f6f8fb' }} formatter={(v: number) => [formatINR(v), 'Revenue']} />
-          <Bar isAnimationActive={false} dataKey="revenuePaise" fill={NAVY} radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar isAnimationActive={false} dataKey="revenuePaise" fill="url(#revFill)" radius={[6, 6, 0, 0]} maxBarSize={36} />
         </BarChart>
       </ResponsiveContainer>
     </div>

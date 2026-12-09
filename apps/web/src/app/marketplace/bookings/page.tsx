@@ -1,8 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock } from 'lucide-react';
-import { Button, EmptyState, ErrorState, LoadingBlock, PageHeader, Table, Td } from '@hnw/ui';
+import { Activity, CalendarClock, Wallet } from 'lucide-react';
+import { EmptyState, ErrorState, LoadingBlock, Stat, Table, Td } from '@hnw/ui';
+import { IMG, WelcomeBanner } from '@/components/visuals';
+import { MembershipCard } from '@/components/membership-card';
 import { api } from '@/lib/api';
 import { RequireAuth } from '@/lib/session';
 import { fmtDateTime, formatINR } from '@/lib/format';
@@ -18,7 +20,16 @@ function Mine() {
   if (q.isLoading) return <LoadingBlock rows={4} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data?.length) return <EmptyState icon={<CalendarClock className="h-8 w-8" />} title="No bookings yet" description="Bed admission requests, lab tests, home-care staff and home equipment you request appear here." action={<LinkButton href="/marketplace">Browse the marketplace</LinkButton>} />;
+  const active = q.data.filter((b) => !['COMPLETED', 'CANCELLED', 'REJECTED', 'EXPIRED', 'REFUNDED'].includes(b.status));
+  const upcoming = q.data.filter((b) => new Date(b.startsAt) > new Date() && active.includes(b));
+  const paid = q.data.reduce((a, b) => a + b.paidPaise, 0);
   return (
+    <div className="space-y-6">
+    <div className="grid gap-4 sm:grid-cols-3">
+      <Stat icon={<Activity />} label="Active requests" value={active.length} />
+      <Stat icon={<CalendarClock />} accent="orange" label="Upcoming" value={upcoming.length} hint={upcoming[0] ? `Next: ${fmtDateTime(upcoming[0].startsAt)}` : undefined} />
+      <Stat icon={<Wallet />} accent="green" label="Paid so far" value={formatINR(paid)} hint="Advances and balances" />
+    </div>
     <Table head={['Booking', 'Listing', 'Provider', 'When', 'Total', 'Status']}>
       {q.data.map((b) => (
         <tr key={b.id} className="hover:bg-soft">
@@ -31,14 +42,26 @@ function Mine() {
         </tr>
       ))}
     </Table>
+    </div>
   );
 }
 
 export default function MyBookings() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="My bookings" description="Requests you made as an HNW member. Organisation (B2B) bookings live in the provider portal." />
-      <RequireAuth>{() => <Mine />}</RequireAuth>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <RequireAuth>{(me) => (
+        <>
+          <WelcomeBanner
+            image={IMG.familyHome}
+            eyebrow="HNW member"
+            title="My bookings"
+            description={`Hello ${me.name.split(' ')[0]} — requests you made as an HNW member. Organisation (B2B) bookings live in the provider portal.`}
+            actions={<LinkButton href="/marketplace" variant="accent">New request</LinkButton>}
+            aside={<div className="hidden w-64 rotate-[-4deg] drop-shadow-2xl lg:block"><MembershipCard tier="PLATINUM" holder={me.name} /></div>}
+          />
+          <Mine />
+        </>
+      )}</RequireAuth>
     </div>
   );
 }

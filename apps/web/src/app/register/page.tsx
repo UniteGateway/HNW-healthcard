@@ -8,6 +8,8 @@ import { useState } from 'react';
 import { registerSchema, type RegisterInput } from '@hnw/validation';
 import { Button, Card, Field, Input, Notice } from '@hnw/ui';
 import { api } from '@/lib/api';
+import { AuthShell } from '@/components/auth-shell';
+import { IMG } from '@/components/visuals';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -27,10 +29,8 @@ export default function RegisterPage() {
   });
   const err = formState.errors;
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight text-navy">Create your HNW account</h1>
-      <p className="mt-1 text-sm text-slate-600">Members can request eligible bed admissions, lab tests, home-care staff and home equipment. Providers register their organisation after signing up.</p>
-      <Card className="mt-6 p-6">
+    <AuthShell image={IMG.familyGenerations} title="Create your HNW account" subtitle="Members can request eligible bed admissions, lab tests, home-care staff and home equipment. Providers register their organisation after signing up.">
+      <Card className="p-6 sm:p-7">
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <Field label="Full name" htmlFor="name" error={err.name?.message} required><Input id="name" autoComplete="name" aria-invalid={!!err.name} {...register('name')} /></Field>
           <Field label="Email" htmlFor="email" error={err.email?.message} required><Input id="email" type="email" autoComplete="email" aria-invalid={!!err.email} {...register('email')} /></Field>
@@ -41,10 +41,10 @@ export default function RegisterPage() {
             <span>I agree to the Terms and the Privacy Notice, and consent to HNW processing my personal data to provide marketplace services (DPDP Act, 2023). I can withdraw consent at any time.</span>
           </label>
           {error && <Notice tone="danger">{error}</Notice>}
-          <Button type="submit" className="w-full" loading={formState.isSubmitting} disabled={!consent}>Create account</Button>
+          <Button type="submit" variant="accent" className="w-full" loading={formState.isSubmitting} disabled={!consent}>Create account</Button>
         </form>
-        <p className="mt-4 text-center text-sm text-slate-600">Already registered? <Link className="font-medium text-navy underline" href="/login">Sign in</Link></p>
+        <p className="mt-4 text-center text-sm text-slate-600">Already registered? <Link className="font-semibold text-orange-600 hover:underline" href="/login">Sign in</Link></p>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

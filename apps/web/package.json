@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@hnw/design-tokens": "workspace:*",
     "@hnw/ui": "workspace:*",
     "@hnw/validation": "workspace:*",

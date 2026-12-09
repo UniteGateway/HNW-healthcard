@@ -1,5 +1,7 @@
 'use client';
+import Image from 'next/image';
 import Link from 'next/link';
+import { resourceImage } from '@/components/visuals';
 import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, ShieldCheck, Star, CheckCircle2, XCircle } from 'lucide-react';
@@ -34,12 +36,17 @@ export default function ResourcePage({ params }: { params: Promise<{ id: string 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <div>
+            <div className="relative mb-5 h-56 overflow-hidden rounded-3xl bg-navy-50 shadow-card sm:h-72">
+              <Image src={resourceImage(r.kind, r.vertical, r.org.type)} alt="" fill priority sizes="(min-width: 1024px) 760px, 100vw" className="object-cover" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-navy-900/70 via-transparent to-transparent" />
+              <p className="absolute bottom-3 left-4 text-xs text-white/80">Representative photo · not the listed facility</p>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Badge tone="info">{KIND_LABELS[r.kind]}</Badge>
               {Object.entries(r.attributes).filter(([, v]) => typeof v === 'string').map(([k, v]) => <Badge key={k}>{humanize(String(v))}</Badge>)}
               {r.isDemo && <Badge tone="warning">Sample</Badge>}
             </div>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-navy">{r.title}</h1>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-navy">{r.title}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-slate-600">
               <ShieldCheck className="h-4 w-4 text-success" aria-hidden /> <Link href={`/marketplace/providers/${r.org.id}`} className="font-medium text-navy underline">{r.org.displayName}</Link>
               <span className="mx-1">·</span><MapPin className="h-4 w-4" aria-hidden /> {r.org.city}, {r.org.state}

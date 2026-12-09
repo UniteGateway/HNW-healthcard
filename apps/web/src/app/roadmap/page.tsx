@@ -2,7 +2,9 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { buildScreenInventory, MASTER_MODULES, MODULE_PHASE } from '@hnw/validation';
-import { Badge, Card, Input, PageHeader, Select, Table, Td } from '@hnw/ui';
+import { CheckCircle2, CircleDashed, Clock3, LayoutGrid } from 'lucide-react';
+import { Badge, Input, Select, Stat, Table, Td } from '@hnw/ui';
+import { IMG, PageHero } from '@/components/visuals';
 
 export default function RoadmapPage() {
   const inventory = useMemo(() => buildScreenInventory(), []);
@@ -12,17 +14,14 @@ export default function RoadmapPage() {
   const rows = inventory.filter((s) => (!status || s.status === status) && (!mod || s.module === mod) && (!q || `${s.name} ${s.route} ${s.moduleName}`.toLowerCase().includes(q.toLowerCase())));
   const count = (st: string) => inventory.filter((s) => s.status === st).length;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <PageHeader
-        eyebrow="Product roadmap"
-        title="Screen inventory"
-        description="Every planned HNW screen with its route and status. A screen is only marked implemented when it is backed by working APIs and tests."
-      />
-      <div className="mb-4 grid gap-3 sm:grid-cols-4">
-        <Card className="p-4"><p className="text-xs text-slate-500">Total screens</p><p className="text-2xl font-semibold text-navy">{inventory.length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-slate-500">Implemented</p><p className="text-2xl font-semibold text-success">{count('IMPLEMENTED')}</p></Card>
-        <Card className="p-4"><p className="text-xs text-slate-500">Partial</p><p className="text-2xl font-semibold text-warning">{count('PARTIAL')}</p></Card>
-        <Card className="p-4"><p className="text-xs text-slate-500">Planned</p><p className="text-2xl font-semibold text-slate-500">{count('PLANNED')}</p></Card>
+    <div>
+      <PageHero image={IMG.familyGenerations} size="sm" eyebrow="Product roadmap" title="Screen inventory" description="Every planned HNW screen with its route and status. A screen is only marked implemented when it is backed by working APIs and tests." />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Total screens" value={inventory.length} icon={<LayoutGrid />} />
+        <Stat label="Implemented" value={count('IMPLEMENTED')} icon={<CheckCircle2 />} accent="green" />
+        <Stat label="Partial" value={count('PARTIAL')} icon={<CircleDashed />} accent="gold" />
+        <Stat label="Planned" value={count('PLANNED')} icon={<Clock3 />} accent="orange" />
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
         <Input aria-label="Search screens" placeholder="Search screens or routes" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
@@ -48,6 +47,7 @@ export default function RoadmapPage() {
           </tr>
         ))}
       </Table>
+      </div>
     </div>
   );
 }
