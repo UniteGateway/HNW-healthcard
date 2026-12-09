@@ -1,0 +1,80 @@
+import { Controller, Get, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { PrismaService } from './common/prisma.service';
+import { AuditService } from './common/audit.service';
+import { NotificationsService } from './common/notifications.service';
+import { Public } from './common/auth.decorators';
+import { AuthService } from './auth/auth.service';
+import { AuthController } from './auth/auth.controller';
+import { AuthGuard } from './auth/auth.guard';
+import { RealtimeGateway } from './realtime/realtime.gateway';
+import { ComplianceService } from './providers/compliance.service';
+import { ProvidersService } from './providers/providers.service';
+import { ProvidersController } from './providers/providers.controller';
+import { AvailabilityService } from './resources/availability.service';
+import { ResourcesService } from './resources/resources.service';
+import { ResourcesController } from './resources/resources.controller';
+import { MarketplaceService } from './marketplace/marketplace.service';
+import { MarketplaceController } from './marketplace/marketplace.controller';
+import { LedgerService } from './finance/ledger.service';
+import { InvoiceService } from './finance/invoice.service';
+import { FinanceService } from './finance/finance.service';
+import { PAYMENT_GATEWAY, gatewayFactory } from './finance/payment-gateway';
+import { BookingsService } from './bookings/bookings.service';
+import { BookingsController } from './bookings/bookings.controller';
+import { AnalyticsService } from './analytics/analytics.service';
+import { AnalyticsController } from './analytics/analytics.controller';
+import { AdminService } from './admin/admin.service';
+import { AdminController } from './admin/admin.controller';
+
+@Controller()
+class HealthController {
+  constructor(private readonly prisma: PrismaService) {}
+  @Public()
+  @Get('health')
+  async health() {
+    await this.prisma.$queryRaw`SELECT 1`;
+    return { ok: true, service: 'hnw-api', time: new Date().toISOString() };
+  }
+}
+
+@Module({
+  imports: [
+    JwtModule.register({ global: true, secret: process.env.JWT_SECRET }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: process.env.NODE_ENV === 'test' ? 10_000 : 300 }]),
+  ],
+  controllers: [
+    HealthController,
+    AuthController,
+    ProvidersController,
+    ResourcesController,
+    MarketplaceController,
+    BookingsController,
+    AnalyticsController,
+    AdminController,
+  ],
+  providers: [
+    PrismaService,
+    AuditService,
+    NotificationsService,
+    AuthService,
+    RealtimeGateway,
+    ComplianceService,
+    ProvidersService,
+    AvailabilityService,
+    ResourcesService,
+    MarketplaceService,
+    LedgerService,
+    InvoiceService,
+    { provide: PAYMENT_GATEWAY, useFactory: gatewayFactory },
+    FinanceService,
+    BookingsService,
+    AnalyticsService,
+    AdminService,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
+})
+export class AppModule {}

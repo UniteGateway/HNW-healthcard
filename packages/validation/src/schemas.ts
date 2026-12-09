@@ -133,8 +133,7 @@ export const pricingPlanSchema = z.object({
 });
 export type PricingPlanInput = z.infer<typeof pricingPlanSchema>;
 
-export const resourceSchema = z
-  .object({
+export const resourceBaseSchema = z.object({
     kind: zResourceKind,
     title: z.string().trim().min(3).max(160),
     description: z.string().max(4000).default(''),
@@ -147,7 +146,12 @@ export const resourceSchema = z
     advanceBps: z.number().int().min(0).max(10_000).default(3000),
     cancellationTiers: z.array(cancellationTierSchema).min(1).max(6).optional(),
     pricing: z.array(pricingPlanSchema).min(1).max(8),
-  })
+  });
+
+/** Fields a provider may change after creation (kind and linked professional are fixed). */
+export const resourceUpdateSchema = resourceBaseSchema.omit({ kind: true, professionalId: true, facilityId: true }).partial();
+
+export const resourceSchema = resourceBaseSchema
   .superRefine((v, ctx) => {
     if (v.kind === 'STAFF_PROFESSIONAL') {
       if (!v.professionalId) ctx.addIssue({ code: 'custom', path: ['professionalId'], message: 'Select the professional' });

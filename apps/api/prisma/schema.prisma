@@ -1,0 +1,711 @@
+// HNW platform — PostgreSQL schema (foundation + Module 29 Healthcare Infrastructure Marketplace).
+// Money is stored as integer paise. Rates are basis points (bps). Enum values mirror @hnw/validation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/* ============================== Identity & access ============================== */
+
+enum PlatformRole {
+  MEMBER
+  SUPPORT_AGENT
+  PLATFORM_ADMIN
+  SUPER_ADMIN
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  STAFF
+  VIEWER
+}
+
+enum OrgType {
+  HOSPITAL
+  DIAGNOSTIC_LAB
+  EQUIPMENT_OWNER
+  STAFFING_AGENCY
+  DOCTOR_PRACTICE
+  HNW
+}
+
+enum VerificationStatus {
+  DRAFT
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  phone        String?
+  passwordHash String
+  platformRole PlatformRole @default(MEMBER)
+  isDemo       Boolean      @default(false)
+  disabledAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  sessions      Session[]
+  memberships   OrgMembership[]
+  bookings      Booking[]       @relation("RequesterUser")
+  notifications Notification[]
+  professional  Professional?
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ipHash     String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Organization {
+  id                 String             @id @default(cuid())
+  type               OrgType
+  legalName          String
+  displayName        String
+  slug               String             @unique
+  gstin              String?
+  contactEmail       String
+  contactPhone       String
+  addressLine        String
+  city               String
+  state              String
+  pincode            String
+  latitude           Float?
+  longitude          Float?
+  description        String?
+  verificationStatus VerificationStatus @default(DRAFT)
+  verifiedAt         DateTime?
+  reviewNote         String?
+  /// HNW commission on provider revenue (bps). Configurable per agreement.
+  platformFeeBps     Int                @default(1000)
+  ratingAvg          Float              @default(0)
+  ratingCount        Int                @default(0)
+  isDemo             Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  members          OrgMembership[]
+  professionals    Professional[]
+  credentials      Credential[]
+  resources        Resource[]
+  providerBookings Booking[]         @relation("ProviderOrg")
+  requesterBookings Booking[]        @relation("RequesterOrg")
+  settlements      Settlement[]
+
+  @@index([type, verificationStatus])
+  @@index([city])
+}
+
+model OrgMembership {
+  id        String       @id @default(cuid())
+  userId    String
+  orgId     String
+  role      OrgRole
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  @@unique([userId, orgId])
+}
+
+/* ============================== Credentials ============================== */
+
+enum CredentialType {
+  CLINICAL_ESTABLISHMENT_REGISTRATION
+  NABH_ACCREDITATION
+  NABL_ACCREDITATION
+  FIRE_NOC
+  BIOMEDICAL_WASTE_AUTHORIZATION
+  AERB_LICENSE
+  PCPNDT_REGISTRATION
+  GST_REGISTRATION
+  BUSINESS_REGISTRATION
+  MEDICAL_REGISTRATION
+  NURSING_REGISTRATION
+  ALLIED_HEALTH_REGISTRATION
+  SPECIALIST_QUALIFICATION
+  PROFESSIONAL_INDEMNITY
+  CALIBRATION_CERTIFICATE
+  INFECTION_CONTROL_AUDIT
+  OT_STERILITY_REPORT
+}
+
+enum StaffRole {
+  SURGEON
+  ANAESTHESIOLOGIST
+  PHYSICIAN
+  INTENSIVIST
+  RADIOLOGIST
+  PATHOLOGIST
+  RESIDENT_DOCTOR
+  NURSE
+  OT_TECHNICIAN
+  RADIOGRAPHER
+  LAB_TECHNICIAN
+  PHYSIOTHERAPIST
+  CAREGIVER
+}
+
+model Professional {
+  id                  String             @id @default(cuid())
+  orgId               String
+  org                 Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId              String?            @unique
+  user                User?              @relation(fields: [userId], references: [id])
+  fullName            String
+  role                StaffRole
+  specialty           String?
+  qualifications      String?
+  registrationCouncil String?
+  registrationNumber  String?
+  yearsExperience     Int                @default(0)
+  languages           String[]
+  bio                 String?
+  verificationStatus  VerificationStatus @default(PENDING)
+  isDemo              Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+
+  credentials Credential[]
+  resources   Resource[]
+
+  @@index([orgId])
+}
+
+model Credential {
+  id               String             @id @default(cuid())
+  orgId            String
+  org              Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  professionalId   String?
+  professional     Professional?      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  resourceId       String?
+  resource         Resource?          @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  type             CredentialType
+  number           String
+  issuingAuthority String
+  issuedAt         DateTime?
+  expiresAt        DateTime?
+  documentRef      String?
+  status           VerificationStatus @default(PENDING)
+  reviewedById     String?
+  reviewedAt       DateTime?
+  reviewNote       String?
+  isDemo           Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+
+  @@index([orgId])
+  @@index([status])
+}
+
+/* ============================== Resources & availability ============================== */
+
+enum Vertical {
+  OPERATION_THEATRE
+  MEDICAL_STAFFING
+  HOSPITAL_BED
+  DIAGNOSTIC_CAPACITY
+}
+
+enum ResourceKind {
+  OT_SUITE
+  STAFF_PROFESSIONAL
+  BED_POOL
+  LAB_TEST_CAPACITY
+  EQUIPMENT_TIME
+  EQUIPMENT_RENTAL
+}
+
+enum ResourceStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  REJECTED
+  SUSPENDED
+}
+
+enum PricingUnit {
+  HOUR
+  DAY
+  MONTH
+  PROCEDURE
+}
+
+enum WindowKind {
+  OPEN
+  BLOCKED
+}
+
+model Resource {
+  id                 String         @id @default(cuid())
+  orgId              String
+  org                Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  professionalId     String?
+  professional       Professional?  @relation(fields: [professionalId], references: [id])
+  kind               ResourceKind
+  vertical           Vertical
+  title              String
+  description        String         @default("")
+  specialties        String[]
+  capacity           Int            @default(1)
+  attributes         Json           @default("{}")
+  b2cEnabled         Boolean        @default(false)
+  advanceBps         Int            @default(3000)
+  /// { name, tiers: [{ minHoursBefore, refundBps }] }
+  cancellationPolicy Json
+  status             ResourceStatus @default(DRAFT)
+  reviewNote         String?
+  /// Hospital-reported real-time census (beds). Indicative only.
+  censusAvailable    Int?
+  censusUpdatedAt    DateTime?
+  ratingAvg          Float          @default(0)
+  ratingCount        Int            @default(0)
+  isDemo             Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  pricing      PricingPlan[]
+  windows      AvailabilityWindow[]
+  census       CensusUpdate[]
+  credentials  Credential[]
+  bookings     Booking[]
+
+  @@index([vertical, status])
+  @@index([orgId])
+}
+
+model PricingPlan {
+  id            String      @id @default(cuid())
+  resourceId    String
+  resource      Resource    @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  unit          PricingUnit
+  ratePaise     Int
+  minUnits      Int         @default(1)
+  procedureName String?
+  gstRateBps    Int         @default(0)
+  active        Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+
+  bookings Booking[]
+
+  @@index([resourceId])
+}
+
+model AvailabilityWindow {
+  id         String     @id @default(cuid())
+  resourceId String
+  resource   Resource   @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  startsAt   DateTime
+  endsAt     DateTime
+  /// Units open in this window (defaults to resource capacity).
+  capacity   Int?
+  kind       WindowKind @default(OPEN)
+  note       String?
+  createdAt  DateTime   @default(now())
+
+  @@index([resourceId, startsAt, endsAt])
+}
+
+model CensusUpdate {
+  id             String   @id @default(cuid())
+  resourceId     String
+  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  availableUnits Int
+  note           String?
+  updatedById    String
+  createdAt      DateTime @default(now())
+
+  @@index([resourceId, createdAt])
+}
+
+/* ============================== Bookings ============================== */
+
+enum RequesterType {
+  ORGANIZATION
+  MEMBER
+}
+
+enum Urgency {
+  ROUTINE
+  URGENT
+  EMERGENCY
+}
+
+enum BookingStatus {
+  REQUESTED
+  CONTRACT_PENDING
+  PAYMENT_PENDING
+  AWAITING_ADMISSION_CONFIRMATION
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  SETTLED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum ChecklistParty {
+  SYSTEM
+  REQUESTER
+  PROVIDER
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  code               String        @unique
+  resourceId         String
+  resource           Resource      @relation(fields: [resourceId], references: [id])
+  providerOrgId      String
+  providerOrg        Organization  @relation("ProviderOrg", fields: [providerOrgId], references: [id])
+  requesterType      RequesterType
+  requesterUserId    String
+  requesterUser      User          @relation("RequesterUser", fields: [requesterUserId], references: [id])
+  requesterOrgId     String?
+  requesterOrg       Organization? @relation("RequesterOrg", fields: [requesterOrgId], references: [id])
+  pricingPlanId      String
+  pricingPlan        PricingPlan   @relation(fields: [pricingPlanId], references: [id])
+  startsAt           DateTime
+  endsAt             DateTime
+  quantity           Int           @default(1)
+  procedureCount     Int?
+  urgency            Urgency       @default(ROUTINE)
+  purpose            String
+  status             BookingStatus @default(REQUESTED)
+  /// Immutable price snapshot (see @hnw/validation computeQuote)
+  quote              Json
+  totalPaise         Int
+  advancePaise       Int
+  paidPaise          Int           @default(0)
+  refundedPaise      Int           @default(0)
+  cancellationPolicy Json
+  bedVerifiedAt      DateTime?
+  bedVerifiedById    String?
+  decisionReason     String?
+  cancelledBy        String?
+  cancelledAt        DateTime?
+  statusChangedAt    DateTime      @default(now())
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  events      BookingEvent[]
+  checklist   BookingChecklistItem[]
+  patientInfo BookingPatientInfo?
+  contract    Contract?
+  payments    Payment[]
+  refunds     Refund[]
+  invoices    Invoice[]
+  settlement  Settlement?
+  rating      Rating?
+  disputes    Dispute[]
+
+  @@index([providerOrgId, status])
+  @@index([requesterUserId])
+  @@index([requesterOrgId])
+  @@index([resourceId, startsAt, endsAt])
+}
+
+model BookingEvent {
+  id          String         @id @default(cuid())
+  bookingId   String
+  booking     Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  action      String
+  fromStatus  BookingStatus?
+  toStatus    BookingStatus?
+  actorUserId String?
+  note        String?
+  createdAt   DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+}
+
+model BookingChecklistItem {
+  id                String         @id @default(cuid())
+  bookingId         String
+  booking           Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  code              String
+  category          String
+  party             ChecklistParty
+  label             String
+  description       String
+  required          Boolean
+  requiresReference Boolean        @default(false)
+  satisfied         Boolean        @default(false)
+  reference         String?
+  note              String?
+  attestedById      String?
+  attestedAt        DateTime?
+
+  @@unique([bookingId, code])
+}
+
+/// Patient-identifiable clinical information, AES-256-GCM encrypted at the application layer.
+/// Never joined into analytics queries.
+model BookingPatientInfo {
+  id         String   @id @default(cuid())
+  bookingId  String   @unique
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  ciphertext String
+  keyVersion Int      @default(1)
+  createdAt  DateTime @default(now())
+}
+
+enum ContractStatus {
+  PENDING
+  SIGNED
+  VOID
+}
+
+model Contract {
+  id                  String         @id @default(cuid())
+  bookingId           String         @unique
+  booking             Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  number              String         @unique
+  version             Int            @default(1)
+  title               String
+  body                Json
+  bodyHash            String
+  status              ContractStatus @default(PENDING)
+  requesterAcceptedAt DateTime?
+  requesterAcceptedBy String?
+  providerAcceptedAt  DateTime?
+  providerAcceptedBy  String?
+  createdAt           DateTime       @default(now())
+}
+
+/* ============================== Money ============================== */
+
+enum PaymentPurpose {
+  ADVANCE
+  BALANCE
+}
+
+enum PaymentStatus {
+  CREATED
+  SUCCEEDED
+  FAILED
+}
+
+model Payment {
+  id             String         @id @default(cuid())
+  bookingId      String
+  booking        Booking        @relation(fields: [bookingId], references: [id])
+  purpose        PaymentPurpose
+  amountPaise    Int
+  status         PaymentStatus  @default(CREATED)
+  gateway        String
+  gatewayRef     String?
+  idempotencyKey String         @unique
+  failureReason  String?
+  payerUserId    String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([bookingId])
+}
+
+model Refund {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+  amountPaise Int
+  reason      String
+  source      String // CANCELLATION | DISPUTE
+  status      String   @default("PROCESSED")
+  gatewayRef  String?
+  createdAt   DateTime @default(now())
+
+  @@index([bookingId])
+}
+
+enum InvoiceKind {
+  RECEIPT
+  TAX_INVOICE
+  COMMISSION_INVOICE
+  CREDIT_NOTE
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  number        String        @unique
+  kind          InvoiceKind
+  bookingId     String
+  booking       Booking       @relation(fields: [bookingId], references: [id])
+  issuerName    String
+  issuerGstin   String?
+  billedToName  String
+  billedToGstin String?
+  placeOfSupply String
+  subtotalPaise Int
+  cgstPaise     Int           @default(0)
+  sgstPaise     Int           @default(0)
+  igstPaise     Int           @default(0)
+  totalPaise    Int
+  notes         String?
+  issuedAt      DateTime      @default(now())
+  lines         InvoiceLine[]
+
+  @@index([bookingId])
+}
+
+model InvoiceLine {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  sacCode     String?
+  quantity    Int
+  unitPaise   Int
+  amountPaise Int
+  taxBps      Int     @default(0)
+}
+
+/// Double-entry ledger. Every transaction's entries must balance (sum debit = sum credit).
+model LedgerTransaction {
+  id        String        @id @default(cuid())
+  bookingId String?
+  kind      String
+  memo      String
+  createdAt DateTime      @default(now())
+  entries   LedgerEntry[]
+
+  @@index([bookingId])
+}
+
+model LedgerEntry {
+  id            String            @id @default(cuid())
+  transactionId String
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  account       String
+  orgId         String?
+  debitPaise    Int               @default(0)
+  creditPaise   Int               @default(0)
+
+  @@index([account])
+  @@index([orgId])
+}
+
+enum SettlementStatus {
+  PENDING
+  ON_HOLD
+  PAID
+}
+
+model Settlement {
+  id                 String           @id @default(cuid())
+  bookingId          String           @unique
+  booking            Booking          @relation(fields: [bookingId], references: [id])
+  providerOrgId      String
+  providerOrg        Organization     @relation(fields: [providerOrgId], references: [id])
+  grossPaise         Int
+  commissionPaise    Int
+  commissionGstPaise Int
+  netPaise           Int
+  status             SettlementStatus @default(PENDING)
+  payoutRef          String?
+  paidAt             DateTime?
+  createdAt          DateTime         @default(now())
+
+  @@index([providerOrgId])
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+/* ============================== Quality & trust ============================== */
+
+model Rating {
+  id               String   @id @default(cuid())
+  bookingId        String   @unique
+  booking          Booking  @relation(fields: [bookingId], references: [id])
+  providerOrgId    String
+  resourceId       String
+  raterUserId      String
+  overall          Int
+  quality          Int
+  punctuality      Int
+  compliance       Int
+  communication    Int
+  comment          String?
+  providerResponse String?
+  createdAt        DateTime @default(now())
+
+  @@index([providerOrgId])
+  @@index([resourceId])
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+}
+
+model Dispute {
+  id             String        @id @default(cuid())
+  bookingId      String
+  booking        Booking       @relation(fields: [bookingId], references: [id])
+  raisedById     String
+  raisedByParty  String // REQUESTER | PROVIDER
+  reason         String
+  description    String
+  claimedPaise   Int?
+  status         DisputeStatus @default(OPEN)
+  assignedToId   String?
+  outcome        String?
+  refundPaise    Int           @default(0)
+  resolutionNote String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([status])
+  @@index([bookingId])
+}
+
+model AuditEvent {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  orgId       String?
+  metadata    Json?
+  ipHash      String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
