@@ -24,6 +24,8 @@ import { BookingsService } from '../src/bookings/bookings.service';
 import { FinanceService } from '../src/finance/finance.service';
 import type { AuthUser } from '../src/common/auth.decorators';
 
+const BED_TITLES: Record<string, string> = { GENERAL_WARD: 'General ward', SEMI_PRIVATE: 'Semi-private', PRIVATE: 'Private room', ICU: 'ICU', HDU: 'HDU', NICU: 'NICU', PICU: 'PICU', ISOLATION: 'Isolation', DAYCARE: 'Day-care' };
+
 export const DEMO_PASSWORD = 'HnwDemo@2026';
 const DOMAIN = 'hnw-demo.example';
 const prisma = new PrismaClient();
@@ -266,7 +268,7 @@ async function main() {
     if (i % 3 === 0) beds.push({ bedType: 'NICU', cap: 6, rate: 15_000, b2c: false });
     for (const b of beds) {
       const r = await resource(h.id, 'BED_POOL', {
-        title: `${b.bedType.replace('_', ' ')} beds`,
+        title: `${BED_TITLES[b.bedType] ?? b.bedType} beds`,
         description: 'Bed capacity open to hospital-to-hospital transfers and eligible member admission requests. Availability is indicative until verified by the hospital.',
         capacity: b.cap,
         attributes: { bedType: b.bedType, ventilatorSupported: !!b.ventilatorSupported },

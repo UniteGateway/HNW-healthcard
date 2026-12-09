@@ -1,0 +1,129 @@
+// End-to-end smoke test: drives the real web app + API with Chromium.
+// Prereqs: seeded DB, API on :4000, web on :3000 (see docs/testing-plan.md).
+// Run: node tests/e2e/smoke.mjs   (env BASE_URL, SCREENSHOTS=dir optional)
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+let playwright;
+try { playwright = require('playwright'); } catch { playwright = (await import('playwright')).default; }
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
+const SHOTS = process.env.SCREENSHOTS;
+const PASSWORD = 'HnwDemo@2026';
+const failures = [];
+let checks = 0;
+const ok = (cond, msg) => { checks++; if (!cond) { failures.push(msg); console.log('  ✗', msg); } else console.log('  ✓', msg); };
+
+const browser = await playwright.chromium.launch();
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+async function session(email) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|socket\.io|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  if (email) {
+    await page.goto(`${BASE}/login`);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByRole('button', { name: /sign in/i }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 });
+  }
+  return { ctx, page, errors };
+}
+
+async function visit(s, path, expectText, name) {
+  await s.page.goto(`${BASE}${path}`);
+  try {
+    await s.page.getByText(expectText).first().waitFor({ timeout: 15000 });
+    const errState = await s.page.getByText(/Something went wrong/i).count();
+    ok(errState === 0, `${name}: renders "${expectText}" without error state`);
+  } catch {
+    ok(false, `${name}: expected text "${expectText}" at ${path}`);
+  }
+  if (SHOTS) await s.page.screenshot({ path: `${SHOTS}/${name.replace(/\W+/g, '-')}.png`, fullPage: true });
+}
+
+console.log('Public');
+const pub = await session();
+await visit(pub, '/', /Health & Wealth|HNW/, 'home');
+await visit(pub, '/marketplace', /Operation Theatre/, 'marketplace home');
+await visit(pub, '/marketplace/search?vertical=HOSPITAL_BED', /result/i, 'search beds');
+const firstListing = pub.page.locator('a[href^="/marketplace/resources/"]').first();
+await firstListing.click();
+await pub.page.waitForURL(/\/marketplace\/resources\//);
+await pub.page.getByText('Request booking').first().waitFor({ timeout: 15000 });
+ok(await pub.page.getByText(/confirmed only after the hospital verifies it/i).count() > 0, 'bed listing shows hospital-verification notice');
+ok(await pub.page.getByText(/never guaranteed|not guaranteed/i).count() > 0, 'bed listing shows no-guarantee emergency notice');
+await visit(pub, '/roadmap', /screens/i, 'roadmap inventory');
+ok(pub.errors.length === 0, `no console errors (public): ${pub.errors.slice(0, 2).join(' | ')}`);
+
+console.log('Member');
+const mem = await session('member@hnw-demo.example');
+await visit(mem, '/marketplace/bookings', /My bookings/, 'member bookings');
+const bookingLink = mem.page.locator('a[href^="/marketplace/bookings/"]').first();
+await bookingLink.click();
+await mem.page.waitForURL(/\/marketplace\/bookings\/[^/]+$/);
+await mem.page.getByText(/Compliance checklist|Checklist/i).first().waitFor({ timeout: 15000 });
+ok(true, 'member booking workspace opens');
+await visit(mem, '/partner', /not part of a provider organisation|workspaces/i, 'member partner home');
+await mem.page.goto(`${BASE}/admin/marketplace`);
+await mem.page.waitForTimeout(2000);
+ok(await mem.page.getByText('Marketplace operations').count() === 0, 'member cannot open admin console');
+ok(mem.errors.length === 0, `no console errors (member): ${mem.errors.slice(0, 2).join(' | ')}`);
+
+console.log('Hospital provider');
+const hosp = await session('hospital@hnw-demo.example');
+const me = await (await hosp.page.request.get(`${BASE}/api/me`)).json();
+const org = me.organizations[0];
+ok(!!org, 'hospital user has a workspace');
+const base = `/partner/${org.id}`;
+await visit(hosp, base, /Bed census/, 'hospital dashboard');
+await visit(hosp, `${base}/requests`, /Incoming requests/, 'hospital requests');
+await visit(hosp, `${base}/listings`, /Listings/, 'hospital listings');
+await hosp.page.locator(`a[href^="${base}/listings/c"]`).first().click();
+await hosp.page.getByText('Availability calendar').waitFor({ timeout: 15000 });
+ok(true, 'listing detail opens with calendar');
+await visit(hosp, `${base}/listings/new`, /List capacity on HNW/, 'new listing form');
+await visit(hosp, `${base}/verification`, /Organisation documents/, 'verification');
+await visit(hosp, `${base}/professionals`, /Professionals/, 'professionals');
+await visit(hosp, `${base}/outgoing`, /Hire from other providers/, 'outgoing B2B');
+await visit(hosp, `${base}/finance`, /Settlements/, 'finance');
+await visit(hosp, `${base}/performance`, /Rating breakdown/, 'performance');
+await visit(hosp, `${base}/analytics`, /Utilisation by listing/, 'analytics');
+ok(hosp.errors.length === 0, `no console errors (hospital): ${hosp.errors.slice(0, 2).join(' | ')}`);
+
+console.log('Other provider dashboards');
+for (const who of ['lab', 'equipment', 'agency', 'doctor']) {
+  const s = await session(`${who}@hnw-demo.example`);
+  const m = await (await s.page.request.get(`${BASE}/api/me`)).json();
+  if (!m.organizations?.length) { ok(false, `${who}: has workspace`); continue; }
+  await visit(s, `/partner/${m.organizations[0].id}`, /Requests to review/, `${who} dashboard`);
+  ok(s.errors.length === 0, `no console errors (${who})`);
+  await s.ctx.close();
+}
+
+console.log('Admin');
+const adm = await session('admin@hnw-demo.example');
+await visit(adm, '/admin/marketplace', /Marketplace operations/, 'admin overview');
+await visit(adm, '/admin/marketplace/verifications', /Documents awaiting review/, 'admin verifications');
+await visit(adm, '/admin/marketplace/listings', /Listing approval/, 'admin listings');
+await visit(adm, '/admin/marketplace/bookings', /All marketplace bookings/, 'admin bookings');
+await visit(adm, '/admin/marketplace/disputes', /Disputes/, 'admin disputes');
+await visit(adm, '/admin/marketplace/settlements', /Trial balance/, 'admin settlements');
+ok(await adm.page.getByText('Balanced').count() > 0, 'ledger trial balance is balanced');
+await visit(adm, '/admin/marketplace/analytics', /By vertical/, 'admin analytics');
+await visit(adm, '/admin/marketplace/audit', /Audit log/, 'admin audit');
+ok(adm.errors.length === 0, `no console errors (admin): ${adm.errors.slice(0, 2).join(' | ')}`);
+
+console.log('Mobile viewport');
+const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
+const mp = await mob.newPage();
+await mp.goto(`${BASE}/marketplace`);
+const overflow = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+ok(overflow <= 1, `no horizontal overflow on mobile marketplace (${overflow}px)`);
+
+await browser.close();
+console.log(`\n${checks - failures.length}/${checks} checks passed`);
+if (failures.length) { console.log('FAILURES:\n- ' + failures.join('\n- ')); process.exit(1); }

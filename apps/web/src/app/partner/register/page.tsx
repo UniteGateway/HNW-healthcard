@@ -1,0 +1,79 @@
+'use client';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { z } from 'zod';
+import { Button, Card, Field, Input, Notice, PageHeader, Select, Textarea } from '@hnw/ui';
+import { ORG_REQUIRED_CREDENTIALS, CREDENTIAL_LABELS, providerRegistrationSchema } from '@hnw/validation';
+import { api } from '@/lib/api';
+import { RequireAuth } from '@/lib/session';
+
+type Form = z.input<typeof providerRegistrationSchema>;
+const TYPES = [
+  ['HOSPITAL', 'Hospital / nursing home — OTs, beds, staff, equipment'],
+  ['DIAGNOSTIC_LAB', 'Diagnostic laboratory / imaging centre'],
+  ['EQUIPMENT_OWNER', 'Medical equipment owner / rental company'],
+  ['STAFFING_AGENCY', 'Healthcare staffing agency'],
+  ['DOCTOR_PRACTICE', 'Individual doctor (independent practice)'],
+] as const;
+
+function RegisterForm() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const [err, setErr] = useState<string | null>(null);
+  const { register, handleSubmit, watch, formState } = useForm<Form>({ resolver: zodResolver(providerRegistrationSchema), defaultValues: { type: 'HOSPITAL' } });
+  const type = watch('type');
+  const e = formState.errors;
+  const submit = handleSubmit(async (v) => {
+    setErr(null);
+    try {
+      const org = await api<{ id: string }>('/providers', { method: 'POST', body: v });
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      router.push(`/partner/${org.id}/verification`);
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  });
+  return (
+    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_320px]" noValidate>
+      <Card className="space-y-4 p-6">
+        <Field label="Provider type" htmlFor="type" required><Select id="type" {...register('type')}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Legal name" htmlFor="legalName" required error={e.legalName?.message}><Input id="legalName" {...register('legalName')} /></Field>
+          <Field label="Display name" htmlFor="displayName" required error={e.displayName?.message}><Input id="displayName" {...register('displayName')} /></Field>
+          <Field label="GSTIN" htmlFor="gstin" hint="Optional for individual doctors" error={e.gstin?.message}><Input id="gstin" {...register('gstin')} /></Field>
+          <Field label="Contact email" htmlFor="contactEmail" required error={e.contactEmail?.message}><Input id="contactEmail" type="email" {...register('contactEmail')} /></Field>
+          <Field label="Contact mobile" htmlFor="contactPhone" required error={e.contactPhone?.message}><Input id="contactPhone" inputMode="tel" {...register('contactPhone')} /></Field>
+          <Field label="PIN code" htmlFor="pincode" required error={e.pincode?.message}><Input id="pincode" inputMode="numeric" {...register('pincode')} /></Field>
+        </div>
+        <Field label="Address" htmlFor="addressLine" required error={e.addressLine?.message}><Input id="addressLine" {...register('addressLine')} /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="City" htmlFor="city" required error={e.city?.message}><Input id="city" {...register('city')} /></Field>
+          <Field label="State" htmlFor="state" required error={e.state?.message}><Input id="state" {...register('state')} /></Field>
+        </div>
+        <Field label="About" htmlFor="description"><Textarea id="description" rows={3} {...register('description')} /></Field>
+        {err && <Notice tone="danger">{err}</Notice>}
+        <Button type="submit" loading={formState.isSubmitting}>Create workspace</Button>
+      </Card>
+      <aside className="space-y-4">
+        <Notice title="What happens next">You become the owner of a draft workspace. Upload the mandatory licences, then submit for HNW verification. Listings can only go live after verification.</Notice>
+        <Card className="p-5">
+          <h3 className="font-semibold text-navy">Mandatory documents</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{ORG_REQUIRED_CREDENTIALS[type as keyof typeof ORG_REQUIRED_CREDENTIALS]?.map((c) => <li key={c}>{CREDENTIAL_LABELS[c]}</li>)}</ul>
+          <p className="mt-2 text-xs text-slate-500">Further documents are required per listing (e.g. AERB for radiation equipment, registrations for each professional).</p>
+        </Card>
+      </aside>
+    </form>
+  );
+}
+
+export default function RegisterProvider() {
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <PageHeader eyebrow="Provider portal" title="Register a provider" description="Join the HNW infrastructure marketplace as a verified provider." />
+      <RequireAuth>{() => <RegisterForm />}</RequireAuth>
+    </div>
+  );
+}
