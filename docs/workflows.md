@@ -29,3 +29,11 @@ Either party opens a dispute (reason, description, claimed amount) → settlemen
 
 ## Ratings
 Only the requester can rate, after COMPLETED or SETTLED, on five dimensions. The provider ADMIN can post a public response (a later response replaces the earlier one). Org and resource averages are updated.
+
+## Membership purchase and use
+Registration (consent recorded) → mobile OTP verification → membership selection → checkout (idempotent order) → sandbox payment (ledger posted) → card activation → digital card with QR → partner scans QR → card verified (masked name, live benefits for that partner) → benefit use recorded (row lock, limit check, audit, member notified).
+
+Renewal opens 30 days before expiry and extends from the current end date. An upgrade credits the unused part of the current term.
+
+## Benefit availability
+A benefit is shown to a member only if HNW provides it itself, or an ACTIVE agreement is in force today and covers the member's city. Agreements without a signed, verified partner cannot be activated.

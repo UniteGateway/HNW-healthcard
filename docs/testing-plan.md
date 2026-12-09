@@ -21,6 +21,8 @@
 * **Disputes.** Settlement hold and partial refund.
 * **Availability and expiry.** Windows, census, and capacity release on expiry.
 * **E2E.** Every partner, admin and member page renders without error states or console errors, for all five provider types. Members can't open the admin console. Bed listings show the verification and no-guarantee notices. The ledger is balanced. No horizontal overflow on mobile.
+* **Membership.** Catalogue gating by agreement and city; checkout → pay → activate → verify → redeem, including concurrent redemptions against a limit; upgrade credit; renewal window; expiry; Elite launch restricted to super admin; unsigned agreements cannot be activated; consent and OTP (attempts, expiry, rate limit, no account enumeration).
+* **E2E (membership).** Member home, digital card QR, comparison, ledger, transactions, consent, profile, device sessions; partner QR verification shows a masked name; admin plans label unapproved prices.
 
 ## Not yet covered (next)
 Automated accessibility (axe) scan, visual regression, payment-adapter contract tests against a real sandbox, load tests on search and approval, migration up/down tests in CI, and UI-driven E2E of the full booking flow (today the flow is covered at the API level and the E2E test checks that each page renders).

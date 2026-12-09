@@ -28,6 +28,11 @@ import { AnalyticsService } from './analytics/analytics.service';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { AdminService } from './admin/admin.service';
 import { AdminController } from './admin/admin.controller';
+import { MembershipService } from './membership/membership.service';
+import { MembershipController } from './membership/membership.controller';
+import { AccountService } from './account/account.service';
+import { AccountController } from './account/account.controller';
+import { SMS_GATEWAY, smsFactory } from './account/sms-gateway';
 
 @Controller()
 class HealthController {
@@ -54,6 +59,8 @@ class HealthController {
     BookingsController,
     AnalyticsController,
     AdminController,
+    MembershipController,
+    AccountController,
   ],
   providers: [
     PrismaService,
@@ -73,6 +80,9 @@ class HealthController {
     BookingsService,
     AnalyticsService,
     AdminService,
+    MembershipService,
+    AccountService,
+    { provide: SMS_GATEWAY, useFactory: smsFactory },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],

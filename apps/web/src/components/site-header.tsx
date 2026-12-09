@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Home, QrCode, ShieldCheck as Shield } from 'lucide-react';
 import { cn } from '@hnw/ui';
 import { isStaff, useLogout, useMe } from '@/lib/session';
 import { LinkButton } from '@/components/link-button';
@@ -35,8 +35,9 @@ const MENUS: Array<{ label: string; href?: string; items?: NavItem[] }> = [
   {
     label: 'Membership',
     items: [
-      { label: 'Membership plans', href: '/membership', desc: 'Oxygen, Silver, Gold, Platinum' },
-      { label: 'Compare cards', href: '/membership/card-comparison' },
+      { label: 'Membership plans', href: '/membership', desc: 'Oxygen, Silver, Gold, Platinum', live: true },
+      { label: 'Compare cards', href: '/membership/card-comparison', live: true },
+      { label: 'My digital card', href: '/membership/digital-card', live: true },
       { label: 'Gift a card', href: '/gift-a-card' },
       { label: 'Corporate membership', href: '/corporate-membership' },
     ],
@@ -110,9 +111,12 @@ function AccountMenu() {
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl bg-white p-2 shadow-lift ring-1 ring-navy-100/70">
           <p className="px-3 py-2 text-xs text-slate-500">Signed in as<br /><span className="font-medium text-navy">{me.email}</span></p>
+          <Link href="/member" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Home className="h-4 w-4" /> My HNW</Link>
+          <Link href="/membership/digital-card" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><QrCode className="h-4 w-4" /> Digital card</Link>
           <Link href="/marketplace/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarClock className="h-4 w-4" /> My bookings</Link>
           <Link href="/partner" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LayoutDashboard className="h-4 w-4" /> Provider portal</Link>
           {isStaff(me) && <Link href="/admin/marketplace" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><ShieldCheck className="h-4 w-4" /> HNW admin console</Link>}
+          <Link href="/auth/consent-management" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Shield className="h-4 w-4" /> Privacy & consent</Link>
           <button onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-danger hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
         </div>
       )}

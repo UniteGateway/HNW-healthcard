@@ -45,6 +45,7 @@ function LoginForm() {
           {error && <Notice tone="danger">{error}</Notice>}
           <Button type="submit" variant="accent" className="w-full" loading={busy}>Sign in</Button>
         </form>
+        <Link href="/auth/mobile-otp" className="mt-3 flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-navy ring-1 ring-navy-100 hover:bg-soft">Sign in with mobile OTP</Link>
         <p className="mt-5 text-center text-sm text-slate-600">New to HNW? <Link href="/register" className="font-semibold text-orange-600 hover:underline">Create an account</Link></p>
       </Card>
       <div className="mt-5 rounded-2xl border border-dashed border-navy-100 bg-white/60 p-4">

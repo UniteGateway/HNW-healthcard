@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import type { LoginInput, RegisterInput } from '@hnw/validation';
+import { CONSENT_VERSION, normalizeIndianMobile, type LoginInput, type RegisterInput } from '@hnw/validation';
 import { PrismaService } from '../common/prisma.service';
 import { AuditService } from '../common/audit.service';
 import type { AuthUser } from '../common/auth.decorators';
@@ -20,13 +20,20 @@ export class AuthService {
   async register(input: RegisterInput, meta: { ip?: string; ua?: string }) {
     const exists = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (exists) throw new ConflictException('An account with this email already exists');
-    const user = await this.prisma.user.create({
-      data: {
-        email: input.email,
-        name: input.name,
-        phone: input.phone,
-        passwordHash: await bcrypt.hash(input.password, 11),
-      },
+    const passwordHash = await bcrypt.hash(input.password, 11);
+    const user = await this.prisma.$transaction(async (tx) => {
+      const u = await tx.user.create({
+        data: { email: input.email, name: input.name, phone: input.phone ? normalizeIndianMobile(input.phone) : undefined, passwordHash },
+      });
+      // DPDP: record the consent given at sign-up (required notices + the optional marketing choice).
+      await tx.consentRecord.createMany({
+        data: [
+          { userId: u.id, purpose: 'TERMS_OF_USE', granted: true, version: CONSENT_VERSION, ipHash: hashIp(meta.ip) },
+          { userId: u.id, purpose: 'PRIVACY_NOTICE', granted: true, version: CONSENT_VERSION, ipHash: hashIp(meta.ip) },
+          { userId: u.id, purpose: 'MARKETING_COMMUNICATIONS', granted: !!input.marketing, version: CONSENT_VERSION, ipHash: hashIp(meta.ip) },
+        ],
+      });
+      return u;
     });
     await this.audit.log({ actorUserId: user.id, action: 'auth.register', entityType: 'User', entityId: user.id, ipHash: hashIp(meta.ip) });
     return this.issueSession(user.id, meta);
@@ -42,6 +49,11 @@ export class AuthService {
     }
     await this.audit.log({ actorUserId: user.id, action: 'auth.login', entityType: 'User', entityId: user.id, ipHash: hashIp(meta.ip) });
     return this.issueSession(user.id, meta);
+  }
+
+  /** Issues a session for a user already authenticated by another factor (e.g. OTP). */
+  issueSessionFor(userId: string, meta: { ip?: string; ua?: string }) {
+    return this.issueSession(userId, meta);
   }
 
   private async issueSession(userId: string, meta: { ip?: string; ua?: string }) {

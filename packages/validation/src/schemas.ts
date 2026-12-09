@@ -39,6 +39,8 @@ export const registerSchema = z.object({
     .min(10, 'Use at least 10 characters')
     .regex(/[A-Za-z]/, 'Include a letter')
     .regex(/\d/, 'Include a number'),
+  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Accept the terms and privacy notice to continue' }) }),
+  marketing: z.boolean().optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 

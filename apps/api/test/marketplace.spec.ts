@@ -16,7 +16,7 @@ afterAll(async () => {
 
 describe('auth & sessions', () => {
   it('registers, reads profile, and revokes the session on logout', async () => {
-    const res = await api().post('/api/auth/register').send({ name: 'New Member', email: 'new.member@example.test', password: 'Secure-pass-123' }).expect(201);
+    const res = await api().post('/api/auth/register').send({ name: 'New Member', email: 'new.member@example.test', password: 'Secure-pass-123', acceptTerms: true }).expect(201);
     const auth = { Authorization: `Bearer ${res.body.token}` };
     const me = await api().get('/api/me').set(auth).expect(200);
     expect(me.body.email).toBe('new.member@example.test');
@@ -27,8 +27,8 @@ describe('auth & sessions', () => {
 
   it('rejects wrong passwords, weak passwords and duplicate emails', async () => {
     await api().post('/api/auth/login').send({ email: 'new.member@example.test', password: 'wrong-password-1' }).expect(401);
-    await api().post('/api/auth/register').send({ name: 'Weak', email: 'weak@example.test', password: 'short' }).expect(400);
-    await api().post('/api/auth/register').send({ name: 'Dup', email: 'new.member@example.test', password: 'Secure-pass-123' }).expect(409);
+    await api().post('/api/auth/register').send({ name: 'Weak', email: 'weak@example.test', password: 'short', acceptTerms: true }).expect(400);
+    await api().post('/api/auth/register').send({ name: 'Dup', email: 'new.member@example.test', password: 'Secure-pass-123', acceptTerms: true }).expect(409);
   });
 
   it('sets an httpOnly session cookie', async () => {

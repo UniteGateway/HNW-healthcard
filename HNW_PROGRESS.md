@@ -64,11 +64,32 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 * **Dashboards:** navy sidebar shells for provider and admin workspaces; welcome banners with quick actions; icon KPI tiles; admin overview charts; member bookings summary with membership card.
 * **Verified:** typecheck clean, production build, 44/44 E2E checks, no horizontal overflow on mobile dashboards. Screenshots in `preview/`.
 
+## 3c. Milestone report — Phase 1: membership, cards, onboarding and member home
+**Completed screens (27 newly working, 66 of 469 total now implemented, 4 partial):**
+* **Module 02:** Sign In (adds OTP), Mobile OTP, Registration (records consent), Consent Management, Membership Selection, Checkout, Payment Confirmation, Digital Card Activation.
+* **Module 03:** Membership Home, Digital Card (QR), Platinum, Gold, Silver, Oxygen, Elite Preview, Card Comparison, Upgrade, Renewal, Transactions, Benefit Ledger, Usage Analytics, QR Verification (partner desk).
+* **Module 04:** Unified Home, Member Profile, Notifications.
+* **Module 26:** Membership Plans & Partner Agreements (admin).
+* **Module 28:** Device Sessions.
+
+**Functional APIs:** `GET /membership/plans`, `/membership/me`, `/membership/orders[/:id]`, `/membership/usage`, `/membership/upgrade-quote`; `POST /membership/checkout`, `/orders/:id/pay`, `/activate`, `/renew`, `/upgrade`, `/verify`, `/redeem`; `POST /auth/otp/request|verify`; `GET/PATCH /me/profile`; `GET/POST /me/consents`; `GET /member/home`; admin plans, agreements and stats.
+
+**Database changes:** migration `20261209184508_membership_consent_otp`. New tables MembershipPlan, PartnerAgreement, PlanBenefit, Membership, MembershipOrder, BenefitUsage, ConsentRecord and OtpChallenge. User gains `phoneVerifiedAt` and `city`.
+
+**Rules enforced:**
+* Benefits are stored in the database. A benefit is shown only if HNW provides it itself or an ACTIVE, in-force agreement covers the member's city.
+* The proposed items (MRI/CT, 80% pharmacy, 30-minute delivery, ₹1 crore insurance) are DRAFT agreements with no signed partner, and the API refuses to activate an agreement without a verified partner organisation.
+* Elite is PROPOSED and only a super administrator can launch it. All prices are flagged indicative until approved.
+* Benefit redemption is limited to the agreement's own verified partner, locks the card row against double use, and is audit-logged. Partners see a masked name only.
+* Payments use the sandbox gateway and post a double-entry ledger entry (gateway clearing / membership revenue / GST output).
+* OTP codes are hashed, expire in 5 minutes, allow 5 attempts and 3 requests per 10 minutes. Sign-in codes are sent only to verified numbers, with the same response either way.
+
+**Tests:** 29 API integration tests, 31 domain unit tests, 59/59 E2E checks (adds membership, member home, consent, devices, partner QR verification with masking, admin plans).
+
+**Known gaps in this milestone:** no GST tax invoice for memberships (receipt only), no membership cancellation/refund flow, family-member cards not yet issued, SMS provider not configured (sandbox shows the code on screen), gifting and corporate activation not built.
+
 ## 4. Next implementation tasks
-1. Phase 1 foundation:
-   * Module 02: OTP and email verification, consent records, 2FA, account recovery.
-   * Module 04: member dashboard.
-   * Module 03: membership tiers and benefit engine. Benefits stored in the database; Elite disabled.
+1. Phase 1 remaining foundation: email verification, 2FA, account recovery, family members and family cards, membership tax invoice and refunds.
 2. Object storage for credential documents, with malware scanning.
 3. Email and SMS notifications.
 4. Module 05 hospital search and OPD booking, reusing the marketplace search, availability and booking engine.
@@ -76,4 +97,4 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 6. A Redis socket adapter, a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Only Module 29 and the shared foundation are implemented and verified.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, and the shared foundation are implemented and verified; 399 screens are still planned.

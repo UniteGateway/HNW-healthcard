@@ -67,6 +67,18 @@ await bookingLink.click();
 await mem.page.waitForURL(/\/marketplace\/bookings\/[^/]+$/);
 await mem.page.getByText(/Compliance checklist|Checklist/i).first().waitFor({ timeout: 15000 });
 ok(true, 'member booking workspace opens');
+await visit(mem, '/member', /Your benefits/, 'member home');
+await visit(mem, '/membership', /Membership/, 'membership home');
+await visit(mem, '/membership/digital-card', /Show at partner desks/, 'digital card');
+ok(await mem.page.locator('svg[role="img"], canvas, svg').count() > 0, 'digital card renders a QR code');
+await visit(mem, '/membership/card-comparison', /Benefits available in/, 'card comparison');
+await visit(mem, '/membership/benefit-ledger', /Benefit/, 'benefit ledger');
+await visit(mem, '/membership/transactions', /Transactions|Receipt|Order/i, 'membership transactions');
+await visit(mem, '/auth/consent-management', /Consent management/, 'consent management');
+await visit(mem, '/member/member-profile', /Mobile number/, 'member profile');
+await visit(mem, '/support/device-sessions', /Devices & sessions/, 'device sessions');
+const myCard = await (await mem.page.request.get(`${BASE}/api/membership/me`)).json();
+ok(myCard?.status === 'ACTIVE' && !!myCard.verifyToken, 'member has an active card with a verification token');
 await visit(mem, '/partner', /not part of a provider organisation|workspaces/i, 'member partner home');
 await mem.page.goto(`${BASE}/admin/marketplace`);
 await mem.page.waitForTimeout(2000);
@@ -92,6 +104,8 @@ await visit(hosp, `${base}/outgoing`, /Hire from other providers/, 'outgoing B2B
 await visit(hosp, `${base}/finance`, /Settlements/, 'finance');
 await visit(hosp, `${base}/performance`, /Rating breakdown/, 'performance');
 await visit(hosp, `${base}/analytics`, /Utilisation by listing/, 'analytics');
+await visit(hosp, `/membership/qr-verification?t=${myCard.verifyToken}`, /Valid membership/, 'partner QR verification');
+ok(await hosp.page.getByText('Aarav Sharma (Sample)').count() === 0, 'QR verification shows only a masked member name');
 ok(hosp.errors.length === 0, `no console errors (hospital): ${hosp.errors.slice(0, 2).join(' | ')}`);
 
 console.log('Other provider dashboards');
@@ -113,6 +127,8 @@ await visit(adm, '/admin/marketplace/bookings', /All marketplace bookings/, 'adm
 await visit(adm, '/admin/marketplace/disputes', /Disputes/, 'admin disputes');
 await visit(adm, '/admin/marketplace/settlements', /Trial balance/, 'admin settlements');
 ok(await adm.page.getByText('Balanced').count() > 0, 'ledger trial balance is balanced');
+await visit(adm, '/admin/marketplace/membership', /Plans & partner agreements/, 'admin membership plans');
+ok(await adm.page.getByText('Indicative price').count() > 0, 'unapproved plan prices are labelled indicative');
 await visit(adm, '/admin/marketplace/analytics', /By vertical/, 'admin analytics');
 await visit(adm, '/admin/marketplace/audit', /Audit log/, 'admin audit');
 ok(adm.errors.length === 0, `no console errors (admin): ${adm.errors.slice(0, 2).join(' | ')}`);

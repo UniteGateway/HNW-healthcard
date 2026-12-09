@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { BarChart3, FileCheck2, Gauge, Gavel, IndianRupee, LayoutGrid, ScrollText, CalendarClock } from 'lucide-react';
+import { BarChart3, FileCheck2, Gauge, Gavel, IndianRupee, LayoutGrid, ScrollText, CalendarClock, CreditCard } from 'lucide-react';
 import { Notice, cn } from '@hnw/ui';
 import { RequireAuth, isAdmin } from '@/lib/session';
 import { useRealtime } from '@/lib/realtime';
@@ -10,7 +10,7 @@ import { Logo } from '@/components/brand';
 
 const NAV = [
   ['', 'Overview', Gauge], ['/verifications', 'Provider verification', FileCheck2], ['/listings', 'Listing approval', LayoutGrid], ['/bookings', 'Bookings', CalendarClock],
-  ['/disputes', 'Disputes', Gavel], ['/settlements', 'Settlements & ledger', IndianRupee], ['/analytics', 'Analytics', BarChart3], ['/audit', 'Audit log', ScrollText],
+  ['/disputes', 'Disputes', Gavel], ['/settlements', 'Settlements & ledger', IndianRupee], ['/membership', 'Membership plans', CreditCard], ['/analytics', 'Analytics', BarChart3], ['/audit', 'Audit log', ScrollText],
 ] as const;
 
 function Shell({ children, readOnly }: { children: ReactNode; readOnly: boolean }) {

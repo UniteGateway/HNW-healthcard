@@ -16,13 +16,14 @@ export default function RegisterPage() {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
-  const { register, handleSubmit, formState } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema) });
+  const [marketing, setMarketing] = useState(false);
+  const { register, handleSubmit, formState } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema.omit({ acceptTerms: true, marketing: true })) as never });
   const onSubmit = handleSubmit(async (v) => {
     setError(null);
     try {
-      await api('/auth/register', { body: { ...v, phone: v.phone || undefined } });
+      await api('/auth/register', { body: { ...v, phone: v.phone || undefined, acceptTerms: consent, marketing } });
       await qc.invalidateQueries();
-      router.push('/marketplace');
+      router.push('/membership/card-comparison');
     } catch (e) {
       setError((e as Error).message);
     }
@@ -39,6 +40,10 @@ export default function RegisterPage() {
           <label className="flex items-start gap-2 text-sm text-slate-600">
             <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>I agree to the Terms and the Privacy Notice, and consent to HNW processing my personal data to provide marketplace services (DPDP Act, 2023). I can withdraw consent at any time.</span>
+          </label>
+          <label className="flex items-start gap-2 text-sm text-slate-600">
+            <input type="checkbox" className="mt-1" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
+            <span>Optional: send me offers and health-camp updates. You can change this any time under Consent management.</span>
           </label>
           {error && <Notice tone="danger">{error}</Notice>}
           <Button type="submit" variant="accent" className="w-full" loading={formState.isSubmitting} disabled={!consent}>Create account</Button>

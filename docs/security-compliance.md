@@ -18,9 +18,12 @@
 | Clinical safety | Credential gates, governance checklist, hospital bed verification, B2C eligibility, no-guarantee notices (see `product-requirements.md`) |
 | Financial | No stored-value wallet; funds held per booking and refunded or settled; regulated payment movement is left to a licensed aggregator |
 
+* **Consent records** — append-only, versioned; required consents cannot be withdrawn in-app.
+* **OTP** — codes stored as HMAC, 5-minute expiry, 5 attempts, 3 requests per 10 minutes; sign-in codes only to verified numbers with a uniform response; the sandbox SMS adapter is refused in production.
+* **Membership QR** — random 192-bit token, not the card number; partners must be verified and party to an active agreement; they see a masked name only; every check and use is audit-logged.
+
 ## Gaps before production
-* Consent records: persist the registration consent (version, timestamp, withdrawal), as planned for Module 02.
-* MFA / 2FA, OTP login and account recovery (Module 02/28 screens).
+* MFA / 2FA and account recovery (Module 02/28 screens). OTP sign-in exists but uses a sandbox SMS adapter; a real provider is required.
 * Key management: move `PHI_ENCRYPTION_KEY` to KMS; build a key rotation and re-encryption job.
 * Encrypted object storage with malware scanning for documents.
 * Data export and deletion workflows (DPDP rights), retention schedules, and a breach-notification runbook.

@@ -10,7 +10,9 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/* ============================== Identity & access ============================== */
+/**
+ * ============================== Identity & access ==============================
+ */
 
 enum PlatformRole {
   MEMBER
@@ -44,22 +46,27 @@ enum VerificationStatus {
 }
 
 model User {
-  id           String       @id @default(cuid())
-  email        String       @unique
-  name         String
-  phone        String?
-  passwordHash String
-  platformRole PlatformRole @default(MEMBER)
-  isDemo       Boolean      @default(false)
-  disabledAt   DateTime?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id              String       @id @default(cuid())
+  email           String       @unique
+  name            String
+  phone           String?
+  phoneVerifiedAt DateTime?
+  city            String?
+  passwordHash    String
+  platformRole    PlatformRole @default(MEMBER)
+  isDemo          Boolean      @default(false)
+  disabledAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
-  sessions      Session[]
-  memberships   OrgMembership[]
-  bookings      Booking[]       @relation("RequesterUser")
-  notifications Notification[]
-  professional  Professional?
+  sessions         Session[]
+  memberships      OrgMembership[]
+  bookings         Booking[]         @relation("RequesterUser")
+  notifications    Notification[]
+  professional     Professional?
+  hnwMemberships   Membership[]
+  membershipOrders MembershipOrder[]
+  consents         ConsentRecord[]
 }
 
 model Session {
@@ -103,13 +110,14 @@ model Organization {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
-  members          OrgMembership[]
-  professionals    Professional[]
-  credentials      Credential[]
-  resources        Resource[]
-  providerBookings Booking[]         @relation("ProviderOrg")
-  requesterBookings Booking[]        @relation("RequesterOrg")
-  settlements      Settlement[]
+  members           OrgMembership[]
+  professionals     Professional[]
+  credentials       Credential[]
+  resources         Resource[]
+  providerBookings  Booking[]          @relation("ProviderOrg")
+  requesterBookings Booking[]          @relation("RequesterOrg")
+  settlements       Settlement[]
+  agreements        PartnerAgreement[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -127,7 +135,9 @@ model OrgMembership {
   @@unique([userId, orgId])
 }
 
-/* ============================== Credentials ============================== */
+/**
+ * ============================== Credentials ==============================
+ */
 
 enum CredentialType {
   CLINICAL_ESTABLISHMENT_REGISTRATION
@@ -215,7 +225,9 @@ model Credential {
   @@index([status])
 }
 
-/* ============================== Resources & availability ============================== */
+/**
+ * ============================== Resources & availability ==============================
+ */
 
 enum Vertical {
   OPERATION_THEATRE
@@ -282,11 +294,11 @@ model Resource {
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
-  pricing      PricingPlan[]
-  windows      AvailabilityWindow[]
-  census       CensusUpdate[]
-  credentials  Credential[]
-  bookings     Booking[]
+  pricing     PricingPlan[]
+  windows     AvailabilityWindow[]
+  census      CensusUpdate[]
+  credentials Credential[]
+  bookings    Booking[]
 
   @@index([vertical, status])
   @@index([orgId])
@@ -336,7 +348,9 @@ model CensusUpdate {
   @@index([resourceId, createdAt])
 }
 
-/* ============================== Bookings ============================== */
+/**
+ * ============================== Bookings ==============================
+ */
 
 enum RequesterType {
   ORGANIZATION
@@ -491,7 +505,9 @@ model Contract {
   createdAt           DateTime       @default(now())
 }
 
-/* ============================== Money ============================== */
+/**
+ * ============================== Money ==============================
+ */
 
 enum PaymentPurpose {
   ADVANCE
@@ -632,7 +648,9 @@ model Counter {
   value Int    @default(0)
 }
 
-/* ============================== Quality & trust ============================== */
+/**
+ * ============================== Quality & trust ==============================
+ */
 
 model Rating {
   id               String   @id @default(cuid())
@@ -708,4 +726,224 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
+}
+
+/**
+ * ============================== Membership & benefit engine (Modules 02–04) ==============================
+ */
+
+enum MembershipTier {
+  OXYGEN
+  SILVER
+  GOLD
+  PLATINUM
+  ELITE
+}
+
+enum PlanStatus {
+  ACTIVE
+  PROPOSED // shown as a preview, cannot be bought (Elite until approved)
+  RETIRED
+}
+
+enum BenefitCategory {
+  OPD
+  TELEMEDICINE
+  DIAGNOSTICS
+  PHARMACY
+  HOSPITAL
+  WELLNESS
+  FINANCE
+  MARKETPLACE
+  SUPPORT
+}
+
+enum AgreementStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+}
+
+enum MembershipStatus {
+  PENDING_PAYMENT
+  PAID // paid, awaiting card activation
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum MembershipOrderKind {
+  NEW
+  RENEWAL
+  UPGRADE
+}
+
+model MembershipPlan {
+  id             String         @id @default(cuid())
+  tier           MembershipTier @unique
+  name           String
+  tagline        String
+  pricePaise     Int
+  gstRateBps     Int            @default(1800)
+  durationMonths Int            @default(12)
+  familySeats    Int            @default(0)
+  status         PlanStatus     @default(ACTIVE)
+  /// False until HNW management approves the price; the UI labels unapproved prices as indicative.
+  priceApproved  Boolean        @default(false)
+  sortOrder      Int            @default(0)
+  isDemo         Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  benefits    PlanBenefit[]
+  memberships Membership[]
+  orders      MembershipOrder[]
+}
+
+/// A signed commercial agreement with a partner. Benefits are shown to members only while one is ACTIVE and in force.
+model PartnerAgreement {
+  id              String          @id @default(cuid())
+  reference       String          @unique
+  title           String
+  partnerName     String
+  orgId           String?
+  org             Organization?   @relation(fields: [orgId], references: [id])
+  category        BenefitCategory
+  cities          String[]
+  startsAt        DateTime
+  endsAt          DateTime
+  status          AgreementStatus @default(DRAFT)
+  settlementTerms String
+  isDemo          Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  benefits PlanBenefit[]
+
+  @@index([orgId])
+}
+
+model PlanBenefit {
+  id             String            @id @default(cuid())
+  planId         String
+  plan           MembershipPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  code           String
+  title          String
+  description    String
+  category       BenefitCategory
+  /// Null = unlimited.
+  limitCount     Int?
+  /// YEAR | MONTH | TERM
+  period         String            @default("YEAR")
+  familyEligible Boolean           @default(false)
+  /// Empty = every city.
+  cities         String[]
+  /// Provided by HNW itself (e.g. digital card, member support) — needs no partner agreement.
+  selfProvided   Boolean           @default(false)
+  agreementId    String?
+  agreement      PartnerAgreement? @relation(fields: [agreementId], references: [id])
+  restrictions   String?
+  sortOrder      Int               @default(0)
+
+  usages BenefitUsage[]
+
+  @@unique([planId, code])
+  @@index([agreementId])
+}
+
+model Membership {
+  id          String           @id @default(cuid())
+  cardNumber  String           @unique
+  /// Random, unguessable token encoded in the card QR. Never derived from the card number.
+  verifyToken String           @unique
+  userId      String
+  user        User             @relation(fields: [userId], references: [id])
+  planId      String
+  plan        MembershipPlan   @relation(fields: [planId], references: [id])
+  status      MembershipStatus @default(PENDING_PAYMENT)
+  holderName  String
+  city        String
+  activatedAt DateTime?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isDemo      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  orders MembershipOrder[]
+  usages BenefitUsage[]
+
+  @@index([userId])
+}
+
+model MembershipOrder {
+  id             String              @id @default(cuid())
+  code           String              @unique
+  membershipId   String
+  membership     Membership          @relation(fields: [membershipId], references: [id])
+  userId         String
+  user           User                @relation(fields: [userId], references: [id])
+  planId         String
+  plan           MembershipPlan      @relation(fields: [planId], references: [id])
+  kind           MembershipOrderKind
+  basePaise      Int
+  creditPaise    Int                 @default(0)
+  gstRateBps     Int
+  gstPaise       Int
+  totalPaise     Int
+  status         PaymentStatus       @default(CREATED)
+  gateway        String?
+  gatewayRef     String?
+  failureReason  String?
+  idempotencyKey String              @unique
+  paidAt         DateTime?
+  createdAt      DateTime            @default(now())
+
+  @@index([membershipId])
+  @@index([userId])
+}
+
+model BenefitUsage {
+  id               String      @id @default(cuid())
+  membershipId     String
+  membership       Membership  @relation(fields: [membershipId], references: [id])
+  benefitId        String
+  benefit          PlanBenefit @relation(fields: [benefitId], references: [id])
+  quantity         Int         @default(1)
+  providerOrgId    String?
+  recordedByUserId String
+  note             String?
+  usedAt           DateTime    @default(now())
+
+  @@index([membershipId, benefitId, usedAt])
+}
+
+/// Append-only consent history (DPDP Act, 2023). The latest record per purpose is the current state.
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String
+  version   String
+  granted   Boolean
+  source    String   @default("web")
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, purpose, createdAt])
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phone      String
+  purpose    String
+  codeHash   String
+  userId     String?
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, purpose, createdAt])
 }

@@ -27,5 +27,20 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Email/SMS notifications | ⬜ | In-app only |
 | Mobile app (Flutter) | ⬜ | |
 
+## Phase 1 — membership and onboarding
+| Feature | Status | Notes |
+|---|---|---|
+| Membership plans & benefit engine | ✅ | Database-driven, per city, agreement-gated |
+| Checkout, payment, activation | ✅ | Sandbox gateway only |
+| Upgrade (pro-rata) & renewal | ✅ | |
+| Digital card + QR verification + redemption | ✅ | Masked name, partner-scoped |
+| Elite tier | ⏸ | Proposed; super-admin launch only |
+| Proposed benefits (MRI/CT, 80% pharmacy, 30-min delivery, ₹1 cr insurance) | ⏸ | Draft agreements, cannot go live without a signed partner |
+| OTP sign-in & phone verification | ✅ | Sandbox SMS; needs a provider |
+| Consent records | ✅ | Versioned, append-only |
+| Member home, profile, device sessions | ✅ | |
+| Family cards, gifting, corporate activation, physical card | ⬜ | |
+| Membership tax invoice & refunds | ⬜ | |
+
 ## Modules 01–28
-Only the sign-in, registration, homepage and partner-signup screens and the admin partner-approval screen are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

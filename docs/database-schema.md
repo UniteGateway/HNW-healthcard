@@ -49,3 +49,15 @@ Source of truth: `apps/api/prisma/schema.prisma`; migrations in `apps/api/prisma
 | Payout | Provider payable | Gateway clearing |
 
 HNW never holds a member wallet balance. Funds held belong to a specific booking and are either refunded or settled.
+
+## Membership, consent and OTP
+* **MembershipPlan** — tier (unique), price, GST rate, duration, family seats, status ACTIVE / PROPOSED / RETIRED, `priceApproved`.
+* **PartnerAgreement** — reference, partner org (nullable = not signed), category, cities, term, status DRAFT / ACTIVE / SUSPENDED / EXPIRED, settlement terms.
+* **PlanBenefit** — per plan: limit and period (YEAR / MONTH / TERM), cities, family eligibility, `selfProvided` or an agreement.
+* **Membership** — card number (Luhn, unique), random `verifyToken` for the QR, holder, city, status PENDING_PAYMENT / PAID / ACTIVE / EXPIRED, term dates.
+* **MembershipOrder** — NEW / RENEWAL / UPGRADE, base, credit, GST, total, payment link, idempotency key.
+* **BenefitUsage** — membership, benefit, provider org, recorded by, time.
+* **ConsentRecord** — append-only: purpose, granted, version, source, time.
+* **OtpChallenge** — HMAC of the code, purpose, expiry, attempts.
+
+Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBERSHIP`.

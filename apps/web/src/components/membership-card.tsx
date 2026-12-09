@@ -12,7 +12,7 @@ const STYLE: Record<Tier, { bg: string; text: string; label: string }> = {
 };
 
 /** Illustrative HNW membership card (CSS only, no imagery). */
-export function MembershipCard({ tier, className, holder = 'HNW Membership Card', compact }: { tier: Tier; className?: string; holder?: string; compact?: boolean }) {
+export function MembershipCard({ tier, className, holder = 'HNW Membership Card', compact, number, validThru }: { tier: Tier; className?: string; holder?: string; compact?: boolean; number?: string; validThru?: string }) {
   const s = STYLE[tier];
   return (
     <div
@@ -37,11 +37,12 @@ export function MembershipCard({ tier, className, holder = 'HNW Membership Card'
           <div className="flex items-center gap-2">
             <span className="h-7 w-10 rounded-md bg-gradient-to-br from-[#F4E3B5] to-[#C9A35A] ring-1 ring-black/10" aria-hidden />
             <span className="text-xs opacity-80" aria-hidden>)))</span>
+            {number && <span className="ml-auto font-mono text-[13px] tracking-[0.12em] opacity-95">{number.replace(/(\d{4})(?=\d)/g, '$1 ')}</span>}
           </div>
         )}
         <div className="flex items-end justify-between">
-          {!compact && <p className="text-[11px] font-medium opacity-90">{holder}</p>}
-          <p className={cn('text-right font-semibold italic leading-tight', compact ? 'text-xs' : 'text-lg')}>{s.label}<span className="block text-[0.7em] font-medium not-italic opacity-90">Member</span></p>
+          {!compact && <div className="text-[11px] font-medium opacity-90"><p>{holder}</p>{validThru && <p className="mt-0.5 text-[10px] opacity-80">Valid thru {validThru}</p>}</div>}
+          <p className={cn('text-right font-semibold italic leading-tight', compact ? 'text-xs' : 'text-lg')}>{s.label}{!compact && <span className="block text-[0.7em] font-medium not-italic opacity-90">Member</span>}</p>
         </div>
       </div>
     </div>

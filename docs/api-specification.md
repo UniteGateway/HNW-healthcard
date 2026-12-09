@@ -42,6 +42,19 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 | POST | /admin/orgs/:id/review, /admin/credentials/:id/review, /admin/resources/:id/review | admin | APPROVE / REJECT / SUSPEND (note required for negatives) |
 | POST | /admin/disputes/:id/{assign,resolve} | admin | Disputes |
 | POST | /admin/bookings/:id/settle, /admin/jobs/expire | admin | Finance ops |
+| GET | /membership/plans?city= | public | Catalogue; only live benefits per city, `pendingBenefits` count |
+| GET | /membership/me, /membership/orders[/:id], /membership/usage | member | Card (with QR token), orders, benefit usage |
+| GET | /membership/upgrade-quote?tier= | member | Pro-rata upgrade price |
+| POST | /membership/checkout, /membership/renew, /membership/upgrade | member | Create an order (`idempotencyKey`) |
+| POST | /membership/orders/:id/pay, /membership/activate | member | Sandbox payment + ledger; activate a paid card |
+| POST | /membership/verify, /membership/redeem | verified partner STAFF | Check a card (masked) and record a benefit use |
+| POST | /auth/otp/request, /auth/otp/verify | public / member | `LOGIN` or `VERIFY_PHONE` |
+| GET/PATCH | /me/profile | member | Name, city |
+| GET/POST | /me/consents | member | Consent history; grant or withdraw optional purposes |
+| GET | /member/home | member | Unified home summary |
+| GET | /admin/membership/{plans,agreements,stats} | support + admin | Membership console |
+| PATCH | /admin/membership/plans/:id | admin (launch proposed tier: super admin) | Price, approval, status |
+| POST | /admin/membership/agreements/:id/status | admin | Activate requires a linked, verified partner |
 
 ## Real-time
 socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated` and `availability.changed`. Payloads carry ids only; clients refetch through REST, so authorisation always applies.
