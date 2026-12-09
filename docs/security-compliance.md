@@ -1,0 +1,29 @@
+# Security, privacy & compliance
+
+> This is engineering design, not legal advice. The applicable laws include the DPDP Act 2023, the Clinical Establishments Act and state rules, the Telemedicine Practice Guidelines, AERB and PC-PNDT rules, NMC regulations, GST, and the RBI payment-aggregator guidelines. Have them reviewed by qualified counsel before launch.
+
+## Implemented
+| Control | Implementation |
+|---|---|
+| Authentication | bcrypt (cost 10) passwords; JWT in an httpOnly, SameSite=Lax cookie (Secure in production) or a Bearer token; server-side `Session` table so logout and revocation take effect immediately; device session list |
+| Authorisation | Global `AuthGuard` (deny by default; `@Public()` opt-out); platform roles; per-org roles via `requireOrgRole`; non-members get 404s |
+| Data isolation | Every org query is scoped by `orgId`; booking access is limited to the two parties plus support (support gets no patient data) |
+| Patient data | AES-256-GCM (`PHI_ENCRYPTION_KEY`), decrypted only for parties to the booking. Every read writes an `AuditEvent` (`patient_info.read`). Never used in analytics, notifications or socket payloads. Collected only when the resource kind needs it, and only with the requester's acknowledgement. |
+| Consent | Registration cannot be submitted without ticking the DPDP consent box (UI gate; **the consent is not yet stored as a consent record** — see gaps). Booking requests require explicit, server-validated acknowledgement of the clinical notices. |
+| Audit | Append-only `AuditEvent` for registration, credentials, reviews, listing changes, approvals, contract acceptance, payments, refunds, settlements and disputes; IPs stored as hashes |
+| Input validation | Zod on every body; Prisma parameterised queries |
+| Rate limiting | 300 req/min per IP globally; 10/min on auth endpoints |
+| Headers | `helmet` on the API; CSP-adjacent headers, frame denial and referrer policy on the web app |
+| Concurrency & integrity | Row locks on approval; balanced-ledger assertion; idempotency keys for payments; gap-free invoice numbering |
+| Clinical safety | Credential gates, governance checklist, hospital bed verification, B2C eligibility, no-guarantee notices (see `product-requirements.md`) |
+| Financial | No stored-value wallet; funds held per booking and refunded or settled; regulated payment movement is left to a licensed aggregator |
+
+## Gaps before production
+* Consent records: persist the registration consent (version, timestamp, withdrawal), as planned for Module 02.
+* MFA / 2FA, OTP login and account recovery (Module 02/28 screens).
+* Key management: move `PHI_ENCRYPTION_KEY` to KMS; build a key rotation and re-encryption job.
+* Encrypted object storage with malware scanning for documents.
+* Data export and deletion workflows (DPDP rights), retention schedules, and a breach-notification runbook.
+* CSRF tokens for cookie-authenticated writes (currently mitigated by SameSite=Lax and JSON-only bodies).
+* WAF, a central log pipeline with alerting, a backup/restore drill, and a penetration test.
+* Redis-backed distributed rate limiting for multi-instance deployments.

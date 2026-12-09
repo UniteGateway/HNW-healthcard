@@ -1,0 +1,51 @@
+# Database schema
+
+Source of truth: `apps/api/prisma/schema.prisma`; migrations in `apps/api/prisma/migrations`.
+
+## Identity & organisations
+| Model | Purpose |
+|---|---|
+| `User` | Person. `platformRole`: MEMBER, SUPPORT_AGENT, PLATFORM_ADMIN, SUPER_ADMIN. bcrypt password hash. |
+| `Session` | One row per login; JWT carries `sid`. Revoking a session invalidates its token immediately. |
+| `Organization` | Provider or requester: HOSPITAL, DIAGNOSTIC_LAB, EQUIPMENT_OWNER, STAFFING_AGENCY, DOCTOR_PRACTICE, HNW. Has `verificationStatus`, GSTIN, location, `platformFeeBps`, and an aggregate rating. |
+| `OrgMembership` | User ↔ org with role OWNER / ADMIN / STAFF / VIEWER (multi-org membership supported). |
+| `Professional` | Clinician or allied professional belonging to an org; role, specialty, registration and verification status. |
+| `Credential` | Licence, registration or accreditation, attached to an org, a professional or a resource. Has a status, expiry and reviewer. |
+
+## Supply
+| Model | Purpose |
+|---|---|
+| `Resource` | A listing: kind, vertical, capacity, attributes JSON (bed type, equipment class, OT class…), B2C flag, advance %, cancellation policy JSON, census, rating. |
+| `PricingPlan` | Unit (HOUR, DAY, MONTH, PROCEDURE), rate in paise, minimum units, procedure name, GST rate. |
+| `AvailabilityWindow` | OPEN or BLOCKED period, with an optional capacity override. |
+| `CensusUpdate` | History of reported vacant beds. |
+
+## Transactions
+| Model | Purpose |
+|---|---|
+| `Booking` | Requester (org or member), provider org, resource, period, quantity, money snapshot, status, urgency, bed verification timestamps, cancellation data. |
+| `BookingEvent` | Append-only timeline of every transition. |
+| `BookingChecklistItem` | Compliance item: SYSTEM, REQUESTER or PROVIDER party; satisfied, reference, who and when. |
+| `BookingPatientInfo` | Encrypted patient payload (AES-256-GCM ciphertext, IV, tag). |
+| `Contract` | Generated agreement body JSON, SHA-256 hash, and each party's acceptance. |
+| `Payment`, `Refund` | Gateway records with idempotency keys. |
+| `Invoice`, `InvoiceLine` | RECEIPT, TAX_INVOICE, COMMISSION_INVOICE, CREDIT_NOTE; CGST/SGST/IGST split; SAC codes. |
+| `Counter` | Gap-free numbering per series and financial year (`HNW/INV/2026-27/000001`). |
+| `LedgerTransaction`, `LedgerEntry` | Double-entry ledger; every transaction balances (enforced in `LedgerService.post`). |
+| `Settlement` | Gross, commission, GST on commission, net, status, payout reference. |
+| `Rating`, `Dispute` | Post-completion quality; disputes hold settlement. |
+
+## Platform
+`AuditEvent` (actor, action, entity, org, metadata, hashed IP) and `Notification` (in-app).
+
+## Ledger accounts
+`ASSET:GATEWAY_CLEARING`, `LIABILITY:CUSTOMER_FUNDS_HELD`, `LIABILITY:PROVIDER_PAYABLE`, `LIABILITY:GST_OUTPUT_ON_COMMISSION`, `REVENUE:PLATFORM_COMMISSION`.
+
+| Event | Debit | Credit |
+|---|---|---|
+| Collection | Gateway clearing | Customer funds held |
+| Refund | Customer funds held | Gateway clearing |
+| Settlement | Customer funds held | Provider payable (net) + commission revenue + GST output |
+| Payout | Provider payable | Gateway clearing |
+
+HNW never holds a member wallet balance. Funds held belong to a specific booking and are either refunded or settled.

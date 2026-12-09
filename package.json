@@ -13,7 +13,8 @@
     "db:migrate": "pnpm --filter @hnw/api run db:migrate",
     "db:seed": "pnpm --filter @hnw/api run db:seed",
     "test": "pnpm build:packages && pnpm --filter @hnw/validation run test && pnpm --filter @hnw/api run test",
-    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts --trace off",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "docs:screens": "pnpm build:packages && node scripts/gen-screen-docs.mjs",
     "typecheck": "pnpm -r run typecheck"
   }
 }

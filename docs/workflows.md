@@ -1,0 +1,31 @@
+# Workflows
+
+## Provider onboarding
+Register org (DRAFT) → upload mandatory licences → OWNER submits (PENDING) → HNW admin verifies each credential against the issuing register → approves org (VERIFIED; blocked while any mandatory licence is unverified) → provider creates listing (DRAFT) → adds listing documents, availability and pricing → submits (PENDING_REVIEW) → admin approves (ACTIVE; blocked unless org, listing documents and professional are all compliance-ready). Admins can suspend at any time; expired credentials automatically fail checks.
+
+## Booking lifecycle
+```
+REQUESTED ──approve──▶ CONTRACT_PENDING ──both sign──▶ PAYMENT_PENDING ──advance paid──▶ CONFIRMED
+   │                         │                              │                (bed pool) ▶ AWAITING_ADMISSION_CONFIRMATION ──hospital re-verifies + confirms──▶ CONFIRMED
+   ├─reject──▶ REJECTED      └──────── cancel / expire ─────┴──▶ CANCELLED / EXPIRED
+CONFIRMED ──start (≤24 h before)──▶ IN_PROGRESS ──complete──▶ COMPLETED ──settle──▶ SETTLED
+```
+* **Request:** the requester picks a window, sees a live quote and eligibility notices, enters patient details if needed (encrypted), and must acknowledge the notices. Compliance checklist items are generated from the resource kind, the requester type and the urgency.
+* **Approve:** provider ADMIN. Locks the resource row, re-evaluates SYSTEM checks (licences, professional credentials, bed verification), and requires every REQUESTER and PROVIDER attestation. Checks that open windows cover the period, that it doesn't overlap a blocked window, and that capacity minus holds ≥ quantity. Then generates the service agreement.
+* **Agreement:** eight sections (scope, parties' responsibilities, clinical governance, fees, cancellation, liability, data protection, no guarantee of emergency availability) plus the attestations. Hashed (SHA-256); both parties accept.
+* **Payment:** advance % after both signatures. The balance is due before settlement, and settlement is blocked while a balance is unpaid. Idempotency keys prevent duplicate charges; a failed payment leaves the status unchanged.
+* **Completion:** issues a GST tax invoice from the provider. A receipt is issued for each payment.
+* **Settlement:** admin action. Commission = gross × fee bps, plus 18% GST on the commission. Net goes to the provider payout, and a commission invoice is issued. Blocked while a dispute is open.
+* **Expiry:** REQUESTED after 48 h, and CONTRACT_PENDING or PAYMENT_PENDING after 24 h, expire and release capacity. An advance that was already paid is refunded.
+
+## Hospital bed admission (B2B transfer or B2C)
+Hospital STAFF updates the census → requester asks for a bed (EMERGENCY allowed, with an explicit no-guarantee notice and 112/108 guidance) → hospital **verifies a physical bed** (valid 2 h) → approve → agreement → advance → AWAITING_ADMISSION_CONFIRMATION → hospital re-verifies if stale and **confirms admission** → CONFIRMED.
+
+## Cancellation & refunds
+Requester cancellation: refund = paid × tier % by hours before start (per-listing policy: Flexible, Moderate or Strict). Provider cancellation: 100% refund, which counts against the provider's cancellation rate. Refunds post reversing ledger entries and issue a credit note.
+
+## Disputes
+Either party opens a dispute (reason, description, claimed amount) → settlement is put ON_HOLD → an admin takes ownership → resolves with NO_REFUND, REFUND_PARTIAL or REFUND_FULL (refund via the gateway and ledger, plus a credit note) → hold released → both parties notified. A refund after payout is refused; recovering it from the provider is handled outside the platform for now.
+
+## Ratings
+Only the requester can rate, after COMPLETED or SETTLED, on five dimensions. The provider ADMIN can post a public response (a later response replaces the earlier one). Org and resource averages are updated.

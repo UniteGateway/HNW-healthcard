@@ -94,7 +94,7 @@ const OVERRIDES: Record<string, Partial<ScreenDef>> = {
 export const MODULE_29_SCREENS: Array<Omit<ScreenDef, 'id' | 'module' | 'moduleName'>> = [
   // Member / customer experience
   { name: 'Marketplace Home', role: 'Guest / Member / Provider', route: '/marketplace', status: 'IMPLEMENTED', api: ['GET /api/marketplace/stats'], db: ['Resource'], tests: 'e2e' },
-  { name: 'Search & Results (location, specialty, vertical)', role: 'Guest / Member / Provider', route: '/marketplace/search', status: 'IMPLEMENTED', api: ['GET /api/marketplace/search'], db: ['Resource', 'Facility', 'AvailabilityWindow'], tests: 'api+e2e' },
+  { name: 'Search & Results (location, specialty, vertical)', role: 'Guest / Member / Provider', route: '/marketplace/search', status: 'IMPLEMENTED', api: ['GET /api/marketplace/search'], db: ['Resource', 'Organization', 'AvailabilityWindow'], tests: 'api+e2e' },
   { name: 'Resource Detail & Availability Calendar', role: 'Guest / Member / Provider', route: '/marketplace/resources/[id]', status: 'IMPLEMENTED', api: ['GET /api/marketplace/resources/:id', 'GET /api/marketplace/resources/:id/availability'], db: ['Resource', 'PricingPlan', 'AvailabilityWindow'], tests: 'api+e2e' },
   { name: 'Provider Public Profile & Ratings', role: 'Guest / Member / Provider', route: '/marketplace/providers/[id]', status: 'IMPLEMENTED', api: ['GET /api/marketplace/providers/:id'], db: ['Organization', 'Rating'], tests: 'api' },
   { name: 'Booking Request (quote, eligibility, compliance notices)', role: 'Member / Provider (B2B)', route: '/marketplace/resources/[id]/book', status: 'IMPLEMENTED', api: ['POST /api/marketplace/quote', 'POST /api/bookings'], db: ['Booking', 'BookingChecklistItem', 'BookingPatientInfo'], tests: 'api+e2e' },

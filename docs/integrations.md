@@ -1,0 +1,11 @@
+# Integrations
+
+| Integration | Status | Notes |
+|---|---|---|
+| Payment gateway | **Sandbox only** (`PAYMENT_GATEWAY=sandbox`) | `PaymentGateway` interface: `charge`, `refund`, `payout`. `UnconfiguredGateway` throws for any non-sandbox value so a misconfiguration can't take real money. A Razorpay/Cashfree adapter needs a merchant agreement and keys — **requires the owner's approval (paid external service)**. |
+| Real-time | Built-in socket.io | Single-node. Use the Redis adapter when scaling out (Redis not provisioned yet). |
+| Object storage for credential scans | Planned | `Credential.documentRef` stores the reference; add pre-signed S3/GCS upload with malware scan. |
+| Registry checks (NMC/State councils, NABH/NABL, AERB) | Manual | Admins verify against public registers; automate where official APIs exist. |
+| Email / SMS / WhatsApp notifications | Planned | In-app notifications only today. |
+| Maps / geocoding | Not used | Distance search uses stored lat/lng and the browser's geolocation; no third-party key needed. |
+| GST e-invoicing (IRN) | Planned | Invoice numbering and tax split are ready; IRN generation requires a GSP. |
