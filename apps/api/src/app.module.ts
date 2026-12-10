@@ -34,6 +34,10 @@ import { OpdService } from './opd/opd.service';
 import { TeleController } from './tele/tele.controller';
 import { TeleService } from './tele/tele.service';
 import { VIDEO_PROVIDER, videoFactory } from './tele/video-provider';
+import { LabsController } from './labs/labs.controller';
+import { LabsService } from './labs/labs.service';
+import { RecordsService } from './labs/records.service';
+import { BLOB_STORE, StorageService, blobStoreFactory } from './storage/storage.service';
 import { OpdController } from './opd/opd.controller';
 import { AccountService } from './account/account.service';
 import { AccountController } from './account/account.controller';
@@ -57,6 +61,7 @@ class HealthController {
   ],
   controllers: [
     HealthController,
+    LabsController,
     AuthController,
     ProvidersController,
     ResourcesController,
@@ -91,6 +96,10 @@ class HealthController {
     OpdService,
     TeleService,
     { provide: VIDEO_PROVIDER, useFactory: videoFactory },
+    { provide: BLOB_STORE, useFactory: blobStoreFactory },
+    StorageService,
+    LabsService,
+    RecordsService,
     AccountService,
     { provide: SMS_GATEWAY, useFactory: smsFactory },
     { provide: APP_GUARD, useClass: ThrottlerGuard },

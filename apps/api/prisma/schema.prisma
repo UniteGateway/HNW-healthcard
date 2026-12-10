@@ -69,6 +69,10 @@ model User {
   consents         ConsentRecord[]
   appointments     Appointment[]
   teleConsults     TeleConsult[]
+  labBookings      LabBooking[]
+  medicalRecords   MedicalRecord[]
+  recordShares     RecordShare[]
+  storedFiles      StoredFile[]
 }
 
 model Session {
@@ -126,6 +130,9 @@ model Organization {
   teleProviders     TeleProvider[]
   teleConsults      TeleConsult[]
   referralsFrom     Referral[]         @relation("ReferralFrom")
+  labTests          LabTest[]
+  labSlots          LabSlot[]
+  labBookings       LabBooking[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -202,11 +209,12 @@ model Professional {
   isDemo              Boolean            @default(false)
   createdAt           DateTime           @default(now())
 
-  credentials Credential[]
-  resources   Resource[]
-  departments DepartmentDoctor[]
-  opdSessions OpdSession[]
+  credentials  Credential[]
+  resources    Resource[]
+  departments  DepartmentDoctor[]
+  opdSessions  OpdSession[]
   teleProvider TeleProvider?
+  recordShares RecordShare[]
 
   @@index([orgId])
 }
@@ -928,6 +936,7 @@ model BenefitUsage {
   usedAt           DateTime     @default(now())
   appointment      Appointment?
   teleConsult      TeleConsult?
+  labBooking       LabBooking?
 
   @@index([membershipId, benefitId, usedAt])
 }
@@ -1122,7 +1131,9 @@ model Referral {
   createdAt       DateTime        @default(now())
 }
 
-/* ============================== Telemedicine (Module 06) ============================== */
+/**
+ * ============================== Telemedicine (Module 06) ==============================
+ */
 
 enum TeleStatus {
   ONLINE
@@ -1156,26 +1167,26 @@ enum TeleConsultStatus {
 
 /// A registered doctor offering teleconsultations. `orgId` is the practice or hospital that is paid.
 model TeleProvider {
-  id                    String       @id @default(cuid())
-  professionalId        String       @unique
-  professional          Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
-  orgId                 String
-  org                   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  specialty             String
-  feePaise              Int
-  modes                 TeleMode[]   @default([VIDEO, AUDIO, CHAT])
-  acceptsSecondOpinion  Boolean      @default(false)
-  status                TeleStatus   @default(OFFLINE)
-  nextOnlineAt          DateTime?
-  lastSeenAt            DateTime?
+  id                   String       @id @default(cuid())
+  professionalId       String       @unique
+  professional         Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  orgId                String
+  org                  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  specialty            String
+  feePaise             Int
+  modes                TeleMode[]   @default([VIDEO, AUDIO, CHAT])
+  acceptsSecondOpinion Boolean      @default(false)
+  status               TeleStatus   @default(OFFLINE)
+  nextOnlineAt         DateTime?
+  lastSeenAt           DateTime?
   /// The doctor's declaration that they completed the mandatory telemedicine training.
-  trainingDeclaredAt    DateTime?
-  active                Boolean      @default(true)
-  ratingAvg             Float        @default(0)
-  ratingCount           Int          @default(0)
-  isDemo                Boolean      @default(false)
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  trainingDeclaredAt   DateTime?
+  active               Boolean      @default(true)
+  ratingAvg            Float        @default(0)
+  ratingCount          Int          @default(0)
+  isDemo               Boolean      @default(false)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
 
   consults TeleConsult[]
 
@@ -1280,4 +1291,285 @@ model TeleFeedback {
   rating    Int
   comment   String?
   createdAt DateTime    @default(now())
+}
+
+/**
+ * ============================== Diagnostics & medical records ==============================
+ */
+
+enum LabCategory {
+  PATHOLOGY
+  IMAGING
+  CARDIAC
+  PACKAGE
+}
+
+enum SampleType {
+  BLOOD
+  URINE
+  STOOL
+  SWAB
+  NONE
+}
+
+enum ImagingModality {
+  MRI
+  CT
+  XRAY
+  ULTRASOUND
+  MAMMOGRAPHY
+}
+
+enum LabSlotKind {
+  HOME_COLLECTION
+  LAB_VISIT
+  IMAGING
+}
+
+enum LabBookingStatus {
+  BOOKED
+  COLLECTED
+  PROCESSING
+  REPORT_READY
+  CANCELLED
+  NO_SHOW
+}
+
+enum RxStatus {
+  NOT_REQUIRED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum RecordKind {
+  LAB_REPORT
+  IMAGING
+  PRESCRIPTION
+  DISCHARGE_SUMMARY
+  CONSULTATION
+  VACCINATION
+  OTHER
+}
+
+enum RecordSource {
+  UPLOAD
+  HNW_LAB
+  HNW_TELE
+}
+
+/// A test a lab offers. Imaging (MRI/CT/X-ray) always needs a prescription, whatever requiresPrescription says.
+model LabTest {
+  id                   String           @id @default(cuid())
+  orgId                String
+  org                  Organization     @relation(fields: [orgId], references: [id])
+  code                 String
+  name                 String
+  category             LabCategory
+  modality             ImagingModality?
+  sampleType           SampleType
+  requiresPrescription Boolean          @default(false)
+  homeCollection       Boolean          @default(false)
+  fastingHours         Int              @default(0)
+  preparation          String?
+  turnaroundHours      Int
+  pricePaise           Int
+  /// Membership benefit code this test can be booked against (e.g. HEALTH_CHECK_PUNE), if the agreement is live.
+  benefitCode          String?
+  /// [{ key, name, unit?, low?, high? }] reference ranges for structured results.
+  parameters           Json             @default("[]")
+  active               Boolean          @default(true)
+  isDemo               Boolean          @default(false)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  items                LabBookingItem[]
+
+  @@unique([orgId, code])
+  @@index([category, active])
+}
+
+model LabSlot {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id])
+  kind        LabSlotKind
+  startsAt    DateTime
+  endsAt      DateTime
+  capacity    Int
+  booked      Int          @default(0)
+  /// Places reserved for members using a diagnostics benefit.
+  memberFree  Int          @default(0)
+  /// Of `booked`, how many used a reserved member place.
+  freeBooked  Int          @default(0)
+  cancelledAt DateTime?
+  createdAt   DateTime     @default(now())
+  bookings    LabBooking[]
+
+  @@unique([orgId, kind, startsAt])
+  @@index([orgId, startsAt])
+}
+
+model LabBooking {
+  id             String            @id @default(cuid())
+  code           String            @unique
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  orgId          String
+  org            Organization      @relation(fields: [orgId], references: [id])
+  slotId         String
+  slot           LabSlot           @relation(fields: [slotId], references: [id])
+  kind           LabSlotKind
+  /// Whether this booking took one of the slot's reserved member places.
+  freePlace      Boolean           @default(false)
+  status         LabBookingStatus  @default(BOOKED)
+  rxStatus       RxStatus          @default(NOT_REQUIRED)
+  rxNote         String?
+  /// Encrypted: prescription reference, referring doctor, clinical reason.
+  rxCipher       String?
+  /// Encrypted: patient name, age, sex, guardian, phone, address.
+  patientCipher  String
+  totalPaise     Int
+  feePaise       Int
+  gateway        String?
+  gatewayRef     String?
+  paidAt         DateTime?
+  refundedAt     DateTime?
+  refundRef      String?
+  settledAt      DateTime?
+  benefitUsageId String?           @unique
+  benefitUsage   BenefitUsage?     @relation(fields: [benefitUsageId], references: [id])
+  idempotencyKey String
+  collectedAt    DateTime?
+  reportAt       DateTime?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  consentAt      DateTime
+  isDemo         Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  items          LabBookingItem[]
+  events         LabBookingEvent[]
+  report         LabReport?
+  record         MedicalRecord?
+
+  @@unique([userId, idempotencyKey])
+  @@index([orgId, status])
+  @@index([userId, createdAt])
+}
+
+model LabBookingItem {
+  id         String     @id @default(cuid())
+  bookingId  String
+  booking    LabBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  testId     String
+  test       LabTest    @relation(fields: [testId], references: [id])
+  name       String
+  pricePaise Int
+}
+
+/// Sample tracking timeline, visible to the member.
+model LabBookingEvent {
+  id          String     @id @default(cuid())
+  bookingId   String
+  booking     LabBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  label       String
+  note        String?
+  actorUserId String?
+  at          DateTime   @default(now())
+
+  @@index([bookingId, at])
+}
+
+model LabReport {
+  id            String      @id @default(cuid())
+  bookingId     String      @unique
+  booking       LabBooking  @relation(fields: [bookingId], references: [id])
+  /// Encrypted: per-test parameter values, remarks, impression, verifying signatory.
+  resultsCipher String
+  fileId        String?     @unique
+  file          StoredFile? @relation(fields: [fileId], references: [id])
+  releasedAt    DateTime    @default(now())
+  releasedById  String
+}
+
+/// An encrypted file held by the storage adapter (local disk in development, object storage in production).
+model StoredFile {
+  id          String         @id @default(cuid())
+  ownerUserId String?
+  owner       User?          @relation(fields: [ownerUserId], references: [id])
+  orgId       String?
+  storageKey  String         @unique
+  name        String
+  mime        String
+  sizeBytes   Int
+  sha256      String
+  createdAt   DateTime       @default(now())
+  labReport   LabReport?
+  record      MedicalRecord?
+}
+
+/// The member's own medical record. Notes encrypted; file in StoredFile.
+model MedicalRecord {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  kind         RecordKind
+  source       RecordSource
+  title        String
+  recordDate   DateTime
+  provider     String?
+  notesCipher  String?
+  fileId       String?           @unique
+  file         StoredFile?       @relation(fields: [fileId], references: [id])
+  labBookingId String?           @unique
+  labBooking   LabBooking?       @relation(fields: [labBookingId], references: [id])
+  deletedAt    DateTime?
+  isDemo       Boolean           @default(false)
+  createdAt    DateTime          @default(now())
+  shareItems   RecordShareItem[]
+  accesses     RecordAccess[]
+
+  @@index([userId, recordDate])
+}
+
+/// The member's consent for one doctor to view chosen records until expiresAt.
+model RecordShare {
+  id             String            @id @default(cuid())
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  professionalId String
+  professional   Professional      @relation(fields: [professionalId], references: [id])
+  purpose        String
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime          @default(now())
+  items          RecordShareItem[]
+  accesses       RecordAccess[]
+
+  @@index([professionalId, expiresAt])
+  @@index([userId, createdAt])
+}
+
+model RecordShareItem {
+  shareId  String
+  share    RecordShare   @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  recordId String
+  record   MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@id([shareId, recordId])
+}
+
+/// Every view of a member's record by someone else, shown to the member.
+model RecordAccess {
+  id           String        @id @default(cuid())
+  recordId     String
+  record       MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  shareId      String?
+  share        RecordShare?  @relation(fields: [shareId], references: [id])
+  viewerUserId String
+  viewerName   String
+  action       String
+  at           DateTime      @default(now())
+
+  @@index([recordId, at])
 }

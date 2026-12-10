@@ -8,3 +8,4 @@ coverage
 apps/api/uploads
 test-results
 playwright-report
+.storage/
