@@ -31,6 +31,9 @@ import { AdminController } from './admin/admin.controller';
 import { MembershipService } from './membership/membership.service';
 import { MembershipController } from './membership/membership.controller';
 import { OpdService } from './opd/opd.service';
+import { TeleController } from './tele/tele.controller';
+import { TeleService } from './tele/tele.service';
+import { VIDEO_PROVIDER, videoFactory } from './tele/video-provider';
 import { OpdController } from './opd/opd.controller';
 import { AccountService } from './account/account.service';
 import { AccountController } from './account/account.controller';
@@ -63,6 +66,7 @@ class HealthController {
     AdminController,
     MembershipController,
     OpdController,
+    TeleController,
     AccountController,
   ],
   providers: [
@@ -85,6 +89,8 @@ class HealthController {
     AdminService,
     MembershipService,
     OpdService,
+    TeleService,
+    { provide: VIDEO_PROVIDER, useFactory: videoFactory },
     AccountService,
     { provide: SMS_GATEWAY, useFactory: smsFactory },
     { provide: APP_GUARD, useClass: ThrottlerGuard },

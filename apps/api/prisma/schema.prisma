@@ -68,6 +68,7 @@ model User {
   membershipOrders MembershipOrder[]
   consents         ConsentRecord[]
   appointments     Appointment[]
+  teleConsults     TeleConsult[]
 }
 
 model Session {
@@ -122,6 +123,8 @@ model Organization {
   departments       Department[]
   opdSessions       OpdSession[]
   appointments      Appointment[]
+  teleProviders     TeleProvider[]
+  teleConsults      TeleConsult[]
   referralsFrom     Referral[]         @relation("ReferralFrom")
 
   @@index([type, verificationStatus])
@@ -203,6 +206,7 @@ model Professional {
   resources   Resource[]
   departments DepartmentDoctor[]
   opdSessions OpdSession[]
+  teleProvider TeleProvider?
 
   @@index([orgId])
 }
@@ -923,6 +927,7 @@ model BenefitUsage {
   note             String?
   usedAt           DateTime     @default(now())
   appointment      Appointment?
+  teleConsult      TeleConsult?
 
   @@index([membershipId, benefitId, usedAt])
 }
@@ -1115,4 +1120,164 @@ model Referral {
   reasonCipher    String
   createdByUserId String
   createdAt       DateTime        @default(now())
+}
+
+/* ============================== Telemedicine (Module 06) ============================== */
+
+enum TeleStatus {
+  ONLINE
+  BUSY
+  SCHEDULED
+  OFFLINE
+}
+
+enum TeleMode {
+  VIDEO
+  AUDIO
+  CHAT
+}
+
+enum TeleKind {
+  INSTANT
+  SCHEDULED
+  FOLLOW_UP
+  SECOND_OPINION
+}
+
+enum TeleConsultStatus {
+  WAITING
+  IN_CALL
+  NOTES_PENDING
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  DECLINED
+}
+
+/// A registered doctor offering teleconsultations. `orgId` is the practice or hospital that is paid.
+model TeleProvider {
+  id                    String       @id @default(cuid())
+  professionalId        String       @unique
+  professional          Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  orgId                 String
+  org                   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  specialty             String
+  feePaise              Int
+  modes                 TeleMode[]   @default([VIDEO, AUDIO, CHAT])
+  acceptsSecondOpinion  Boolean      @default(false)
+  status                TeleStatus   @default(OFFLINE)
+  nextOnlineAt          DateTime?
+  lastSeenAt            DateTime?
+  /// The doctor's declaration that they completed the mandatory telemedicine training.
+  trainingDeclaredAt    DateTime?
+  active                Boolean      @default(true)
+  ratingAvg             Float        @default(0)
+  ratingCount           Int          @default(0)
+  isDemo                Boolean      @default(false)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  consults TeleConsult[]
+
+  @@index([status])
+  @@index([specialty])
+}
+
+model TeleConsult {
+  id             String            @id @default(cuid())
+  code           String            @unique
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  providerId     String
+  provider       TeleProvider      @relation(fields: [providerId], references: [id])
+  orgId          String
+  org            Organization      @relation(fields: [orgId], references: [id])
+  kind           TeleKind
+  mode           TeleMode
+  status         TeleConsultStatus @default(WAITING)
+  /// Encrypted: patient name, age, sex, guardian and complaint.
+  patientCipher  String
+  scheduledFor   DateTime?
+  queuedAt       DateTime          @default(now())
+  startedAt      DateTime?
+  endedAt        DateTime?
+  completedAt    DateTime?
+  closedAt       DateTime?
+  closedReason   String?
+  followUpOfId   String?
+  followUpOf     TeleConsult?      @relation("TeleFollowUps", fields: [followUpOfId], references: [id])
+  followUps      TeleConsult[]     @relation("TeleFollowUps")
+  followUpBy     DateTime?
+  feePaise       Int               @default(0)
+  gateway        String?
+  gatewayRef     String?
+  paidAt         DateTime?
+  refundRef      String?
+  refundedAt     DateTime?
+  benefitUsageId String?           @unique
+  benefitUsage   BenefitUsage?     @relation(fields: [benefitUsageId], references: [id])
+  /// Encrypted consultation notes, written by the doctor.
+  notesCipher    String?
+  notesAt        DateTime?
+  videoRoomId    String?
+  consentAt      DateTime
+  idempotencyKey String
+  isDemo         Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+
+  messages     TeleMessage[]
+  shares       TeleShare[]
+  prescription Prescription?
+  feedback     TeleFeedback?
+
+  @@unique([userId, idempotencyKey])
+  @@index([providerId, status])
+  @@index([userId, status])
+}
+
+model TeleMessage {
+  id           String      @id @default(cuid())
+  consultId    String
+  consult      TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  senderUserId String
+  fromDoctor   Boolean
+  bodyCipher   String
+  createdAt    DateTime    @default(now())
+
+  @@index([consultId, createdAt])
+}
+
+/// A medical report the patient shares with the consulting doctor (text for now; files need object storage).
+model TeleShare {
+  id            String      @id @default(cuid())
+  consultId     String
+  consult       TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  title         String
+  contentCipher String
+  revokedAt     DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([consultId])
+}
+
+/// An e-prescription. The body (doctor's registration, patient, medicines) is encrypted; pharmacies verify by code.
+model Prescription {
+  id         String      @id @default(cuid())
+  code       String      @unique
+  consultId  String      @unique
+  consult    TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  cipher     String
+  itemCount  Int
+  issuedAt   DateTime    @default(now())
+  validUntil DateTime
+  isDemo     Boolean     @default(false)
+}
+
+model TeleFeedback {
+  id        String      @id @default(cuid())
+  consultId String      @unique
+  consult   TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  createdAt DateTime    @default(now())
 }
