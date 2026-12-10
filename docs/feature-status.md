@@ -54,5 +54,18 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Bed request, admission assistance, discharge summary, billing, insurance | ⬜ | Bed booking exists in Module 29 |
 | SMS / email reminders | ⬜ | Needs providers |
 
+## Module 06 — Telemedicine (with M17 doctor console)
+| Feature | Status | Notes |
+|---|---|---|
+| Live doctor status: Online, Busy, Scheduled, Offline | ✅ | Heartbeat; stale doctors shown Offline |
+| Doctor search, specialty filter, profile, wait estimate | ✅ | |
+| Consult now, book a time, follow-up, second opinion | ✅ | Queue limit, expiry, refunds, benefit use |
+| Call queue, in-call chat, shared reports, notes | ✅ | Encrypted; one call per doctor |
+| E-prescription with medicine-list rules | ✅ | Telemedicine guideline defaults |
+| Feedback, history, doctor earnings and follow-ups | ✅ | Earnings independent of prescribing |
+| Audio and video calls | 🟡 | Sandbox video adapter; needs a video provider |
+| Report sharing | 🟡 | Text only until file storage exists |
+| Pharmacy fulfilment of e-prescriptions, payouts, SMS reminders | ⬜ | Later modules / providers |
+
 ## Modules 01–28
 Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

@@ -24,6 +24,8 @@
 
 * **OPD** — patient name, reason, consultation summary and referral reason are encrypted (AES-256-GCM). Only the treating doctor writes clinical notes; the patient, treating doctor and hospital STAFF can read them; support sees "restricted". Every view by anyone other than the patient is audit-logged. The check-in QR token is shown to the patient only, never returned to the hospital, and changes on each reschedule; a scan shows a masked name.
 
+* **Telemedicine** — patient details, notes, chat, shared reports and prescriptions are encrypted. Only the patient and the consultation's doctor can read them; support sees "restricted"; other providers get 404/403; non-patient views are audit-logged. Consent is recorded per consultation; under-18 patients need a guardian; red-flag symptoms are routed to 112/108. Prescriptions follow the Telemedicine Practice Guidelines medicine lists by default, Schedule X/NDPS drugs are blocked, and doctor earnings never depend on prescribing or referrals. The sandbox video adapter is refused for any other `VIDEO_PROVIDER` value.
+
 ## Gaps before production
 * MFA / 2FA and account recovery (Module 02/28 screens). OTP sign-in exists but uses a sandbox SMS adapter; a real provider is required.
 * Key management: move `PHI_ENCRYPTION_KEY` to KMS; build a key rotation and re-encryption job.

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, BedDouble, Hospital, CalendarClock, CheckCircle2, Circle, CreditCard, FlaskConical, Gift, QrCode, Search, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { Bell, BedDouble, Hospital, CalendarClock, CheckCircle2, Circle, CreditCard, FlaskConical, Gift, QrCode, Search, ShieldCheck, Stethoscope, UserRound, Video } from 'lucide-react';
 import { Card, CardBody, CardHeader, ErrorState, LoadingBlock, Stat, buttonClass, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, type Me } from '@/lib/session';
@@ -30,7 +30,7 @@ const QUICK = [
   { href: '/hospitals', label: 'Book OPD visit', icon: Hospital },
   { href: '/marketplace/search?vertical=HOSPITAL_BED', label: 'Request a bed', icon: BedDouble },
   { href: '/marketplace/search?vertical=DIAGNOSTIC_CAPACITY', label: 'Book a lab test', icon: FlaskConical },
-  { href: '/marketplace/search?vertical=MEDICAL_STAFFING', label: 'Home-care staff', icon: Stethoscope },
+  { href: '/telemedicine', label: 'Consult a doctor', icon: Video },
   { href: '/membership/benefit-ledger', label: 'My benefits', icon: Gift },
 ];
 

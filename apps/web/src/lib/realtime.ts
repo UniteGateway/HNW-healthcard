@@ -37,7 +37,10 @@ export function useRealtime(opts: { resourceId?: string } = {}) {
     s.on('availability.changed', onAvail);
     s.on('census.updated', onAvail);
     s.on('booking.updated', onBooking);
+    const onTele = () => qc.invalidateQueries({ queryKey: ['tele'] });
+    s.on('tele.updated', onTele);
     return () => {
+      s.off('tele.updated', onTele);
       s.off('availability.changed', onAvail);
       s.off('census.updated', onAvail);
       s.off('booking.updated', onBooking);

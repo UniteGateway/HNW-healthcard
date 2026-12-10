@@ -28,5 +28,8 @@
 * **E2E (OPD).** Hospital search, profile with the 112 notice, free slots, appointments, summary, QR, referrals; hospital queue, check-in, sessions, departments; the hospital never receives the patient's QR token.
 * **Test database guard.** The API test helpers refuse to run unless `DATABASE_URL` points at a `*_test` database, and the test script overrides any loaded `.env`.
 
+* **Telemedicine.** Presence and training declaration; stale heartbeat; paid request with idempotency and encryption; one active consultation per member; emergency red flags; offline or unsupported mode; benefit use and return; expiry refund; access isolation (support restricted, audited); one call per doctor; encrypted chat; share and revoke; prescription list rules; completion with settlement and a balanced trial balance; feedback once; follow-up with List B; earnings independent of prescribing; going offline releases and refunds; second opinion; queue limit of 10 under concurrency.
+* **E2E (telemedicine).** Member home with the emergency notice, doctors, profile, specialties, history, prescriptions, follow-ups, second opinion, urgent care, a completed consultation; support and another provider can't see patient details; doctor console, earnings, follow-ups, history; a member can't open the doctor console API.
+
 ## Not yet covered (next)
 Automated accessibility (axe) scan, visual regression, payment-adapter contract tests against a real sandbox, load tests on search and approval, migration up/down tests in CI, and UI-driven E2E of the full booking flow (today the flow is covered at the API level and the E2E test checks that each page renders).

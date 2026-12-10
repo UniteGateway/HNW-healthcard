@@ -68,5 +68,18 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 | GET/POST/PATCH | /orgs/:orgId/opd/departments[/:id] | hospital MANAGER | Departments and doctor roster |
 | GET/POST | /orgs/:orgId/opd/sessions, POST /orgs/:orgId/opd/sessions/:id/cancel | hospital MANAGER | Sessions split into slots; cancel notifies patients and returns benefits |
 
+| GET | /tele/doctors?specialty=&mode=&status=&q=, /tele/specialties, /tele/doctors/:id | public | Live status (Online, Busy, Scheduled, Offline), wait estimate, fee, modes |
+| GET | /tele/benefit?providerId= | member | Teleconsultation benefit left at that doctor's organisation |
+| POST | /tele/consults | member | Request a consultation (`providerId`, `kind` INSTANT / SCHEDULED / FOLLOW_UP / SECOND_OPINION, `mode`, patient details, `notEmergency`, `consent`, `useBenefit`, `idempotencyKey`). Fee charged through the payment adapter |
+| GET | /tele/consults, /tele/consults/:id, /tele/prescriptions | member, the doctor, or support (restricted) | Non-patient views are audit-logged |
+| POST | /tele/consults/:id/cancel | member | Full refund and benefit returned before the doctor starts |
+| GET | /tele/consults/:id/call | patient or doctor, while in call | Short-lived video room token from the video adapter |
+| GET/POST | /tele/consults/:id/messages | patient or doctor | Encrypted in-call chat |
+| POST | /tele/consults/:id/shares, …/shares/:shareId/revoke | member | Share a report with this doctor; revoke any time |
+| POST | /tele/consults/:id/feedback | member | One rating per completed consultation |
+| GET | /tele/doctor/{console,queue,follow-ups,history,earnings} | registered tele doctor | Console data |
+| POST | /tele/doctor/{presence,heartbeat,training} | registered tele doctor | Going non-Online releases waiting patients with refunds |
+| POST | /tele/doctor/consults/:id/{start,decline,end,notes,prescription} | the consultation's doctor | One live call at a time; notes complete and settle; prescription checked against the medicine lists |
+
 ## Real-time
-socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated` and `availability.changed`. Payloads carry ids only; clients refetch through REST, so authorisation always applies.
+socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated`, `availability.changed` and `tele.updated`. Payloads carry ids only; clients refetch through REST, so authorisation always applies.

@@ -67,3 +67,9 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 * **OpdSession**: one doctor's clinic block, with fee, slot length and capacity per slot; OPEN or CANCELLED. **OpdSlot**: a bookable time with `capacity`, `booked` and `memberFree` (reserved for members with an OPD benefit at that hospital).
 * **Appointment**: unique `code`; `patientCipher` (encrypted name and reason); status BOOKED → CHECKED_IN → IN_CONSULTATION → COMPLETED, or CANCELLED / NO_SHOW; optional `benefitUsageId` (one to one with BenefitUsage); rotating `checkInToken`; `idempotencyKey` unique per user; reschedule count and timestamps.
 * **ConsultationSummary**: one per appointment, encrypted, with an optional follow-up date. **Referral**: to a specialty with urgency (ROUTINE / SOON / URGENT) and an encrypted reason.
+
+## Telemedicine
+* **TeleProvider**: one per verified professional; payee organisation, specialty, fee, offered modes (VIDEO / AUDIO / CHAT), second-opinion flag, live status (ONLINE / BUSY / SCHEDULED / OFFLINE), `nextOnlineAt`, `lastSeenAt` heartbeat, telemedicine-training declaration, rating.
+* **TeleConsult**: unique `code`; kind INSTANT / SCHEDULED / FOLLOW_UP / SECOND_OPINION; status WAITING → IN_CALL → NOTES_PENDING → COMPLETED, or CANCELLED / EXPIRED / DECLINED; `patientCipher` and `notesCipher` (encrypted); fee, gateway charge and refund fields; optional `benefitUsageId` (one to one); `followUpOf` self-relation and `followUpBy`; `videoRoomId`; `consentAt`; `idempotencyKey` unique per user.
+* **TeleMessage** (encrypted chat), **TeleShare** (encrypted report text shared with the doctor, revocable), **TeleFeedback** (one per consultation).
+* **Prescription**: one per consultation, code `HNW-RX-…`, encrypted body with the doctor's registration snapshot, validity 30 days.

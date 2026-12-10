@@ -29,6 +29,14 @@ Hospital STAFF updates the census → requester asks for a bed (EMERGENCY allowe
 5. The treating doctor calls the patient in, writes the encrypted summary and, if needed, a specialist referral. The member sees both in the app.
 6. If the hospital cancels a session, every booking is cancelled, benefits are returned and patients are notified.
 
+## Telemedicine consultation
+1. The member picks a doctor by live status, specialty and mode; Offline doctors can't be requested, and red-flag symptoms are refused with 112/108 guidance unless the member confirms it is not an emergency.
+2. The request records consent, encrypts patient details (a guardian is required under 18), charges the fee through the payment adapter or uses a teleconsultation benefit, and joins the doctor's queue (at most 10 waiting).
+3. Unserved requests close automatically: instant after 30 minutes, scheduled 30 minutes after their time, second opinions after 48 hours. Cancelled, expired and declined requests are refunded and any benefit returned.
+4. The doctor starts one call at a time (status becomes Busy), can chat and read reports the member shared, ends the call, and writes notes; saving the notes completes the consultation and settles the fee to the doctor's organisation.
+5. An e-prescription can be issued during the consultation or up to 24 hours after. List O medicines are allowed in any mode, List A only by video or on follow-up, List B only on follow-up after an in-person visit; Schedule X and narcotic drugs are blocked; second opinions carry no prescription.
+6. If the doctor sets a follow-up date, the member can book one free follow-up with the same doctor until 3 days after that date. The member can rate the consultation once.
+
 ## Cancellation & refunds
 Requester cancellation: refund = paid × tier % by hours before start (per-listing policy: Flexible, Moderate or Strict). Provider cancellation: 100% refund, which counts against the provider's cancellation rate. Refunds post reversing ledger entries and issue a credit note.
 

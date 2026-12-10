@@ -112,13 +112,34 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 
 **Known gaps in this milestone:** hospital map (needs a maps provider), bed request from OPD, admission assistance, discharge summary, OPD billing and insurance coordination, e-prescription, the doctor's follow-up list, SMS/email reminders, and a patient history view for doctors.
 
+## 3e. Milestone report — Module 06 Telemedicine, with the doctor console (M17)
+**Completed screens (19 newly working, 108 of 469 total now implemented, 10 partial):**
+* **Module 06:** Instant Doctor Home, Available Doctors, Doctor Profile, Specialty Filter, Call Queue, In-Call Chat, Consultation Notes, E-Prescription, Follow-Up, Consultation History, Second Opinion, Feedback, Urgent Care Guidance. Audio Call, Video Call and Share Medical Reports are partial (sandbox video; text-only reports).
+* **Module 17:** Login, Live Status, Consultation Queue, Video Consultation, E-Prescription, Follow-Ups, Earnings. Clinical Notes now covers teleconsultations too.
+
+**Functional APIs:** see the telemedicine rows in `docs/api-specification.md` (`/tele/...`).
+
+**Database changes:** migration `telemedicine`. New tables TeleProvider, TeleConsult, TeleMessage, TeleShare, Prescription and TeleFeedback.
+
+**Rules enforced:**
+* Doctor status is Online, Busy, Scheduled or Offline; a doctor whose console stops sending a heartbeat for 15 minutes shows as Offline. Doctors must declare telemedicine training before going online.
+* Each consultation records consent; under-18 patients need a guardian; red-flag symptoms are routed to 112/108.
+* At most 10 patients wait per doctor, one live consultation per member, one call at a time per doctor.
+* Fees are charged when requesting and fully refunded (with any benefit returned) if the consultation is cancelled, declined, expires, or the doctor goes offline. Settlement happens only after notes are saved: 10% platform fee plus GST on that fee.
+* E-prescriptions follow the Telemedicine Practice Guidelines medicine lists; Schedule X and narcotic drugs are blocked; second opinions carry no prescription. Doctor earnings never depend on prescribing, tests or referrals.
+* Patient details, notes, chat, reports and prescriptions are encrypted; support sees "restricted"; non-patient views are audit-logged.
+
+**Tests:** 62 API integration tests (19 new), 48 domain unit tests, 96/96 E2E checks.
+
+**Known gaps:** a real video provider (paid; owner decision), file upload for reports, pharmacy fulfilment of e-prescriptions, doctor payouts, SMS/email reminders, doctor calendar and analytics.
+
 ## 4. Next implementation tasks
 1. Phase 1 remaining foundation: email verification, 2FA, account recovery, family members and family cards, membership tax invoice and refunds.
 2. Object storage for credential documents, with malware scanning.
 3. Email and SMS notifications.
-4. Module 06 telemedicine (doctor live status, queue, video, notes, e-prescription), then Module 07 labs and medical records.
+4. Module 07 labs and medical records (test catalogue, slot booking, home collection, reports, medical vault, consent-based sharing), then Module 18 laboratory dashboard.
 5. Module 26: super-admin role and permission management.
 6. A Redis socket adapter, a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking and the shared foundation are implemented and verified; 373 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine and the shared foundation are implemented and verified; 351 screens are still planned.

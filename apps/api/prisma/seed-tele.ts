@@ -114,6 +114,9 @@ export async function seedTele(prisma: PrismaClient) {
     return c;
   };
 
+  // Sample names follow seed.ts FIRST (even index = male); keep each patient's sex consistent with the name.
+  const FEMALE = new Set(['Diya', 'Ananya', 'Ishita', 'Meera', 'Saanvi', 'Kavya', 'Nisha', 'Pooja', 'Riya', 'Tara']);
+  const sexOf = (name: string) => (FEMALE.has(name.split(' ')[0]) ? 'FEMALE' : 'MALE');
   if (live && opdDoctorUser && member) {
     const doc = await prisma.professional.findUniqueOrThrow({ where: { id: live.professionalId }, include: { org: true, credentials: { where: { type: 'MEDICAL_REGISTRATION' } } } });
     // The demo member's completed video consultation, covered by the membership benefit, with notes and a prescription.
@@ -157,20 +160,20 @@ export async function seedTele(prisma: PrismaClient) {
     const others = [m1, m2, m3].filter(Boolean);
     for (let k = 0; k < 9; k++) {
       const u = others[k % others.length]!;
-      const c = await make({ userId: u.id, providerId: live.id, orgId: live.orgId, status: 'COMPLETED', mode: (['VIDEO', 'AUDIO', 'CHAT'] as TeleMode[])[k % 3], feePaise: live.feePaise, queuedAt: new Date(now - (6 + k * 5) * DAY), patient: { patientName: u.name, patientAge: 25 + k * 4, patientSex: k % 2 ? 'FEMALE' : 'MALE', complaint: 'Follow-up of seasonal allergy (sample)' }, notes: { history: 'Seasonal sneezing and itchy eyes (sample)', provisionalDiagnosis: 'Allergic rhinitis (sample)', advice: 'Avoid triggers; saline rinse.', referInPerson: false, doctorName: doc.fullName } });
+      const c = await make({ userId: u.id, providerId: live.id, orgId: live.orgId, status: 'COMPLETED', mode: (['VIDEO', 'AUDIO', 'CHAT'] as TeleMode[])[k % 3], feePaise: live.feePaise, queuedAt: new Date(now - (6 + k * 5) * DAY), patient: { patientName: u.name, patientAge: 25 + k * 4, patientSex: sexOf(u.name), complaint: 'Follow-up of seasonal allergy (sample)' }, notes: { history: 'Seasonal sneezing and itchy eyes (sample)', provisionalDiagnosis: 'Allergic rhinitis (sample)', advice: 'Avoid triggers; saline rinse.', referInPerson: false, doctorName: doc.fullName } });
       if (k % 3 === 0) await prisma.teleFeedback.create({ data: { consultId: c.id, rating: 4 + (k % 2), comment: null } });
     }
     const agg = await prisma.teleFeedback.aggregate({ where: { consult: { providerId: live.id } }, _avg: { rating: true }, _count: true });
     await prisma.teleProvider.update({ where: { id: live.id }, data: { ratingAvg: Math.round((agg._avg.rating ?? 0) * 10) / 10, ratingCount: agg._count } });
 
     // Live queue: two patients waiting now, one scheduled for tomorrow.
-    if (m2) await make({ userId: m2.id, providerId: live.id, orgId: live.orgId, status: 'WAITING', mode: 'VIDEO', feePaise: live.feePaise, queuedAt: new Date(now - 4 * 60_000), patient: { patientName: m2.name, patientAge: 41, patientSex: 'FEMALE', complaint: 'Burning while passing urine since yesterday (sample)' } });
-    if (m3) await make({ userId: m3.id, providerId: live.id, orgId: live.orgId, status: 'WAITING', mode: 'AUDIO', feePaise: live.feePaise, queuedAt: new Date(now - 1 * 60_000), patient: { patientName: m3.name, patientAge: 9, patientSex: 'MALE', guardianName: `${m3.name.split(' ')[0]}’s parent (sample)`, complaint: 'Mild cough and runny nose for 3 days (sample)' } as never });
-    if (m4) await make({ userId: m4.id, providerId: live.id, orgId: live.orgId, kind: 'SCHEDULED', status: 'WAITING', mode: 'VIDEO', feePaise: live.feePaise, queuedAt: new Date(now - 60 * 60_000), scheduledFor: istAt(1, 11), patient: { patientName: m4.name, patientAge: 58, patientSex: 'MALE', complaint: 'Review of home blood-pressure readings (sample)' } });
+    if (m2) await make({ userId: m2.id, providerId: live.id, orgId: live.orgId, status: 'WAITING', mode: 'VIDEO', feePaise: live.feePaise, queuedAt: new Date(now - 4 * 60_000), patient: { patientName: m2.name, patientAge: 41, patientSex: sexOf(m2.name), complaint: 'Burning while passing urine since yesterday (sample)' } });
+    if (m3) await make({ userId: m3.id, providerId: live.id, orgId: live.orgId, status: 'WAITING', mode: 'AUDIO', feePaise: live.feePaise, queuedAt: new Date(now - 1 * 60_000), patient: { patientName: `Kian ${m3.name.split(' ')[1]} (Sample)`, patientAge: 9, patientSex: 'MALE', guardianName: m3.name, complaint: 'Mild cough and runny nose for 3 days (sample)' } as never });
+    if (m4) await make({ userId: m4.id, providerId: live.id, orgId: live.orgId, kind: 'SCHEDULED', status: 'WAITING', mode: 'VIDEO', feePaise: live.feePaise, queuedAt: new Date(now - 60 * 60_000), scheduledFor: istAt(1, 11), patient: { patientName: m4.name, patientAge: 58, patientSex: sexOf(m4.name), complaint: 'Review of home blood-pressure readings (sample)' } });
   }
   // A second-opinion case waiting for a specialist.
   const specialist = providers.find((p) => p.acceptsSecondOpinion && p.specialty === 'cardiology') ?? providers.find((p) => p.acceptsSecondOpinion);
-  if (specialist && m5) await make({ userId: m5.id, providerId: specialist.id, orgId: specialist.orgId, kind: 'SECOND_OPINION', mode: 'CHAT', status: 'WAITING', feePaise: specialist.feePaise, queuedAt: new Date(now - 3 * 3_600_000), patient: { patientName: m5.name, patientAge: 63, patientSex: 'FEMALE', complaint: 'Advised angiography after a treadmill test; would like a second opinion before deciding (sample)' } });
+  if (specialist && m5) await make({ userId: m5.id, providerId: specialist.id, orgId: specialist.orgId, kind: 'SECOND_OPINION', mode: 'CHAT', status: 'WAITING', feePaise: specialist.feePaise, queuedAt: new Date(now - 3 * 3_600_000), patient: { patientName: m5.name, patientAge: 63, patientSex: sexOf(m5.name), complaint: 'Advised angiography after a treadmill test; would like a second opinion before deciding (sample)' } });
 
   return { providers: providers.length, consults };
 }

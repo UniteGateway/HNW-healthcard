@@ -94,6 +94,46 @@ if (withSummary) await visit(mem, `/hospitals/appointments/${withSummary.id}/sum
 const upcomingAppt = appts.find((a) => a.status === 'BOOKED');
 if (upcomingAppt) await visit(mem, `/hospitals/appointments/${upcomingAppt.id}/qr`, /OPD check-in/, 'check-in QR');
 await visit(mem, '/hospitals/specialist-referral', /Specialist referrals/, 'referrals');
+console.log('Telemedicine (member)');
+await visit(mem, '/telemedicine', /Online now/, 'telemedicine home');
+ok(await mem.page.getByText(/Not for emergencies/).count() > 0, 'telemedicine home shows the 112/108 notice');
+await visit(mem, '/telemedicine/available-doctors', /Available doctors/, 'available doctors');
+const teleDocs = await (await mem.page.request.get(`${BASE}/api/tele/doctors`)).json();
+ok(Array.isArray(teleDocs) && teleDocs.length > 0, 'tele doctors API returns doctors');
+const teleDoc = teleDocs.find((d) => d.status === 'ONLINE') ?? teleDocs[0];
+if (teleDoc) await visit(mem, `/telemedicine/doctors/${teleDoc.id}`, /Start a consultation/, 'tele doctor profile');
+await visit(mem, '/telemedicine/specialty-filter', /Choose a specialty/, 'tele specialties');
+await visit(mem, '/telemedicine/consultation-history', /My consultations/, 'tele history');
+await visit(mem, '/telemedicine/e-prescription', /My e-prescriptions/, 'tele e-prescriptions');
+await visit(mem, '/telemedicine/follow-up', /Follow-ups/, 'tele follow-ups');
+await visit(mem, '/telemedicine/second-opinion', /second opinion from a specialist/, 'tele second opinion');
+await visit(mem, '/telemedicine/urgent-care-guidance', /Call now/, 'urgent care guidance');
+const myConsults = await (await mem.page.request.get(`${BASE}/api/tele/consults`)).json();
+const doneConsult = myConsults.find((c) => c.status === 'COMPLETED');
+ok(!!doneConsult, 'member has a completed teleconsultation');
+if (doneConsult) {
+  await visit(mem, `/telemedicine/consultations/${doneConsult.id}`, /Consultation notes/, 'completed consultation');
+  const sup = await session('support@hnw-demo.example');
+  const supView = await (await sup.page.request.get(`${BASE}/api/tele/consults/${doneConsult.id}`)).json();
+  ok(supView.restricted === true && !supView.patient && !supView.notes, 'support sees a restricted consultation without patient details or notes');
+  await sup.ctx.close();
+  const hospUser = await session('hospital@hnw-demo.example');
+  const hv = await hospUser.page.request.get(`${BASE}/api/tele/consults/${doneConsult.id}`);
+  ok(hv.status() === 403 || hv.status() === 404, `another provider cannot open the consultation (${hv.status()})`);
+  await hospUser.ctx.close();
+}
+
+console.log('Telemedicine (doctor)');
+const tdoc = await session('opd-doctor@hnw-demo.example');
+await visit(tdoc, '/portal/doctor', /Your live status/, 'doctor console');
+await visit(tdoc, '/portal/doctor/earnings', /How earnings are calculated/, 'doctor earnings');
+ok(await tdoc.page.getByText(/never depend on/i).count() > 0, 'earnings page states pay is independent of prescribing');
+await visit(tdoc, '/portal/doctor/follow-ups', /Due and upcoming/, 'doctor follow-ups');
+await visit(tdoc, '/portal/doctor/history', /Past consultations/, 'doctor history');
+const memToConsole = await mem.page.request.get(`${BASE}/api/tele/doctor/console`);
+ok(memToConsole.status() === 403, `member cannot open the doctor console API (${memToConsole.status()})`);
+ok(tdoc.errors.length === 0, `no console errors (doctor): ${tdoc.errors.slice(0, 2).join(' | ')}`);
+await tdoc.ctx.close();
 await visit(mem, '/partner', /not part of a provider organisation|workspaces/i, 'member partner home');
 await mem.page.goto(`${BASE}/admin/marketplace`);
 await mem.page.waitForTimeout(2000);

@@ -3,6 +3,7 @@
 | Integration | Status | Notes |
 |---|---|---|
 | Payment gateway | **Sandbox only** (`PAYMENT_GATEWAY=sandbox`) | `PaymentGateway` interface: `charge`, `refund`, `payout`. `UnconfiguredGateway` throws for any non-sandbox value so a misconfiguration can't take real money. A Razorpay/Cashfree adapter needs a merchant agreement and keys — **requires the owner's approval (paid external service)**. |
+| Video calls (telemedicine) | **Sandbox only** (`VIDEO_PROVIDER=sandbox`) | `VideoProvider` interface issues room tokens. `UnconfiguredVideoProvider` throws for any other value. A real provider (for example Twilio, 100ms or Agora) is a paid service — **requires the owner's approval**. Audio and chat consultations work without it. |
 | Real-time | Built-in socket.io | Single-node. Use the Redis adapter when scaling out (Redis not provisioned yet). |
 | Object storage for credential scans | Planned | `Credential.documentRef` stores the reference; add pre-signed S3/GCS upload with malware scan. |
 | Registry checks (NMC/State councils, NABH/NABL, AERB) | Manual | Admins verify against public registers; automate where official APIs exist. |
