@@ -88,13 +88,37 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 
 **Known gaps in this milestone:** no GST tax invoice for memberships (receipt only), no membership cancellation/refund flow, family-member cards not yet issued, SMS provider not configured (sandbox shows the code on screen), gifting and corporate activation not built.
 
+## 3d. Milestone report — Module 05 Hospitals & OPD, with hospital (M16) and doctor (M17) OPD screens
+**Completed screens (23 newly working, 89 of 469 total now implemented, 7 partial):**
+* **Module 05:** Hospital Search, Profile, Specialties, Free OPD Slots, Doctor Availability, Booking, Confirmation, Upcoming Appointments, Rescheduling, Cancellation, Check-In, QR Check-In, Consultation Summary, Specialist Referral.
+* **Module 16:** Login, Departments, Doctor Roster, OPD Allocation (sessions and slots), Appointment Queue, Check-In, Member Verification. Overview and Analytics are partial.
+* **Module 17:** Consultation Queue ("my patients"), Clinical Notes (consultation summary). Patient Summary is partial.
+
+**Functional APIs:** public `GET /hospitals`, `/hospitals/specialties`, `/hospitals/:id[/slots]`, `/hospitals/doctors/:id[/slots]`, `/hospitals/slots/:slotId`; member `GET /opd/benefit`, `/opd/free-slots`, `/opd/appointments[/:id]`, `/opd/referrals`, `POST /opd/appointments`, `…/cancel`, `…/reschedule`; hospital `GET /orgs/:orgId/opd/queue`, `POST …/check-in`, `GET/POST/PATCH …/departments`, `GET/POST …/sessions`, `POST …/sessions/:id/cancel`; treating doctor `POST /opd/appointments/:id/{status,summary,referrals}`.
+
+**Database changes:** migration `opd_appointments`. New tables Department, DepartmentDoctor, OpdSession, OpdSlot, Appointment, ConsultationSummary and Referral.
+
+**Rules enforced:**
+* A slot can never be over-booked: capacity is taken with one conditional update, tested with four parallel bookings.
+* Member-reserved free slots go only to members whose card has a live OPD benefit backed by an active agreement with that hospital. The benefit is locked against double use.
+* The benefit is returned if the member cancels at least 2 hours ahead or the hospital cancels; a late cancellation or no-show keeps it used.
+* At most 2 reschedules, at least 2 hours ahead, same hospital and department. Each reschedule issues a new check-in QR.
+* Check-in opens 60 minutes before and closes 30 minutes after the slot; the hospital sees a masked name when scanning.
+* Only the treating doctor can write the consultation summary and referrals. Notes and reasons are encrypted. Support staff cannot read them, and every view by someone other than the patient is audit-logged.
+* Doctors must hold valid credentials before sessions are opened for them. Hospital OPD fees are paid at the hospital; HNW collects nothing.
+* Every hospital page and the booking form state that OPD is for planned care and point to 112 and 108.
+
+**Tests:** 43 API integration tests (14 new for OPD), 40 domain unit tests, 74/74 E2E checks. The test script now always uses the test database and refuses to run against any other.
+
+**Known gaps in this milestone:** hospital map (needs a maps provider), bed request from OPD, admission assistance, discharge summary, OPD billing and insurance coordination, e-prescription, the doctor's follow-up list, SMS/email reminders, and a patient history view for doctors.
+
 ## 4. Next implementation tasks
 1. Phase 1 remaining foundation: email verification, 2FA, account recovery, family members and family cards, membership tax invoice and refunds.
 2. Object storage for credential documents, with malware scanning.
 3. Email and SMS notifications.
-4. Module 05 hospital search and OPD booking, reusing the marketplace search, availability and booking engine.
+4. Module 06 telemedicine (doctor live status, queue, video, notes, e-prescription), then Module 07 labs and medical records.
 5. Module 26: super-admin role and permission management.
 6. A Redis socket adapter, a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, and the shared foundation are implemented and verified; 399 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking and the shared foundation are implemented and verified; 373 screens are still planned.

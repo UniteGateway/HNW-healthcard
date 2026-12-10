@@ -67,6 +67,7 @@ model User {
   hnwMemberships   Membership[]
   membershipOrders MembershipOrder[]
   consents         ConsentRecord[]
+  appointments     Appointment[]
 }
 
 model Session {
@@ -118,6 +119,10 @@ model Organization {
   requesterBookings Booking[]          @relation("RequesterOrg")
   settlements       Settlement[]
   agreements        PartnerAgreement[]
+  departments       Department[]
+  opdSessions       OpdSession[]
+  appointments      Appointment[]
+  referralsFrom     Referral[]         @relation("ReferralFrom")
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -196,6 +201,8 @@ model Professional {
 
   credentials Credential[]
   resources   Resource[]
+  departments DepartmentDoctor[]
+  opdSessions OpdSession[]
 
   @@index([orgId])
 }
@@ -905,16 +912,17 @@ model MembershipOrder {
 }
 
 model BenefitUsage {
-  id               String      @id @default(cuid())
+  id               String       @id @default(cuid())
   membershipId     String
-  membership       Membership  @relation(fields: [membershipId], references: [id])
+  membership       Membership   @relation(fields: [membershipId], references: [id])
   benefitId        String
-  benefit          PlanBenefit @relation(fields: [benefitId], references: [id])
-  quantity         Int         @default(1)
+  benefit          PlanBenefit  @relation(fields: [benefitId], references: [id])
+  quantity         Int          @default(1)
   providerOrgId    String?
   recordedByUserId String
   note             String?
-  usedAt           DateTime    @default(now())
+  usedAt           DateTime     @default(now())
+  appointment      Appointment?
 
   @@index([membershipId, benefitId, usedAt])
 }
@@ -946,4 +954,165 @@ model OtpChallenge {
   createdAt  DateTime  @default(now())
 
   @@index([phone, purpose, createdAt])
+}
+
+/**
+ * ============================== Hospitals & OPD (Module 05, 16) ==============================
+ */
+
+model Department {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  specialty   String
+  name        String
+  description String?
+  location    String?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+
+  doctors      DepartmentDoctor[]
+  sessions     OpdSession[]
+  appointments Appointment[]
+
+  @@unique([orgId, specialty])
+}
+
+model DepartmentDoctor {
+  departmentId   String
+  department     Department   @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@id([departmentId, professionalId])
+}
+
+enum OpdSessionStatus {
+  OPEN
+  CANCELLED
+}
+
+/// A doctor's OPD block (e.g. Mon 10:00–13:00), split into slots when created.
+model OpdSession {
+  id              String           @id @default(cuid())
+  orgId           String
+  org             Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  departmentId    String
+  department      Department       @relation(fields: [departmentId], references: [id])
+  professionalId  String
+  professional    Professional     @relation(fields: [professionalId], references: [id])
+  startsAt        DateTime
+  endsAt          DateTime
+  slotMinutes     Int
+  capacityPerSlot Int              @default(1)
+  /// Consultation fee paid at the hospital for non-benefit visits. HNW does not collect it.
+  feePaise        Int
+  status          OpdSessionStatus @default(OPEN)
+  createdByUserId String
+  createdAt       DateTime         @default(now())
+
+  slots OpdSlot[]
+
+  @@index([orgId, startsAt])
+  @@index([professionalId, startsAt])
+}
+
+model OpdSlot {
+  id         String     @id @default(cuid())
+  sessionId  String
+  session    OpdSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  startsAt   DateTime
+  endsAt     DateTime
+  capacity   Int
+  /// Maintained with a conditional UPDATE so concurrent bookings cannot exceed capacity.
+  booked     Int        @default(0)
+  /// Reserved for HNW members using an OPD membership benefit at this hospital.
+  memberFree Boolean    @default(false)
+
+  appointments Appointment[]
+
+  @@unique([sessionId, startsAt])
+  @@index([startsAt])
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CHECKED_IN
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Appointment {
+  id               String            @id @default(cuid())
+  code             String            @unique
+  userId           String
+  user             User              @relation(fields: [userId], references: [id])
+  orgId            String
+  org              Organization      @relation(fields: [orgId], references: [id])
+  departmentId     String
+  department       Department        @relation(fields: [departmentId], references: [id])
+  professionalId   String
+  slotId           String
+  slot             OpdSlot           @relation(fields: [slotId], references: [id])
+  status           AppointmentStatus @default(BOOKED)
+  /// AES-256-GCM JSON { patientName, reason } — health information, parties only.
+  patientCipher    String
+  feePaise         Int
+  /// Set when the visit uses a membership OPD benefit (fee waived by the partner agreement).
+  benefitUsageId   String?           @unique
+  benefitUsage     BenefitUsage?     @relation(fields: [benefitUsageId], references: [id])
+  /// Random token encoded in the member's check-in QR.
+  checkInToken     String            @unique
+  idempotencyKey   String
+  rescheduleCount  Int               @default(0)
+  checkedInAt      DateTime?
+  consultStartedAt DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  cancelledBy      String?
+  cancelReason     String?
+  isDemo           Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  summary   ConsultationSummary?
+  referrals Referral[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([orgId, status])
+  @@index([userId, status])
+}
+
+/// Clinical record of an OPD visit. Encrypted; visible to the patient, the treating doctor and the hospital's clinical staff.
+model ConsultationSummary {
+  id               String      @id @default(cuid())
+  appointmentId    String      @unique
+  appointment      Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  authoredByUserId String
+  ciphertext       String
+  keyVersion       Int         @default(1)
+  followUpOn       DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+}
+
+enum ReferralUrgency {
+  ROUTINE
+  SOON
+  URGENT
+}
+
+model Referral {
+  id              String          @id @default(cuid())
+  appointmentId   String
+  appointment     Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  fromOrgId       String
+  fromOrg         Organization    @relation("ReferralFrom", fields: [fromOrgId], references: [id])
+  toSpecialty     String
+  urgency         ReferralUrgency
+  reasonCipher    String
+  createdByUserId String
+  createdAt       DateTime        @default(now())
 }

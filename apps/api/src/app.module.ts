@@ -30,6 +30,8 @@ import { AdminService } from './admin/admin.service';
 import { AdminController } from './admin/admin.controller';
 import { MembershipService } from './membership/membership.service';
 import { MembershipController } from './membership/membership.controller';
+import { OpdService } from './opd/opd.service';
+import { OpdController } from './opd/opd.controller';
 import { AccountService } from './account/account.service';
 import { AccountController } from './account/account.controller';
 import { SMS_GATEWAY, smsFactory } from './account/sms-gateway';
@@ -60,6 +62,7 @@ class HealthController {
     AnalyticsController,
     AdminController,
     MembershipController,
+    OpdController,
     AccountController,
   ],
   providers: [
@@ -81,6 +84,7 @@ class HealthController {
     AnalyticsService,
     AdminService,
     MembershipService,
+    OpdService,
     AccountService,
     { provide: SMS_GATEWAY, useFactory: smsFactory },
     { provide: APP_GUARD, useClass: ThrottlerGuard },

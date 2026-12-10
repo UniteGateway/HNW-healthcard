@@ -56,5 +56,17 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 | PATCH | /admin/membership/plans/:id | admin (launch proposed tier: super admin) | Price, approval, status |
 | POST | /admin/membership/agreements/:id/status | admin | Activate requires a linked, verified partner |
 
+| GET | /hospitals?q=&city=&specialty= | public | Hospital search; `memberBenefit`, open and member-free slots in the next 7 days |
+| GET | /hospitals/specialties, /hospitals/:id, /hospitals/:id/slots, /hospitals/doctors/:id[/slots], /hospitals/slots/:slotId | public | Profiles and open slots |
+| GET | /opd/benefit?orgId=, /opd/free-slots | member | OPD benefit at a hospital; member-reserved slots |
+| POST | /opd/appointments | member | Book (`slotId`, `useBenefit`, `patientName`, `reason`, `idempotencyKey`) |
+| GET | /opd/appointments[/:id], /opd/referrals | member, or hospital staff for its own appointments | Detail includes the QR token for the patient only |
+| POST | /opd/appointments/:id/cancel, /opd/appointments/:id/reschedule | member or hospital | Benefit returned per the 2-hour rule |
+| POST | /opd/appointments/:id/status, /summary, /referrals | treating doctor (status: hospital STAFF) | IN_CONSULTATION / NO_SHOW; encrypted summary; referral |
+| GET | /orgs/:orgId/opd/queue?date=&departmentId=&mine= | hospital STAFF | Day queue and totals |
+| POST | /orgs/:orgId/opd/check-in | hospital STAFF | QR token or URL, or appointment id; returns a masked name |
+| GET/POST/PATCH | /orgs/:orgId/opd/departments[/:id] | hospital MANAGER | Departments and doctor roster |
+| GET/POST | /orgs/:orgId/opd/sessions, POST /orgs/:orgId/opd/sessions/:id/cancel | hospital MANAGER | Sessions split into slots; cancel notifies patients and returns benefits |
+
 ## Real-time
 socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated` and `availability.changed`. Payloads carry ids only; clients refetch through REST, so authorisation always applies.

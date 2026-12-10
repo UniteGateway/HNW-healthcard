@@ -42,5 +42,17 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Family cards, gifting, corporate activation, physical card | ⬜ | |
 | Membership tax invoice & refunds | ⬜ | |
 
+## Module 05 — Hospitals & OPD (with M16/M17 OPD screens)
+| Feature | Status | Notes |
+|---|---|---|
+| Hospital search, profile, specialties, doctor availability | ✅ | |
+| OPD booking with member free slots and benefit use | ✅ | Agreement-gated, race-safe |
+| Reschedule, cancellation, QR check-in, no-show | ✅ | 2-hour rule; rotating token |
+| Consultation summary and specialist referral | ✅ | Treating doctor only, encrypted |
+| Hospital departments, sessions, queue, front-desk check-in | ✅ | |
+| Hospital map | ⬜ | Needs a maps provider |
+| Bed request, admission assistance, discharge summary, billing, insurance | ⬜ | Bed booking exists in Module 29 |
+| SMS / email reminders | ⬜ | Needs providers |
+
 ## Modules 01–28
 Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

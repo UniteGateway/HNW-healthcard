@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, BedDouble, CalendarClock, CheckCircle2, Circle, CreditCard, FlaskConical, Gift, QrCode, Search, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { Bell, BedDouble, Hospital, CalendarClock, CheckCircle2, Circle, CreditCard, FlaskConical, Gift, QrCode, Search, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
 import { Card, CardBody, CardHeader, ErrorState, LoadingBlock, Stat, buttonClass, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, type Me } from '@/lib/session';
@@ -12,6 +12,8 @@ import { MembershipCard } from '@/components/membership-card';
 import { BenefitBalances } from '@/components/membership-ui';
 import { BookingStatusBadge } from '@/components/status';
 import { IMG, WelcomeBanner } from '@/components/visuals';
+import { AppointmentBadge } from '@/components/opd-ui';
+import type { ApptStatus } from '@/lib/opd';
 
 interface Home {
   profile: { name: string; email: string; phone: string | null; phoneVerifiedAt: string | null; city: string | null };
@@ -20,15 +22,16 @@ interface Home {
   notifications: { unread: number; latest: Array<{ id: string; title: string; body: string; link: string | null; createdAt: string; readAt: string | null }> };
   consents: { optionalGranted: number; optionalTotal: number };
   checklist: Array<{ key: string; label: string; done: boolean; href: string }>;
+  appointments: Array<{ id: string; code: string; status: ApptStatus; slot: { startsAt: string; session: { professional: { fullName: string } } }; org: { displayName: string }; department: { name: string } }>;
 }
 
 const QUICK = [
   { href: '/membership/digital-card', label: 'Show my card', icon: QrCode },
+  { href: '/hospitals', label: 'Book OPD visit', icon: Hospital },
   { href: '/marketplace/search?vertical=HOSPITAL_BED', label: 'Request a bed', icon: BedDouble },
   { href: '/marketplace/search?vertical=DIAGNOSTIC_CAPACITY', label: 'Book a lab test', icon: FlaskConical },
   { href: '/marketplace/search?vertical=MEDICAL_STAFFING', label: 'Home-care staff', icon: Stethoscope },
   { href: '/membership/benefit-ledger', label: 'My benefits', icon: Gift },
-  { href: '/marketplace/search', label: 'Search', icon: Search },
 ];
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
@@ -95,10 +98,16 @@ function Dashboard({ me }: { me: Me }) {
         </Card>
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Coming up" action={<Link href="/marketplace/bookings" className="text-sm font-medium text-orange-600 hover:underline">All bookings →</Link>} />
+            <CardHeader title="Coming up" action={<Link href="/hospitals/upcoming-appointments" className="text-sm font-medium text-orange-600 hover:underline">All appointments →</Link>} />
             <CardBody>
-              {h.bookings.upcoming.length === 0 ? <p className="text-sm text-slate-500">Nothing scheduled.</p> : (
+              {h.bookings.upcoming.length === 0 && h.appointments.length === 0 ? <p className="text-sm text-slate-500">Nothing scheduled. <Link href="/hospitals" className="font-medium text-orange-600 underline">Book an OPD visit</Link></p> : (
                 <ul className="divide-y divide-navy-50">
+                  {h.appointments.map((a) => (
+                    <li key={a.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <Link href={`/hospitals/appointments/${a.id}`} className="min-w-0"><p className="truncate font-medium text-navy hover:underline">OPD · {a.slot.session.professional.fullName}</p><p className="truncate text-xs text-slate-500">{a.department.name}, {a.org.displayName} · {fmtDateTime(a.slot.startsAt)}</p></Link>
+                      <AppointmentBadge status={a.status} />
+                    </li>
+                  ))}
                   {h.bookings.upcoming.map((b) => (
                     <li key={b.id} className="flex items-center justify-between gap-3 py-2.5">
                       <Link href={`/marketplace/bookings/${b.id}`} className="min-w-0"><p className="truncate font-medium text-navy hover:underline">{b.resource.title}</p><p className="truncate text-xs text-slate-500">{b.providerOrg.displayName} · {fmtDateTime(b.startsAt)} · {formatINR(b.totalPaise)}</p></Link>

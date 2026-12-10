@@ -24,5 +24,9 @@
 * **Membership.** Catalogue gating by agreement and city; checkout → pay → activate → verify → redeem, including concurrent redemptions against a limit; upgrade credit; renewal window; expiry; Elite launch restricted to super admin; unsigned agreements cannot be activated; consent and OTP (attempts, expiry, rate limit, no account enumeration).
 * **E2E (membership).** Member home, digital card QR, comparison, ledger, transactions, consent, profile, device sessions; partner QR verification shows a masked name; admin plans label unapproved prices.
 
+* **OPD.** Setup permissions; slot splitting; overlap and lapsed-credential checks; public search; benefit booking with idempotency and encryption; four parallel bookings on one slot; parallel benefit use against a limit; early, late and hospital cancellation; reschedule rules; check-in window and cross-hospital isolation; treating-doctor-only notes and referrals; summary visibility (support restricted, views audited); queue filters; no-show; session cancellation.
+* **E2E (OPD).** Hospital search, profile with the 112 notice, free slots, appointments, summary, QR, referrals; hospital queue, check-in, sessions, departments; the hospital never receives the patient's QR token.
+* **Test database guard.** The API test helpers refuse to run unless `DATABASE_URL` points at a `*_test` database, and the test script overrides any loaded `.env`.
+
 ## Not yet covered (next)
 Automated accessibility (axe) scan, visual regression, payment-adapter contract tests against a real sandbox, load tests on search and approval, migration up/down tests in CI, and UI-driven E2E of the full booking flow (today the flow is covered at the API level and the E2E test checks that each page renders).

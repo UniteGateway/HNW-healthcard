@@ -9,6 +9,10 @@ import { JwtService } from '@nestjs/jwt';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
 
+// Safety: these tests delete data. Refuse to run against anything but a *_test database.
+if (!/\/[^/?]*_test(\?|$)/.test(process.env.DATABASE_URL ?? '')) {
+  throw new Error(`Refusing to run tests: DATABASE_URL is not a *_test database`);
+}
 export const prisma = new PrismaClient();
 export const PASSWORD = 'Passw0rd-Test-123';
 let hash: string | null = null;

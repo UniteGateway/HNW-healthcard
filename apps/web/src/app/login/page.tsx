@@ -25,7 +25,7 @@ function LoginForm() {
       await api('/auth/login', { body: { email, password } });
       await qc.invalidateQueries();
       const next = params.get('next');
-      router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/marketplace');
+      router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/member');
     } catch (err) {
       setError((err as Error).message);
     } finally {

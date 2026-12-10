@@ -21,6 +21,14 @@ CONFIRMED ──start (≤24 h before)──▶ IN_PROGRESS ──complete──
 ## Hospital bed admission (B2B transfer or B2C)
 Hospital STAFF updates the census → requester asks for a bed (EMERGENCY allowed, with an explicit no-guarantee notice and 112/108 guidance) → hospital **verifies a physical bed** (valid 2 h) → approve → agreement → advance → AWAITING_ADMISSION_CONFIRMATION → hospital re-verifies if stale and **confirms admission** → CONFIRMED.
 
+## Hospital OPD appointment
+1. The member searches hospitals by city and specialty and picks an open slot. Member-reserved slots need a live OPD benefit backed by an active agreement with that hospital.
+2. Booking takes the slot's capacity in one conditional update and, if a benefit is used, records a benefit use while the card is locked. The member gets a check-in QR.
+3. The member may reschedule twice, at least 2 hours ahead, within the same department; each time the QR changes. Cancelling 2 or more hours ahead returns the benefit; later, it stays used.
+4. The front desk scans the QR (or checks in from the queue) between 60 minutes before and 30 minutes after the slot. After 30 minutes it can mark a no-show.
+5. The treating doctor calls the patient in, writes the encrypted summary and, if needed, a specialist referral. The member sees both in the app.
+6. If the hospital cancels a session, every booking is cancelled, benefits are returned and patients are notified.
+
 ## Cancellation & refunds
 Requester cancellation: refund = paid × tier % by hours before start (per-listing policy: Flexible, Moderate or Strict). Provider cancellation: 100% refund, which counts against the provider's cancellation rate. Refunds post reversing ledger entries and issue a credit note.
 

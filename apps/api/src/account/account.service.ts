@@ -141,7 +141,7 @@ export class AccountService {
   /** One call for the member home screen. Contains no clinical data. */
   async home(user: AuthUser) {
     const now = new Date();
-    const [profile, membership, bookings, unread, latest, consents] = await Promise.all([
+    const [profile, membership, bookings, unread, latest, consents, appointments] = await Promise.all([
       this.profile(user),
       this.membership.mine(user),
       this.prisma.booking.findMany({
@@ -152,6 +152,12 @@ export class AccountService {
       this.prisma.notification.count({ where: { userId: user.id, readAt: null } }),
       this.prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 5 }),
       this.consents(user),
+      this.prisma.appointment.findMany({
+        where: { userId: user.id, status: { in: ['BOOKED', 'CHECKED_IN', 'IN_CONSULTATION'] }, slot: { endsAt: { gt: now } } },
+        orderBy: { slot: { startsAt: 'asc' } },
+        take: 3,
+        select: { id: true, code: true, status: true, slot: { select: { startsAt: true, session: { select: { professional: { select: { fullName: true } } } } } }, org: { select: { displayName: true } }, department: { select: { name: true } } },
+      }),
     ]);
     const closed = ['COMPLETED', 'SETTLED', 'CANCELLED', 'REJECTED', 'EXPIRED'];
     const open = bookings.filter((b) => !closed.includes(b.status));
@@ -166,6 +172,7 @@ export class AccountService {
       profile,
       membership,
       bookings: { open: open.length, total: bookings.length, upcoming },
+      appointments,
       notifications: { unread, latest },
       consents: { optionalGranted: consents.purposes.filter((p) => !p.required && p.granted).length, optionalTotal: consents.purposes.filter((p) => !p.required).length },
       checklist,

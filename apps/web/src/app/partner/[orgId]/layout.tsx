@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BedDouble, CalendarClock, FileCheck2, Gauge, IndianRupee, LayoutGrid, Send, Star, Users } from 'lucide-react';
+import { BarChart3, BedDouble, CalendarClock, FileCheck2, Gauge, IndianRupee, LayoutGrid, Send, Star, Stethoscope, Users } from 'lucide-react';
 import { ErrorState, LoadingBlock, Notice, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, isStaff, type Me } from '@/lib/session';
@@ -30,6 +30,7 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   const lists = org.type === 'DOCTOR_PRACTICE' ? 'My availability' : org.type === 'STAFFING_AGENCY' ? 'Staff listings' : org.type === 'HOSPITAL' ? 'OTs, beds & services' : org.type === 'DIAGNOSTIC_LAB' ? 'Tests & equipment' : 'Equipment';
   const nav = [
     { href: base, label: 'Dashboard', icon: Gauge },
+    ...(org.type === 'HOSPITAL' ? [{ href: `${base}/opd`, label: 'OPD clinic', icon: Stethoscope }] : []),
     { href: `${base}/requests`, label: 'Incoming requests', icon: CalendarClock },
     { href: `${base}/listings`, label: lists, icon: org.type === 'HOSPITAL' ? BedDouble : LayoutGrid },
     ...(['HOSPITAL', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE'].includes(org.type) ? [{ href: `${base}/professionals`, label: org.type === 'DOCTOR_PRACTICE' ? 'My credentials' : 'Professionals', icon: Users }] : []),

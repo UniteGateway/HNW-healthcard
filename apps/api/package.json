@@ -10,7 +10,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "node --env-file=.env -r ts-node/register/transpile-only prisma/seed.ts",
-    "test": "dotenv -e .env.test -- prisma migrate deploy && dotenv -e .env.test -- jest --runInBand"
+    "test": "dotenv -o -e .env.test -- prisma migrate deploy && dotenv -o -e .env.test -- jest --runInBand"
   },
   "dependencies": {
     "@hnw/validation": "workspace:*",

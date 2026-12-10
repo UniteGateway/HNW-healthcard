@@ -61,3 +61,9 @@ HNW never holds a member wallet balance. Funds held belong to a specific booking
 * **OtpChallenge** — HMAC of the code, purpose, expiry, attempts.
 
 Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBERSHIP`.
+
+## Hospitals & OPD
+* **Department**: a hospital's specialty (unique per hospital), with location and phone. **DepartmentDoctor** links verified professionals to it.
+* **OpdSession**: one doctor's clinic block, with fee, slot length and capacity per slot; OPEN or CANCELLED. **OpdSlot**: a bookable time with `capacity`, `booked` and `memberFree` (reserved for members with an OPD benefit at that hospital).
+* **Appointment**: unique `code`; `patientCipher` (encrypted name and reason); status BOOKED → CHECKED_IN → IN_CONSULTATION → COMPLETED, or CANCELLED / NO_SHOW; optional `benefitUsageId` (one to one with BenefitUsage); rotating `checkInToken`; `idempotencyKey` unique per user; reschedule count and timestamps.
+* **ConsultationSummary**: one per appointment, encrypted, with an optional follow-up date. **Referral**: to a specialty with urgency (ROUTINE / SOON / URGENT) and an encrypted reason.

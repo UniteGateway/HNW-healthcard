@@ -22,6 +22,8 @@
 * **OTP** — codes stored as HMAC, 5-minute expiry, 5 attempts, 3 requests per 10 minutes; sign-in codes only to verified numbers with a uniform response; the sandbox SMS adapter is refused in production.
 * **Membership QR** — random 192-bit token, not the card number; partners must be verified and party to an active agreement; they see a masked name only; every check and use is audit-logged.
 
+* **OPD** — patient name, reason, consultation summary and referral reason are encrypted (AES-256-GCM). Only the treating doctor writes clinical notes; the patient, treating doctor and hospital STAFF can read them; support sees "restricted". Every view by anyone other than the patient is audit-logged. The check-in QR token is shown to the patient only, never returned to the hospital, and changes on each reschedule; a scan shows a masked name.
+
 ## Gaps before production
 * MFA / 2FA and account recovery (Module 02/28 screens). OTP sign-in exists but uses a sandbox SMS adapter; a real provider is required.
 * Key management: move `PHI_ENCRYPTION_KEY` to KMS; build a key rotation and re-encryption job.

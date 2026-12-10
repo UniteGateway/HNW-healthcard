@@ -24,6 +24,7 @@ import { BookingsService } from '../src/bookings/bookings.service';
 import { FinanceService } from '../src/finance/finance.service';
 import type { AuthUser } from '../src/common/auth.decorators';
 import { seedMembership } from './seed-membership';
+import { seedOpd } from './seed-opd';
 
 const BED_TITLES: Record<string, string> = { GENERAL_WARD: 'General ward', SEMI_PRIVATE: 'Semi-private', PRIVATE: 'Private room', ICU: 'ICU', HDU: 'HDU', NICU: 'NICU', PICU: 'PICU', ISOLATION: 'Isolation', DAYCARE: 'Day-care' };
 
@@ -217,6 +218,7 @@ async function main() {
   if (await prisma.user.findUnique({ where: { email: `admin@${DOMAIN}` } })) {
     log.warn('Marketplace demo data already present — skipping it. Seeding membership data if missing.');
     console.log('Membership seed:', JSON.stringify(await seedMembership(prisma)));
+    console.log('OPD seed:', JSON.stringify(await seedOpd(prisma)));
     return;
   }
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -593,6 +595,7 @@ async function main() {
 
   await app.close();
   await seedMembership(prisma);
+  await seedOpd(prisma);
   const counts = {
     users: await prisma.user.count(),
     organizations: await prisma.organization.count(),
