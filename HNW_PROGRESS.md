@@ -133,13 +133,37 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 
 **Known gaps:** a real video provider (paid; owner decision), file upload for reports, pharmacy fulfilment of e-prescriptions, doctor payouts, SMS/email reminders, doctor calendar and analytics.
 
+## 3f. Milestone report — Module 07 Labs & Medical Records, with the laboratory dashboard (M18)
+**Completed screens (29 newly working, 137 of 469 total now implemented, 11 partial):**
+* **Module 07 (all 18):** Diagnostic Home, Lab Search, Lab Profile, Test Catalogue, Free Test Entitlements, MRI/CT Booking, Slot Booking, Home Sample Collection, Preparation Instructions, Confirmation, Sample Tracking, Report Viewer, Historical Results, Trend Charts, Upload Record, Medical Vault, Doctor Sharing, Consent History.
+* **Module 18:** Login, Overview, Profile, Test Catalogue, Free Slot Allocation, Calendar, Check-In, Sample Collection, Report Upload, Settlements, Analytics. Equipment Capacity is partial (slot capacity plus the marketplace equipment listings).
+* **Module 17:** Shared records for doctors (partial for Diagnostic Referral: doctors can read shared reports but cannot yet order tests).
+
+**Functional APIs:** `/labs`, `/diagnostics/...`, `/records/...` and `/orgs/:orgId/lab/...`; see `docs/api-specification.md`.
+
+**Database changes:** migration `labs_records`. New tables LabTest, LabSlot, LabBooking, LabBookingItem, LabBookingEvent, LabReport, StoredFile, MedicalRecord, RecordShare, RecordShareItem and RecordAccess.
+
+**Rules enforced:**
+* MRI, CT, X-ray and mammography always need a prescription (an HNW e-prescription or one from the member's vault). The lab must check it before doing the scan; rejecting it cancels the booking with a full refund. Scans can't be mixed with other tests or done at home.
+* Free-test benefits apply only under an active, signed agreement with that lab, using places the lab reserves in each slot. The unsigned "free MRI/CT" benefit stays off.
+* No over-booking under concurrent requests; members cancel at least 2 hours ahead for a full refund; labs can mark a no-show only 60 minutes after the slot.
+* Payments are held until the report is released, then settled: 10% platform fee plus 18% GST on the fee.
+* Results are flagged against each test's reference range; the report carries the name of the person who verified it.
+* Uploads: real PDF, PNG or JPEG only (checked by file content), up to 5 MB, encrypted at rest.
+* Patient details, prescriptions and results are encrypted. Support sees "restricted"; other labs can't open a booking; every view by a lab or doctor is logged and shown to the member in their consent history.
+* Sharing with a doctor needs explicit consent, lasts at most 90 days, can be revoked at any time, and is recorded as a consent record.
+
+**Tests:** 76 API integration tests (14 new), 54 domain unit tests, 143/143 E2E checks (including a report released from the lab UI and a real PDF upload). All 28 new pages checked on a phone-sized screen with no sideways scrolling.
+
+**Known gaps:** file storage uses an encrypted local disk until a cloud store is chosen (`STORAGE_PROVIDER`); no malware scanning of uploads; doctors can't order tests from a consultation yet; no SMS/email reminders; equipment capacity isn't linked to lab slots.
+
 ## 4. Next implementation tasks
 1. Phase 1 remaining foundation: email verification, 2FA, account recovery, family members and family cards, membership tax invoice and refunds.
-2. Object storage for credential documents, with malware scanning.
+2. Use the new storage adapter for provider credential documents.
 3. Email and SMS notifications.
-4. Module 07 labs and medical records (test catalogue, slot booking, home collection, reports, medical vault, consent-based sharing), then Module 18 laboratory dashboard.
+4. Malware scanning for uploads, and doctor-ordered diagnostics from a consultation.
 5. Module 26: super-admin role and permission management.
 6. A Redis socket adapter, a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine and the shared foundation are implemented and verified; 351 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records and the shared foundation are implemented and verified; 321 screens are still planned.

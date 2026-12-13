@@ -26,10 +26,12 @@
 
 * **Telemedicine** — patient details, notes, chat, shared reports and prescriptions are encrypted. Only the patient and the consultation's doctor can read them; support sees "restricted"; other providers get 404/403; non-patient views are audit-logged. Consent is recorded per consultation; under-18 patients need a guardian; red-flag symptoms are routed to 112/108. Prescriptions follow the Telemedicine Practice Guidelines medicine lists by default, Schedule X/NDPS drugs are blocked, and doctor earnings never depend on prescribing or referrals. The sandbox video adapter is refused for any other `VIDEO_PROVIDER` value.
 
+* **Labs & medical records** — patient details, prescriptions, results and vault notes are encrypted; files are encrypted at rest (AES-256-GCM) and accepted only when their bytes are a real PDF, PNG or JPEG, up to 5 MB, served with `no-store` and `nosniff`. Only the patient and the lab's staff can open a booking; support sees "restricted" and no report; other labs get 404. Every lab or doctor view of a record is written to an access log the member can see. Sharing needs explicit consent (a ConsentRecord), is limited to 90 days and can be revoked. Scans are never done without a checked prescription.
+
 ## Gaps before production
 * MFA / 2FA and account recovery (Module 02/28 screens). OTP sign-in exists but uses a sandbox SMS adapter; a real provider is required.
 * Key management: move `PHI_ENCRYPTION_KEY` to KMS; build a key rotation and re-encryption job.
-* Encrypted object storage with malware scanning for documents.
+* Cloud object storage (the encrypted storage adapter currently writes to local disk) and malware scanning of uploads.
 * Data export and deletion workflows (DPDP rights), retention schedules, and a breach-notification runbook.
 * CSRF tokens for cookie-authenticated writes (currently mitigated by SameSite=Lax and JSON-only bodies).
 * WAF, a central log pipeline with alerting, a backup/restore drill, and a penetration test.

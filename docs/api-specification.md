@@ -81,5 +81,19 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 | POST | /tele/doctor/{presence,heartbeat,training} | registered tele doctor | Going non-Online releases waiting patients with refunds |
 | POST | /tele/doctor/consults/:id/{start,decline,end,notes,prescription} | the consultation's doctor | One live call at a time; notes complete and settle; prescription checked against the medicine lists |
 
+| GET | /labs?city=&q=&category=&home=, /labs/cities, /labs/tests, /labs/:id, /labs/:id/slots?kind= | public | Verified labs, catalogue and open places (`open`, and `memberOpen` for benefit holders) |
+| GET | /diagnostics/entitlements | member | Diagnostics benefits, live only under an active signed agreement with a lab in the member's city |
+| POST | /diagnostics/bookings | member | Book (`labId`, `testIds`, `slotId`, patient details, `home` + address, prescription: `rxCode` or `rxRecordId`, `useBenefit`, `prepAcknowledged`, `consent`, `idempotencyKey`). Scans require a prescription (`RX_REQUIRED`) |
+| GET | /diagnostics/bookings[/:id], /diagnostics/bookings/:id/report[/file], /diagnostics/results | the patient; the lab's staff; support (restricted, no report) | Non-patient views are audit-logged |
+| POST | /diagnostics/bookings/:id/cancel | member | Full refund and benefit returned 2 hours ahead |
+| GET/POST/DELETE | /records, /records/:id[/file] | member | Medical vault; uploads are real PDF/PNG/JPEG up to 5 MB, stored encrypted |
+| GET/POST | /records/doctors, /records/shares, /records/shares/:id/revoke, /records/consent-history | member | Consent-based sharing with a verified doctor (up to 90 days), access log |
+| GET | /records/shared-with-me, /records/shared/:shareId/:recordId[/file] | the doctor shared with | Each view is logged in the patient's access history |
+| GET | /orgs/:orgId/lab/{overview,tests,calendar,bookings,settlements,analytics} | lab STAFF (settlements: ADMIN) | Lab workspace |
+| POST/PATCH | /orgs/:orgId/lab/tests[/:id], POST /orgs/:orgId/lab/slots, /orgs/:orgId/lab/slots/:slotId/cancel | lab ADMIN | Catalogue (scans always need a prescription); slots with reserved member places; cancelling refunds bookings |
+| POST | /orgs/:orgId/lab/check-in | lab STAFF | Booking code lookup; returns a masked name |
+| GET | /lab/bookings/:id/rx-file | lab STAFF | The prescription the member attached; logged |
+| POST | /lab/bookings/:id/{rx,status,report} | lab STAFF | Check the prescription (rejecting refunds); collected / processing / no-show; release results with optional signed file |
+
 ## Real-time
 socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated`, `availability.changed` and `tele.updated`. Payloads carry ids only; clients refetch through REST, so authorisation always applies.

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
-import { History, IndianRupee, Radio, Repeat, Stethoscope } from 'lucide-react';
+import { FolderLock, History, IndianRupee, Radio, Repeat, Stethoscope } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingBlock, cn } from '@hnw/ui';
 import { api, ApiError } from '@/lib/api';
 import { RequireAuth, type Me } from '@/lib/session';
@@ -33,6 +33,7 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
     { href: '/portal/doctor', label: 'Live status & queue', icon: Radio },
     { href: '/portal/doctor/follow-ups', label: 'Follow-ups', icon: Repeat },
     { href: '/portal/doctor/history', label: 'Past consultations', icon: History },
+    { href: '/portal/doctor/shared-records', label: 'Shared records', icon: FolderLock },
     { href: '/portal/doctor/earnings', label: 'Earnings', icon: IndianRupee },
     ...(opdOrg ? [{ href: `/partner/${opdOrg.id}/opd?mine=1`, label: 'My OPD clinic', icon: Stethoscope }] : []),
   ];

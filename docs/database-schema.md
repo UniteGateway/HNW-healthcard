@@ -73,3 +73,12 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 * **TeleConsult**: unique `code`; kind INSTANT / SCHEDULED / FOLLOW_UP / SECOND_OPINION; status WAITING → IN_CALL → NOTES_PENDING → COMPLETED, or CANCELLED / EXPIRED / DECLINED; `patientCipher` and `notesCipher` (encrypted); fee, gateway charge and refund fields; optional `benefitUsageId` (one to one); `followUpOf` self-relation and `followUpBy`; `videoRoomId`; `consentAt`; `idempotencyKey` unique per user.
 * **TeleMessage** (encrypted chat), **TeleShare** (encrypted report text shared with the doctor, revocable), **TeleFeedback** (one per consultation).
 * **Prescription**: one per consultation, code `HNW-RX-…`, encrypted body with the doctor's registration snapshot, validity 30 days.
+
+## Labs & medical records
+* **LabTest**: per lab, unique `code`; category, imaging modality, sample type, `requiresPrescription` (always true for MRI/CT/X-ray/mammography), home collection, fasting, preparation, turnaround, price, optional `benefitCode`, and `parameters` (JSON reference ranges).
+* **LabSlot**: kind HOME_COLLECTION / LAB_VISIT / IMAGING, `capacity`, `booked`, `memberFree`, `freeBooked`; unique per lab, kind and start.
+* **LabBooking**: unique `code`; status BOOKED → COLLECTED → PROCESSING → REPORT_READY, or CANCELLED / NO_SHOW; `rxStatus` NOT_REQUIRED / PENDING / VERIFIED / REJECTED; `patientCipher`, `rxCipher` (encrypted); fee, gateway, refund and `settledAt`; optional `benefitUsageId` (one to one); `idempotencyKey` unique per user. **LabBookingItem** (price snapshot), **LabBookingEvent** (tracking timeline).
+* **LabReport**: one per booking; `resultsCipher` (encrypted values, impression, verifier) and optional signed file.
+* **StoredFile**: encrypted blob reference (`storageKey`), name, MIME type, size and SHA-256.
+* **MedicalRecord**: the member's vault; kind, source (UPLOAD / HNW_LAB / HNW_TELE), encrypted notes, optional file, soft delete.
+* **RecordShare** → **RecordShareItem**: records shared with one doctor until an expiry or revocation, each backed by a ConsentRecord. **RecordAccess**: every view by a lab or doctor.

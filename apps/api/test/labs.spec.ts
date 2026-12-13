@@ -107,7 +107,7 @@ describe('member booking', () => {
     expect(r.body.code).toBe('RX_REQUIRED');
     await book(member, [t.mri, t.fbs], s).expect(400);
     await book(member, [t.mri], s, { home: true, address: '12 Long Road, Pune', pincode: '411001' }).expect(400);
-    const rec = (await api().post('/api/records').set(member.auth).send({ kind: 'PRESCRIPTION', title: 'Knee MRI advised', recordDate: new Date().toISOString(), notes: 'MRI right knee' }).expect(201)).body;
+    const rec = (await api().post('/api/records').set(member.auth).send({ kind: 'PRESCRIPTION', title: 'Knee MRI advised', recordDate: new Date().toISOString(), notes: 'MRI right knee', file: { name: 'rx.pdf', mime: 'application/pdf', base64: PDF } }).expect(201)).body;
     const other = (await api().post('/api/records').set(member2.auth).send({ kind: 'PRESCRIPTION', title: 'Not yours', recordDate: new Date().toISOString(), notes: 'x' }).expect(201)).body;
     await book(member, [t.mri], s, { rxRecordId: other.id }).expect(400);
     const b = (await book(member, [t.mri], s, { rxRecordId: rec.id, referringDoctor: 'Dr Ortho' }).expect(201)).body;
@@ -117,6 +117,11 @@ describe('member booking', () => {
     await api().post(`/api/lab/bookings/${b.id}/status`).set(labStaff.auth).send({ status: 'COLLECTED' }).expect(400);
     const seen = (await api().get(`/api/diagnostics/bookings/${b.id}`).set(labStaff.auth).expect(200)).body;
     expect(seen.rxRecord.notes).toBe('MRI right knee');
+    // Only this lab's staff can open the attached prescription file, and the opening is logged.
+    const f = await api().get(`/api/lab/bookings/${b.id}/rx-file`).set(labStaff.auth).expect(200);
+    expect(f.headers['cache-control']).toContain('no-store');
+    expect([403, 404]).toContain((await api().get(`/api/lab/bookings/${b.id}/rx-file`).set(otherLab.auth)).status);
+    expect([403, 404]).toContain((await api().get(`/api/lab/bookings/${b.id}/rx-file`).set(member2.auth)).status);
     await api().post(`/api/lab/bookings/${b.id}/rx`).set(labStaff.auth).send({ decision: 'VERIFIED' }).expect(200);
     await api().post(`/api/lab/bookings/${b.id}/status`).set(labStaff.auth).send({ status: 'COLLECTED' }).expect(200);
     const hist = (await api().get('/api/records/consent-history').set(member.auth).expect(200)).body;

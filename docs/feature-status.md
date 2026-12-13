@@ -67,5 +67,18 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Report sharing | 🟡 | Text only until file storage exists |
 | Pharmacy fulfilment of e-prescriptions, payouts, SMS reminders | ⬜ | Later modules / providers |
 
+## Module 07 — Labs & Medical Records (with M18 laboratory dashboard)
+| Feature | Status | Notes |
+|---|---|---|
+| Lab search, profile, catalogue, imaging and home collection | ✅ | Verified labs only |
+| Slot booking with payment, preparation and consent | ✅ | Idempotent; no over-booking |
+| Prescription required for scans; lab check before the test | ✅ | Rejection refunds in full |
+| Free-test benefits with reserved places | ✅ | Only under a signed agreement; free MRI/CT stays off |
+| Tracking, report viewer, results history and trends | ✅ | Range flags |
+| Medical vault, uploads, doctor sharing, consent history | ✅ | Encrypted; every view logged |
+| Lab dashboard: today, check-in, home visits, results release, catalogue, slots, calendar, settlements, analytics | ✅ | |
+| Equipment capacity | 🟡 | Slot capacity plus marketplace equipment listings |
+| Cloud file storage, malware scan, doctor-ordered tests, reminders | ⬜ | Storage adapter ready (`STORAGE_PROVIDER`) |
+
 ## Modules 01–28
 Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

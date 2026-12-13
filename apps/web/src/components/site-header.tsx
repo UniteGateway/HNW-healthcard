@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock } from 'lucide-react';
 import { cn } from '@hnw/ui';
 import { isStaff, useLogout, useMe } from '@/lib/session';
 import { LinkButton } from '@/components/link-button';
@@ -18,7 +18,7 @@ const MENUS: Array<{ label: string; href?: string; items?: NavItem[] }> = [
       { label: 'Infrastructure Marketplace', href: '/marketplace', desc: 'OTs, doctors & staff, hospital beds, diagnostics', live: true },
       { label: 'Hospitals & OPD', href: '/hospitals', desc: 'Find hospitals and book OPD slots', live: true },
       { label: 'Telemedicine', href: '/telemedicine', desc: 'Consult doctors online', live: true },
-      { label: 'Labs & Diagnostics', href: '/diagnostics', desc: 'Tests, scans and reports' },
+      { label: 'Labs & Diagnostics', href: '/diagnostics', desc: 'Tests, scans and reports', live: true },
       { label: 'Pharmacy', href: '/pharmacy', desc: 'Medicines with valid prescriptions' },
       { label: 'Blood Bank', href: '/blood-bank', desc: 'Availability and donors' },
     ],
@@ -115,6 +115,8 @@ function AccountMenu() {
           <Link href="/membership/digital-card" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><QrCode className="h-4 w-4" /> Digital card</Link>
           <Link href="/hospitals/upcoming-appointments" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Stethoscope className="h-4 w-4" /> My appointments</Link>
           <Link href="/telemedicine/consultation-history" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Video className="h-4 w-4" /> My teleconsultations</Link>
+          <Link href="/diagnostics/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><FlaskConical className="h-4 w-4" /> My lab tests</Link>
+          <Link href="/diagnostics/records" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><FolderLock className="h-4 w-4" /> Medical records</Link>
           {me.organizations.length > 0 && <Link href="/portal/doctor" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Radio className="h-4 w-4" /> Doctor console</Link>}
           <Link href="/marketplace/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarClock className="h-4 w-4" /> My bookings</Link>
           <Link href="/partner" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LayoutDashboard className="h-4 w-4" /> Provider portal</Link>

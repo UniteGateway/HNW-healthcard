@@ -24,10 +24,17 @@ async function session(email) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|socket\.io|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   if (email) {
-    await page.goto(`${BASE}/login`);
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(PASSWORD);
-    await page.getByRole('button', { name: /sign in/i }).click();
+    // Sign-in is rate-limited (10 a minute); wait out the window and retry if the suite hits it.
+    for (let attempt = 0; ; attempt++) {
+      await page.goto(`${BASE}/login`);
+      await page.getByLabel('Email').fill(email);
+      await page.getByLabel('Password').fill(PASSWORD);
+      const res = page.waitForResponse((r) => r.url().includes('/api/auth/login'));
+      await page.getByRole('button', { name: /sign in/i }).click();
+      if ((await res).status() !== 429 || attempt >= 2) break;
+      console.log('  … sign-in rate limit reached, waiting 60 s');
+      await page.waitForTimeout(61_000);
+    }
     await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 });
   }
   return { ctx, page, errors };
@@ -134,6 +141,106 @@ const memToConsole = await mem.page.request.get(`${BASE}/api/tele/doctor/console
 ok(memToConsole.status() === 403, `member cannot open the doctor console API (${memToConsole.status()})`);
 ok(tdoc.errors.length === 0, `no console errors (doctor): ${tdoc.errors.slice(0, 2).join(' | ')}`);
 await tdoc.ctx.close();
+console.log('Diagnostics & medical records (member)');
+await visit(mem, '/diagnostics', /Book lab tests and scans at verified labs/, 'diagnostics home');
+await visit(mem, '/diagnostics/labs', /Find a lab/, 'lab search');
+const labHits = await (await mem.page.request.get(`${BASE}/api/labs`)).json();
+ok(Array.isArray(labHits) && labHits.length >= 5, `lab search API returns labs (${labHits.length})`);
+await visit(mem, `/diagnostics/labs/${labHits[0].id}`, /Tests & scans/, 'lab profile');
+await visit(mem, '/diagnostics/tests', /Test catalogue/, 'test catalogue');
+await visit(mem, '/diagnostics/free-tests', /Member health checks/, 'free test entitlements');
+await visit(mem, '/diagnostics/imaging', /Book a scan your doctor has asked for/, 'imaging booking');
+ok(await mem.page.getByText(/prescription/i).count() > 0, 'imaging page states scans need a prescription');
+await visit(mem, `/diagnostics/book?lab=${labHits[0].id}`, /Book tests/, 'lab slot booking');
+await visit(mem, '/diagnostics/home-collection', /Give your sample at home/, 'home sample collection');
+const myLab = await (await mem.page.request.get(`${BASE}/api/diagnostics/bookings`)).json();
+const labUpcoming = myLab.find((b) => b.status === 'BOOKED');
+const labDone = myLab.find((b) => b.hasReport);
+ok(!!labUpcoming && !!labDone, 'member has an upcoming lab booking and a released report');
+if (labUpcoming) {
+  await visit(mem, `/diagnostics/bookings/${labUpcoming.id}`, /Sample tracking|Tracking/, 'lab booking tracking');
+  await visit(mem, `/diagnostics/preparation?booking=${labUpcoming.id}`, /Preparing for your test/, 'preparation instructions');
+}
+await visit(mem, '/diagnostics/bookings', /My lab bookings/, 'my lab bookings');
+if (labDone) await visit(mem, `/diagnostics/reports/${labDone.id}`, /released by/i, 'report viewer');
+await visit(mem, '/diagnostics/results', /My results/, 'historical results');
+await visit(mem, '/diagnostics/trends', /Trends/, 'trend charts');
+await visit(mem, '/diagnostics/records', /My medical vault/, 'medical vault');
+await visit(mem, '/diagnostics/records/upload', /Upload a record/, 'upload record');
+await visit(mem, '/diagnostics/records/share', /Choose a doctor/, 'doctor sharing');
+await visit(mem, '/diagnostics/records/consent-history', /Doctors with access/, 'consent history');
+// Upload a real PDF to the vault, then delete it.
+const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+const up = await mem.page.request.post(`${BASE}/api/records`, { data: { kind: 'OTHER', title: 'E2E upload (sample)', recordDate: new Date().toISOString(), file: { name: 'e2e.pdf', mime: 'application/pdf', base64: pdf.toString('base64') } } });
+ok(up.status() === 201 || up.status() === 200, `member uploads a PDF to the vault (${up.status()})`);
+const fake = await mem.page.request.post(`${BASE}/api/records`, { data: { kind: 'OTHER', title: 'Fake PDF', recordDate: new Date().toISOString(), file: { name: 'x.pdf', mime: 'application/pdf', base64: Buffer.from('<html>not a pdf</html>').toString('base64') } } });
+ok(fake.status() === 400, `a file that is not really a PDF is refused (${fake.status()})`);
+if (up.ok()) { const r = await up.json(); const del = await mem.page.request.delete(`${BASE}/api/records/${r.id}`); ok(del.ok(), 'member deletes the uploaded record'); }
+if (labDone) {
+  const sup = await session('support@hnw-demo.example');
+  const sv = await (await sup.page.request.get(`${BASE}/api/diagnostics/bookings/${labDone.id}`)).json();
+  ok(sv.restricted === true && !sv.patient, 'support sees a lab booking without patient details');
+  const sr = await sup.page.request.get(`${BASE}/api/diagnostics/bookings/${labDone.id}/report`);
+  ok(sr.status() === 403 || sr.status() === 404, `support cannot open the lab report (${sr.status()})`);
+  await sup.ctx.close();
+  const otherLab = await session('lab@hnw-demo.example');
+  const ov = await otherLab.page.request.get(`${BASE}/api/diagnostics/bookings/${labDone.id}/report`);
+  ok(ov.status() === 403 || ov.status() === 404, `another lab cannot open the report (${ov.status()})`);
+  await otherLab.ctx.close();
+}
+const vault = await (await mem.page.request.get(`${BASE}/api/records`)).json();
+if (vault[0]) await visit(mem, `/diagnostics/records/${vault[0].id}`, /Who has opened this record|Shared with|Access/i, 'vault record detail');
+
+console.log('Laboratory dashboard');
+const lab = await session('lab@hnw-demo.example');
+const labMe = await (await lab.page.request.get(`${BASE}/api/me`)).json();
+const labOrg = labMe.organizations.find((o) => o.type === 'DIAGNOSTIC_LAB');
+ok(!!labOrg, 'lab user has a lab workspace');
+const lbase = `/partner/${labOrg.id}/lab`;
+await visit(lab, lbase, /Prescriptions to check/, 'lab overview');
+await visit(lab, `${lbase}/check-in`, /Front-desk check-in/, 'lab check-in');
+await visit(lab, `${lbase}/collection`, /Home sample collection/, 'lab home collection');
+await visit(lab, `${lbase}/reports`, /Reports to release/, 'lab reports queue');
+await visit(lab, `${lbase}/tests`, /Test catalogue/, 'lab test catalogue');
+await visit(lab, `${lbase}/slots`, /Free slot allocation/, 'lab free slot allocation');
+await visit(lab, `${lbase}/calendar`, /Calendar/, 'lab calendar');
+await visit(lab, `${lbase}/settlements`, /Owed to your lab/, 'lab settlements');
+await visit(lab, `${lbase}/analytics`, /Average report time/, 'lab analytics');
+const pendingRx = await (await lab.page.request.get(`${BASE}/api/orgs/${labOrg.id}/lab/bookings?rx=PENDING`)).json();
+if (pendingRx[0]) {
+  await visit(lab, `${lbase}/bookings/${pendingRx[0].id}`, /Prescription check/, 'lab prescription check');
+  const early = await lab.page.request.post(`${BASE}/api/lab/bookings/${pendingRx[0].id}/status`, { data: { status: 'COLLECTED' } });
+  ok(early.status() === 400 || early.status() === 409, `a scan cannot be done before the prescription is checked (${early.status()})`);
+}
+// Release a report through the UI if a sample is waiting in the lab.
+const inLab = await (await lab.page.request.get(`${BASE}/api/orgs/${labOrg.id}/lab/bookings?status=COLLECTED,PROCESSING`)).json();
+if (inLab[0]) {
+  await visit(lab, `${lbase}/bookings/${inLab[0].id}`, /Results/, 'lab results entry');
+  for (const input of await lab.page.locator('fieldset input').all()) await input.fill('5.2');
+  for (const ta of await lab.page.locator('fieldset textarea').all()) await ta.fill('Sample remarks (E2E).');
+  await lab.page.getByLabel(/Verified by/).fill('Dr E2E Tester, MD (Pathology)');
+  await lab.page.getByRole('button', { name: /Review and release/ }).click();
+  await lab.page.getByRole('button', { name: /Release to member/ }).click();
+  await lab.page.getByText(/Report released/).first().waitFor({ timeout: 15000 }).catch(() => {});
+  const after = await (await lab.page.request.get(`${BASE}/api/diagnostics/bookings/${inLab[0].id}`)).json();
+  ok(after.status === 'REPORT_READY' && !!after.recordId, 'lab releases a report from the UI and it lands in the member vault');
+} else console.log('  (no sample in the lab to release — skipped UI release)');
+const memLab = await mem.page.request.get(`${BASE}/api/orgs/${labOrg.id}/lab/bookings`);
+ok(memLab.status() === 403 || memLab.status() === 404, `member cannot open the lab workspace API (${memLab.status()})`);
+ok(lab.errors.length === 0, `no console errors (lab): ${lab.errors.slice(0, 2).join(' | ')}`);
+await lab.ctx.close();
+
+console.log('Shared records (doctor)');
+const rdoc = await session('opd-doctor@hnw-demo.example');
+await visit(rdoc, '/portal/doctor/shared-records', /Records shared with you/, 'doctor shared records');
+const shared = await (await rdoc.page.request.get(`${BASE}/api/records/shared-with-me`)).json();
+ok(Array.isArray(shared) && shared.length > 0, 'doctor sees records a patient shared');
+await rdoc.ctx.close();
+const notShared = await session('doctor@hnw-demo.example');
+const ns = await (await notShared.page.request.get(`${BASE}/api/records/shared-with-me`)).json().catch(() => []);
+ok(!Array.isArray(ns) || !ns.some((s) => shared.some((x) => x.id === s.id)), 'a doctor the patient did not choose sees none of those shares');
+await notShared.ctx.close();
+
 await visit(mem, '/partner', /not part of a provider organisation|workspaces/i, 'member partner home');
 await mem.page.goto(`${BASE}/admin/marketplace`);
 await mem.page.waitForTimeout(2000);

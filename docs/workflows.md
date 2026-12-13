@@ -53,3 +53,11 @@ Renewal opens 30 days before expiry and extends from the current end date. An up
 
 ## Benefit availability
 A benefit is shown to a member only if HNW provides it itself, or an ACTIVE agreement is in force today and covers the member's city. Agreements without a signed, verified partner cannot be activated.
+
+## Diagnostics booking
+1. The member chooses tests at a verified lab. Scans (MRI, CT, X-ray, mammography) need a prescription: an HNW e-prescription code or a prescription in the member's vault. Scans can't be mixed with other tests or done at home.
+2. They pick a visit type and slot, enter patient details (a guardian under 18; an address for home collection), read the preparation, consent, and pay through the payment adapter or use a free-test benefit that a signed agreement supports.
+3. The lab checks the prescription. Rejecting it cancels the booking, refunds in full and returns the benefit.
+4. The lab marks the sample collected (or scan done) within 2 hours of the slot, moves it to processing, enters results against reference ranges, names the verifier and may attach a signed file.
+5. Releasing the report notifies the member, saves a record to their vault and settles the payment (10% fee plus GST on the fee) to the lab.
+6. The member views results, trends and history, and may share records with a doctor for up to 90 days; every view is logged in their consent history.

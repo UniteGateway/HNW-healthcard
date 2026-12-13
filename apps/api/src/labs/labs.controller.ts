@@ -235,6 +235,11 @@ export class LabsController {
     return this.svc.rxDecision(u, id, b.decision, b.note);
   }
 
+  @Get('lab/bookings/:id/rx-file')
+  async rxFile(@CurrentUser() u: AuthUser, @Param('id') id: string, @Res() res: Response) {
+    sendFile(res, await this.svc.rxFile(u, id));
+  }
+
   @Post('lab/bookings/:id/status')
   @HttpCode(200)
   status(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(zbody(labStatusSchema)) b: { status: 'COLLECTED' | 'PROCESSING' | 'NO_SHOW'; note?: string }) {

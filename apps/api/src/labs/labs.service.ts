@@ -426,6 +426,18 @@ export class LabsService {
     return this.storage.read(b.report.fileId);
   }
 
+  /** The lab opens the prescription the member attached, while the booking is open. Logged in the record's access history. */
+  async rxFile(user: AuthUser, bookingId: string) {
+    const b = await this.staffBooking(user, bookingId);
+    const rx = b.rxCipher ? decryptJson<LabRx>(b.rxCipher) : null;
+    if (!rx?.rxRecordId || b.status === 'CANCELLED') throw new NotFoundException('No prescription file for this booking');
+    const rec = await this.prisma.medicalRecord.findFirst({ where: { id: rx.rxRecordId, userId: b.userId, deletedAt: null } });
+    if (!rec?.fileId) throw new NotFoundException('No prescription file for this booking');
+    await this.prisma.recordAccess.create({ data: { recordId: rec.id, viewerUserId: user.id, viewerName: `${b.org.displayName} (lab)`, action: `Opened prescription file for ${b.code}` } });
+    await this.audit.log({ actorUserId: user.id, action: 'lab.rx_file_viewed', entityType: 'LabBooking', entityId: b.id, orgId: b.orgId });
+    return this.storage.read(rec.fileId);
+  }
+
   /** Every released numeric result for the member, oldest first, for history and trend charts. */
   async results(user: AuthUser) {
     const rows = await this.prisma.labBooking.findMany({ where: { userId: user.id, status: 'REPORT_READY' }, include: { report: true, org: { select: { displayName: true } } }, orderBy: { reportAt: 'asc' } });
