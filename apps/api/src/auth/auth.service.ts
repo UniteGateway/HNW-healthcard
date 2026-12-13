@@ -80,6 +80,12 @@ export class AuthService {
   }
 
   private async issueSession(userId: string, meta: { ip?: string; ua?: string }) {
+    // A member who paused their account reactivates it by signing in again.
+    const back = await this.prisma.user.updateMany({ where: { id: userId, deactivatedAt: { not: null } }, data: { deactivatedAt: null } });
+    if (back.count) {
+      await this.audit.log({ actorUserId: userId, action: 'account.reactivated', entityType: 'User', entityId: userId });
+      await this.prisma.notification.create({ data: { userId, title: 'Welcome back', body: 'Your HNW account is active again.', link: '/member' } });
+    }
     const session = await this.prisma.session.create({
       data: {
         userId,

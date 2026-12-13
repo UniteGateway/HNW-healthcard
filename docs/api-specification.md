@@ -106,5 +106,24 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 | GET/POST | /me/2fa, /me/2fa/{setup,enable,disable,backup-codes} | signed in | Authenticator app (TOTP) and 8 single-use backup codes |
 | POST | /auth/login/2fa | public (throttled) | `{challenge, code}`; password and mobile-code sign-in return `{twoFactorRequired, challenge}` instead of a session when 2FA is on |
 
+| GET/PATCH | /me/details | signed in | Name, date of birth, sex, city, language |
+| GET | /me/preferences; PATCH /me/preferences/{notifications,accessibility,quick-actions} | signed in | Notification channels per category (required ones stay on in the app; OFFERS records or withdraws marketing consent), accessibility, home shortcuts |
+| POST | /me/walkthrough-done | signed in | Marks the welcome walkthrough seen |
+| POST | /me/email/verify; POST /auth/email/confirm | signed in; public | 24-hour single-use link (shown on screen in test mode); 3 per 10 min |
+| POST | /auth/recovery/{request,reset,reset-otp} | public (throttled) | Email link (30 min) or mobile code; same answer for unknown emails; signs out every device |
+| GET/POST | /me/passkeys, POST /me/passkeys/options, PATCH/DELETE /me/passkeys/:id | signed in | WebAuthn passkeys, user verification required, up to 10 |
+| POST | /auth/passkey/options, /auth/passkey/login | public (throttled) | Discoverable passkey sign-in; single-use challenge |
+| GET/POST | /me/family, PATCH/DELETE /me/family/:id | signed in | Up to 8 family members; adults need confirmed agreement |
+| POST | /me/family/:id/card; GET /me/family-cards/:cardId; POST /me/family-cards/:cardId/revoke | signed in | Family cards within the plan's seats; QR token returned to the owner only |
+| GET/POST | /me/addresses, PATCH/DELETE /me/addresses/:id | signed in | Encrypted lines; main address sets the member's city; up to 10 |
+| GET/POST | /me/card-deliveries, POST /me/card-deliveries/:id/cancel, POST /me/card-replacement | signed in | First card free; 3 replacements a year; LOST/STOLEN rotate the card's QR at once |
+| GET | /admin/card-deliveries[?status=]; POST /admin/card-deliveries/:id/status | support (read), admins | Queue shows city and PIN only; status moves notify the member |
+| GET/POST | /me/identity | signed in | Optional; full Aadhaar refused; only the last 4 characters stored; one pending at a time |
+| GET | /me/deactivation; POST /me/deactivate | signed in | Lists open items that block it; password required; sign-in reactivates |
+| GET/POST | /me/saved, DELETE /me/saved/:kind/:refId | signed in | Bookmarks of verified hospitals, labs, doctors and active listings |
+| GET | /directory?type=&city=&q= | public | Verified partners |
+| GET | /member/{health-summary,wealth-summary,timeline?before=,recommendations}; POST /member/recommendations/:id/dismiss | signed in | Own data only; summaries never interpret results |
+| GET | /member/calendar?from=&to=, /member/calendar.ics | signed in | Up to 400 days; .ics covers 180 days with no health details in titles |
+
 ## Real-time
 socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated`, `availability.changed` `tele.updated` and `support.updated` (support agents also join a `support` room). Payloads carry ids only; clients refetch through REST, so authorisation always applies.

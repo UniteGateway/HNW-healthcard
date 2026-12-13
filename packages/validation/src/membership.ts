@@ -158,9 +158,9 @@ const mobile = z
   .pipe(z.string().regex(/^(?:\+?91)?[6-9]\d{9}$/, 'Enter a valid Indian mobile number'))
   .transform(normalizeIndianMobile);
 
-export const otpRequestSchema = z.object({ phone: mobile, purpose: z.enum(['LOGIN', 'VERIFY_PHONE']) });
+export const otpRequestSchema = z.object({ phone: mobile, purpose: z.enum(['LOGIN', 'VERIFY_PHONE', 'RESET_PASSWORD']) });
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
-export const otpVerifySchema = z.object({ phone: mobile, purpose: z.enum(['LOGIN', 'VERIFY_PHONE']), code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code') });
+export const otpVerifySchema = z.object({ phone: mobile, purpose: z.enum(['LOGIN', 'VERIFY_PHONE', 'RESET_PASSWORD']), code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code') });
 export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
 
 export const consentUpdateSchema = z.object({ purpose: z.enum(CONSENT_CODES), granted: z.boolean() });

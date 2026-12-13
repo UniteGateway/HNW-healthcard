@@ -7,4 +7,14 @@ html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 body { @apply bg-soft text-ink; }
 :focus-visible { outline: 2px solid #F07828; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* Member display settings (Settings → Accessibility). Sizes are in rem, so the root size scales the whole UI. */
+html[data-text='large'] { font-size: 112.5%; }
+html[data-text='extra-large'] { font-size: 125%; }
+html[data-contrast='high'] body { background: #fff; }
+html[data-contrast='high'] .text-slate-400, html[data-contrast='high'] .text-slate-500, html[data-contrast='high'] .text-slate-600 { color: #1f2937 !important; }
+html[data-contrast='high'] [class*='ring-navy-100'] { --tw-ring-color: #102A46 !important; }
+html[data-contrast='high'] [class*='border-navy-100'] { border-color: #102A46 !important; }
+html[data-contrast='high'] :focus-visible { outline-width: 3px; }
+html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-motion='reduce'] *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+html[data-links='underline'] main a { text-decoration: underline; text-underline-offset: 2px; }
 @media print { header, footer, .no-print { display: none !important; } body { background: white; } }

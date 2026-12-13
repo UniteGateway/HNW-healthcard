@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { useMe } from '@/lib/session';
 import { useHospitalSlots, type HospitalProfile } from '@/lib/opd';
 import { DoctorLine, HospitalContact, OpdUrgentNotice, SlotPicker, hospitalImage } from '@/components/opd-ui';
+import { SaveButton } from '@/components/member-ui';
 
 function View({ id }: { id: string }) {
   const sp = useSearchParams();
@@ -35,7 +36,7 @@ function View({ id }: { id: string }) {
             <Badge tone="success">HNW-verified licences</Badge>
             {o.isDemo && <Badge>Sample hospital</Badge>}
           </div>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{o.displayName}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-3"><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{o.displayName}</h1><SaveButton kind="HOSPITAL" refId={o.id} /></div>
           <p className="mt-2 flex items-center gap-1.5 text-white/80"><MapPin className="h-4 w-4" aria-hidden />{o.addressLine}, {o.city}, {o.state} {o.pincode}</p>
           {o.ratingCount > 0 && <p className="mt-1 flex items-center gap-1 text-sm text-white/80"><Star className="h-4 w-4 fill-gold text-gold" aria-hidden />{o.ratingAvg.toFixed(1)} from {o.ratingCount} ratings</p>}
           <p className="mt-2 text-[11px] text-white/60">Representative photo — not the listed facility.</p>

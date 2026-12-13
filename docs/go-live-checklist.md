@@ -10,14 +10,16 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 |---|---|---|---|---|---|
 | 1 | Payment gateway | `PAYMENT_GATEWAY=sandbox` | Memberships, OPD-free bookings, teleconsults, lab tests, marketplace advances; refunds; partner payouts | Merchant agreement and KYC; adapter implementing `charge`, `refund`, `payout` (`apps/api/src/finance/payment-gateway.ts`); webhook secret; settlement bank account | **Razorpay** (Route for payouts), Cashfree, PayU |
 | 2 | SMS | `SMS_PROVIDER=sandbox` | Sign-in and verification codes, account recovery, reminders | DLT registration (TRAI) of sender ID and templates; adapter for `send` (`apps/api/src/account/sms-gateway.ts`) | **MSG91**, Gupshup, Twilio |
-| 3 | Email | `EMAIL_PROVIDER=sandbox` | Email verification, receipts, notices, data-export ready (no email is sent today: the member sees the export on screen) | Verified sending domain (SPF, DKIM, DMARC); adapter for `send` | **Amazon SES (Mumbai)**, SendGrid, Postmark |
+| 3 | Email | `EMAIL_PROVIDER=sandbox` | Email verification and password-reset links (shown on screen in test mode), receipts, notices, data-export ready | Verified sending domain (SPF, DKIM, DMARC); adapter for `send` (`apps/api/src/member/email-gateway.ts`) | **Amazon SES (Mumbai)**, SendGrid, Postmark |
 | 4 | Video calls | `VIDEO_PROVIDER=sandbox` | Telemedicine audio and video | Account and keys; adapter issuing room tokens (`apps/api/src/tele/video-provider.ts`) | **100ms** (India hosting), Agora, Twilio Video |
 | 5 | File storage | `STORAGE_PROVIDER=local`, `STORAGE_DIR` | Lab reports, medical records, data exports | Private bucket in India with versioning; adapter for `put`, `get`, `delete` (`apps/api/src/storage/storage.service.ts`). Files stay encrypted by HNW before upload | **Amazon S3 (Mumbai)**, GCS Mumbai, Azure India |
 | 6 | Malware scanning | none | Every uploaded file | Scan before a file is accepted | ClamAV container, or the storage provider's scanner |
 | 7 | Hosting and database | local containers | Everything | Managed PostgreSQL with point-in-time recovery, two API instances, TLS, backups, monitoring | **AWS Mumbai** (RDS + ECS/Fargate) |
 | 8 | Redis | not used | Live updates across several API servers; shared rate limits | Managed Redis; enable the socket.io Redis adapter | ElastiCache, Upstash |
 | 9 | Maps (optional) | none | Map views of hospitals and labs | API key restricted to your domains | Google Maps, MapmyIndia, Mapbox |
-| 10 | Courier (physical cards) | test-mode tracking | Physical membership card delivery | Courier account and tracking webhook | Shiprocket, Delhivery |
+| 10 | Courier and card printing | test-mode tracking; an admin moves each request | Printed and replacement membership cards | Print vendor and courier accounts; release full addresses only to them; tracking webhook | Shiprocket, Delhivery |
+| 11 | Identity verification | `KYC_PROVIDER` unset (requests wait as Submitted) | Optional identity check for partners that need it | Licensed partner; only the last four characters are ever stored | **DigiLocker**, a CKYC-registered partner |
+| 12 | Passkeys | `WEBAUTHN_RP_ID=localhost`, `WEB_ORIGIN` | Biometric sign-in | Set `WEBAUTHN_RP_ID` to the live domain (e.g. `hnw.one`) and `WEB_ORIGIN` to its https address; Redis for challenges with several API servers | — |
 
 ## 2. Secrets to create (never commit them)
 

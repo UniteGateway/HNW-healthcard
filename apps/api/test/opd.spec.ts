@@ -259,11 +259,14 @@ describe('clinic day: check-in, consultation, summary and referral', () => {
   });
 
   it('shows the day queue to the hospital and filters a doctor’s own patients', async () => {
-    const q = await api().get(`/api/orgs/${orgId}/opd/queue`).set(staff.auth).expect(200);
+    // Ask for the appointment's own day (India time), so the test also passes just before midnight IST.
+    const slot = await prisma.appointment.findUniqueOrThrow({ where: { id: apptId }, include: { slot: true } });
+    const day = encodeURIComponent(slot.slot.startsAt.toISOString());
+    const q = await api().get(`/api/orgs/${orgId}/opd/queue?date=${day}`).set(staff.auth).expect(200);
     const item = q.body.items.find((x: { id: string }) => x.id === apptId);
     expect(item.patient.name).toBe('Riya Kapoor');
     expect(q.body.totals.completed).toBeGreaterThanOrEqual(1);
-    const mine = await api().get(`/api/orgs/${orgId}/opd/queue?mine=1`).set(doctorUser.auth).expect(200);
+    const mine = await api().get(`/api/orgs/${orgId}/opd/queue?mine=1&date=${day}`).set(doctorUser.auth).expect(200);
     expect(mine.body.items.every((x: { treatingMe: boolean }) => x.treatingMe)).toBe(true);
     await api().get(`/api/orgs/${orgId}/opd/queue`).set(member.auth).expect(404);
     const sup = await api().get(`/api/orgs/${orgId}/opd/queue`).set(support.auth).expect(200);

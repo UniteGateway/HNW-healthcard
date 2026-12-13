@@ -180,13 +180,41 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 
 **Known gaps:** a real, named Grievance Officer must be appointed; deletion runs when an admin presses a button rather than nightly; no email notice when an export is ready (needs an email provider); account recovery is still to build.
 
+## 3h. Milestone report — Modules 02 and 04 account set-up and member dashboard, with family cards and printed cards (M03)
+**Completed screens (26 newly working, 173 of 469 total now implemented, 13 partial):**
+* **Module 02:** Splash, Welcome Walkthrough, Email Verification, Profile Details, Family Setup, Address & Location, Physical Card Delivery, Biometric Login (passkeys), Account Recovery, Notification Preferences. *Partial:* Language Selection (only the onboarding screens are translated, into Hindi and Marathi) and Identity Verification (no licensed verification partner yet).
+* **Module 03:** Family Card Management, Physical Card Tracking, Card Replacement.
+* **Module 04:** Health Summary, Wealth Summary (spending and savings), Quick Actions, Family Dashboard, Personalized Recommendations, Calendar (with a phone-calendar download), Activity Timeline, Saved Services, Partner Directory, Help, Settings, Accessibility, Account Deactivation.
+* **Module 26:** an admin queue for printed card deliveries at `/admin/marketplace/card-deliveries`.
+* Save buttons on hospital, lab, doctor and marketplace listing pages; Calendar, Family and Settings in the account menu.
+
+**Functional APIs:** `/me/details`, `/me/preferences/...`, `/me/family...`, `/me/family-cards/...`, `/me/addresses...`, `/me/card-deliveries...`, `/me/card-replacement`, `/me/email/verify`, `/auth/email/confirm`, `/auth/recovery/...`, `/me/passkeys...`, `/auth/passkey/...`, `/me/deactivation`, `/me/deactivate`, `/me/identity`, `/me/saved...`, `/member/{health-summary,wealth-summary,calendar,calendar.ics,timeline,recommendations}`, `/directory`, `/admin/card-deliveries...`; see `docs/api-specification.md`.
+
+**Database changes:** migrations `member_account` and `family_card_usage`. New tables FamilyMember, FamilyCard, Address, CardDelivery, EmailToken, Passkey, SavedService and IdentityCheck; User gains email verification, language, date of birth, sex, preferences and `deactivatedAt`; BenefitUsage records which family card used a benefit. Sample family, address and printed-card data for the demo member (`prisma/seed-member.ts`).
+
+**Rules enforced:**
+* Family cards: only plans with family seats (Gold, Platinum) issue them, never more than the seats, even when requested at the same moment. A family card shares the main card's benefit limits and only works for benefits the plan extends to family; partners see the dependant's masked name only. Removing a family member stops their card at once.
+* Adults (18+) can be added only after the manager confirms the person agreed; a "child" must be under 25.
+* Addresses are encrypted. The admin delivery queue shows only city and PIN code.
+* Printed cards: the first is free; three replacements a year, only after a card has been delivered. A lost or stolen report blocks the old card's QR code at once and issues a new one to the digital card.
+* Account recovery by email link (30 minutes) or mobile code; both sign out every device. Unknown emails get the same answer as known ones.
+* Passkeys (WebAuthn): the server stores only a public key; user verification is required; each sign-in challenge works once.
+* Identity verification never accepts a full Aadhaar number and keeps only the last four characters of any document.
+* Notification choices: booking, payment and security notices always reach the app; turning offers on records marketing consent and turning them off withdraws it.
+* Recommendations come only from the member's own account and doctors' follow-up dates, show why each appears, and are never paid placements or medical advice. Summaries show reports as released and never interpret results.
+* Deactivation needs the password and is blocked while visits, consultations, lab tests or bookings are open; it signs out everywhere, stops the member's cards and family cards at partners, and mutes everything but security notices. Signing in again reactivates the account.
+
+**Tests:** 106 API integration tests (21 new), 66 domain unit tests, 208/208 E2E checks. The browser checks walk a new account through set-up, add a passkey with a virtual authenticator and sign in with it, reset the password by email link, apply accessibility settings, and deactivate the account. All 27 new pages fit a phone screen without sideways scrolling.
+
+**Known gaps:** email, SMS, identity verification and the courier run in test mode; only the onboarding screens are translated; passkey challenges are held in memory (Redis is needed once there are several API servers); membership GST invoices and cancellation refunds, gifting and corporate activation are still to build.
+
 ## 4. Next implementation tasks
-1. Phase 1 remaining foundation (Modules 02 and 04): email verification, account recovery, family members and family cards, membership tax invoice and refunds.
-2. Use the new storage adapter for provider credential documents.
-3. Email and SMS notifications.
-4. Malware scanning for uploads, and doctor-ordered diagnostics from a consultation.
-5. Module 26: super-admin role and permission management.
-6. A Redis socket adapter, a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
+1. Module 26 Super Admin: members, plans, partner approval across all provider types, appointments and payments oversight, fraud monitoring, compliance, and role and permission management.
+2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
+3. Use the new storage adapter for provider credential documents.
+4. Email and SMS notifications.
+5. Malware scanning for uploads, and doctor-ordered diagnostics from a consultation.
+6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, and the shared foundation are implemented and verified; 311 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, and the shared foundation are implemented and verified; 283 screens are still planned.

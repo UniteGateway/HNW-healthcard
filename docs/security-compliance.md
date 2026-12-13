@@ -30,8 +30,11 @@
 
 * **Support, privacy & security (Module 28)** — two-factor sign-in with an authenticator app (RFC 6238): the secret is encrypted, a used code can't be replayed, backup codes are hashed and single-use, no session is issued until the second step passes, and turning it on revokes other sessions. Support subjects and messages are encrypted; members see only their own requests; staff views are audited. Grievances follow the E-Commerce Rules timelines (acknowledge in 48 h, resolve in 30 days) and name a Grievance Officer (placeholder until appointed). DPDP rights: a privacy dashboard, a downloadable copy of all data (rate-limited, 7-day link, `no-store`), and account erasure after a 14-day cooling-off period that keeps only legally required payment, tax and clinical records, de-identified.
 
+* **Member account (Modules 02–04)** — passkeys (WebAuthn) store only a public key, require user verification and use single-use challenges; a passkey counts as both sign-in factors. Password recovery by a 30-minute email link or a mobile code signs out every device and answers the same for unknown emails. Identity verification never accepts a full Aadhaar number (Aadhaar Act, 2016) and stores only the last four characters of any document. Addresses are encrypted; the admin card queue sees only city and PIN code. Adults are added to a family only after the manager confirms their agreement. A lost or stolen card's QR stops working at once. Deactivation signs out everywhere, stops the member's and family cards at partners and mutes all but security notices; deletion remains the separate 14-day process. Recommendations come only from the member's own account, say why they appear, and are never paid placements or medical advice.
+
 ## Gaps before production
-* Account recovery (Module 02). OTP sign-in exists but uses a sandbox SMS adapter; a real provider is required.
+* Real SMS and email providers for sign-in codes, verification and recovery (sandbox adapters today), and a licensed identity verification partner.
+* Passkey challenges are held in memory; move them to Redis before running several API servers, and set `WEBAUTHN_RP_ID` to the live domain.
 * Key management: move `PHI_ENCRYPTION_KEY` to KMS; build a key rotation and re-encryption job.
 * Cloud object storage (the encrypted storage adapter currently writes to local disk) and malware scanning of uploads.
 * Retention schedules, a scheduled nightly deletion job, a named Grievance Officer, and a breach-notification runbook.

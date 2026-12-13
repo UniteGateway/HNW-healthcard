@@ -91,7 +91,7 @@ export class AccountService {
     };
   }
 
-  private async consumeOtp(input: OtpVerifyInput) {
+  async consumeOtp(input: OtpVerifyInput) {
     const ch = await this.prisma.otpChallenge.findFirst({ where: { phone: input.phone, purpose: input.purpose, consumedAt: null }, orderBy: { createdAt: 'desc' } });
     const fail = () => new UnauthorizedException('The code is incorrect or has expired. Request a new code.');
     if (!ch || ch.expiresAt < new Date() || ch.attempts >= OTP_MAX_ATTEMPTS || !ch.userId) throw fail();
@@ -128,7 +128,7 @@ export class AccountService {
   /* ------------------------------ profile & member home ------------------------------ */
 
   async profile(user: AuthUser) {
-    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { id: true, name: true, email: true, phone: true, phoneVerifiedAt: true, city: true, createdAt: true, isDemo: true } });
+    const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { id: true, name: true, email: true, emailVerifiedAt: true, phone: true, phoneVerifiedAt: true, city: true, createdAt: true, isDemo: true } });
     return u;
   }
 
@@ -164,7 +164,8 @@ export class AccountService {
     const upcoming = open.filter((b) => b.startsAt > now).slice(0, 3);
     const checklist = [
       { key: 'phone', label: 'Verify your mobile number', done: !!profile.phoneVerifiedAt, href: '/auth/mobile-otp' },
-      { key: 'city', label: 'Add your city', done: !!profile.city, href: '/member/member-profile' },
+      { key: 'email', label: 'Verify your email', done: !!profile.emailVerifiedAt, href: '/auth/email-verification' },
+      { key: 'city', label: 'Add your city', done: !!profile.city, href: '/auth/profile-details' },
       { key: 'membership', label: 'Choose a membership', done: !!membership && membership.status !== 'PENDING_PAYMENT', href: '/membership/card-comparison' },
       { key: 'activate', label: 'Activate your digital card', done: membership?.status === 'ACTIVE', href: '/auth/digital-card-activation' },
     ];

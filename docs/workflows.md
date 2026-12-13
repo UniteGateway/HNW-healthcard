@@ -70,3 +70,15 @@ Export: member asks → a JSON file of everything held is generated, encrypted a
 
 ## Two-factor sign-in
 Member scans a QR code → confirms a code → receives 8 backup codes, other devices signed out. At sign-in, password or mobile code → challenge (no session) → authenticator or backup code → session.
+
+## Account set-up and family cards
+Sign up → splash → language → walkthrough → your details → address (encrypted) → family (adults confirm agreement) → notifications → home. With Gold or Platinum: Family cards → issue a card per seat → the family member shows its QR → the partner sees a masked name and only family benefits, counted against the main plan's limits.
+
+## Printed card
+Request (choose an address) → Requested → Printed → With the courier (tracking number) → Delivered; the member is notified at each step. After delivery: replacement for lost, stolen, damaged or a name change (3 a year); lost or stolen blocks the old QR at once.
+
+## Recovery and passkeys
+Forgot password → email link (30 min) or mobile code → new password → every device signed out. Settings → Passkeys → add with fingerprint, face or screen lock → "Sign in with a passkey" on the sign-in page, no password needed.
+
+## Deactivation
+Settings → Deactivate → open items listed must be finished → password → signed out everywhere, cards stop working, only security notices → signing in again reactivates.

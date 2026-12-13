@@ -12,6 +12,7 @@ import { fmtDate, fmtDateTime, formatINR, fromLocalInput, toLocalInput } from '@
 import { MODE_LABEL, useMyConsults, useTeleBenefit, type ConsultKind, type ConsultMode, type TeleDoctorProfile } from '@/lib/tele';
 import { Avatar, ModeIcon, Stars, StatusPill, TeleUrgentNotice } from '@/components/tele-ui';
 import { useRealtime } from '@/lib/realtime';
+import { SaveButton } from '@/components/member-ui';
 
 function RequestForm({ d }: { d: TeleDoctorProfile }) {
   const me = useMe().data;
@@ -160,6 +161,7 @@ function Profile({ id }: { id: string }) {
             <Avatar name={d.name} status={d.status} size="lg" />
             <div className="min-w-0">
               <h1 className="flex items-center gap-2 text-2xl font-bold">{d.name}<BadgeCheck className="h-5 w-5 text-emerald-400" aria-label="Verified" /></h1>
+              <SaveButton kind="DOCTOR" refId={d.id} className="mt-2" />
               <p className="text-white/80">{d.specialtyLabel}{d.qualifications ? ` · ${d.qualifications}` : ''}</p>
               <p className="text-sm text-white/60">{d.yearsExperience} years · {d.org.displayName}, {d.org.city}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">

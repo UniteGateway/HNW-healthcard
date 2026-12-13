@@ -9,7 +9,7 @@ import { PrismaService } from '../common/prisma.service';
 import { AuthService } from './auth.service';
 import { SESSION_COOKIE } from './auth.guard';
 
-const cookieOpts = (maxAge: number) => ({
+export const cookieOpts = (maxAge: number) => ({
   httpOnly: true,
   sameSite: 'lax' as const,
   secure: process.env.NODE_ENV === 'production',

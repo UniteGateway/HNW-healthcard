@@ -83,6 +83,13 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 * **MedicalRecord**: the member's vault; kind, source (UPLOAD / HNW_LAB / HNW_TELE), encrypted notes, optional file, soft delete.
 * **RecordShare** → **RecordShareItem**: records shared with one doctor until an expiry or revocation, each backed by a ConsentRecord. **RecordAccess**: every view by a lab or doctor.
 
+## Member account (Modules 02–04)
+* **User** gains `emailVerifiedAt`, `language`, `dateOfBirth`, `sex`, `prefs` (JSON: notifications, accessibility, quick actions, dismissed suggestions) and `deactivatedAt`.
+* **FamilyMember**: name, relation, date of birth, sex, optional phone, `consentAt` for adults, `removedAt`. **FamilyCard**: unique `cardNumber` and `verifyToken`, ACTIVE / REVOKED, tied to the membership. **BenefitUsage.familyCardId** records which family card used a shared benefit.
+* **Address**: `linesCipher` (encrypted street lines and landmark), city, state, PIN, `isDefault`.
+* **CardDelivery**: code HNW-CD-, FIRST / REPLACEMENT with reason, status REQUESTED → PRINTED → DISPATCHED → DELIVERED (or RETURNED / CANCELLED), encrypted address snapshot, courier, tracking number, `events` history.
+* **EmailToken**: hashed single-use token for VERIFY_EMAIL (24 h) or RESET_PASSWORD (30 min). **Passkey**: credential ID, public key, signature counter, transports, name. **SavedService**: unique per member, kind and item. **IdentityCheck**: document type, last 4 characters only, name on document, status, provider.
+
 ## Support & privacy
 * **SupportTicket**: unique `code` (HNW-SR-/CH-/GR-); kind TICKET / CHAT / GRIEVANCE; category; `subjectCipher` (encrypted); optional reference; status OPEN → IN_PROGRESS ⇄ AWAITING_MEMBER → RESOLVED → CLOSED; `respondBy`, `resolveBy`, `firstResponseAt`, `resolvedAt`, `closedAt`; optional assignee; rating once. **SupportMessage**: `bodyCipher`, `fromStaff`, `system`.
 * **DataExport**: a stored, encrypted JSON file for one member; status READY / EXPIRED; expires after 7 days.

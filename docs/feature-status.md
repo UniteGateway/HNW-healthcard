@@ -91,5 +91,19 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Device sessions | ✅ | Built in Phase 1 |
 | Email when export is ready; nightly deletion job; named Grievance Officer | ⬜ | Need email provider, worker and appointment |
 
+## Modules 02, 03 and 04 — account set-up, family and printed cards, member dashboard
+| Feature | Status | Notes |
+|---|---|---|
+| Splash, walkthrough, profile, address, family, notification set-up | ✅ | Each step also opens from Settings |
+| Language selection | 🟡 | English, Hindi and Marathi on onboarding screens only |
+| Email verification, account recovery, passkeys | ✅ | Email and SMS in test mode |
+| Identity verification | 🟡 | Last 4 characters only; waits for a licensed partner |
+| Family members and family cards | ✅ | Seats per plan, shared limits, masked names at partners |
+| Printed card delivery, tracking, replacement | ✅ | Test courier; admin moves each step |
+| Health and spending summaries, calendar (.ics), activity, recommendations | ✅ | No result interpretation; no paid placements |
+| Saved services, partner directory, quick actions, help, settings, accessibility | ✅ | |
+| Account deactivation | ✅ | Blocked while visits or bookings are open; sign-in reactivates |
+| Gifting, corporate activation, membership GST invoice and refunds | ⬜ | Next |
+
 ## Modules 01–28
 Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

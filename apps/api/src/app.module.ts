@@ -60,6 +60,13 @@ class HealthController {
   }
 }
 
+import { MemberController } from './member/member.controller';
+import { MemberAccountService } from './member/member-account.service';
+import { FamilyService } from './member/family.service';
+import { PasskeyService } from './member/passkey.service';
+import { InsightsService } from './member/insights.service';
+import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
+
 @Module({
   imports: [
     JwtModule.register({ global: true, secret: process.env.JWT_SECRET }),
@@ -82,6 +89,7 @@ class HealthController {
     OpdController,
     TeleController,
     AccountController,
+    MemberController,
   ],
   providers: [
     PrismaService,
@@ -114,6 +122,11 @@ class HealthController {
     PrivacyService,
     AccountService,
     { provide: SMS_GATEWAY, useFactory: smsFactory },
+    { provide: EMAIL_GATEWAY, useFactory: emailFactory },
+    MemberAccountService,
+    FamilyService,
+    PasskeyService,
+    InsightsService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],

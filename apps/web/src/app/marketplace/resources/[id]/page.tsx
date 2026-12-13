@@ -14,6 +14,7 @@ import { AvailabilityCalendar } from '@/components/availability-calendar';
 import { EmergencyNotice, DemoNotice } from '@/components/notices';
 import { LinkButton } from '@/components/link-button';
 import type { PublicResource } from '@/components/resource-card';
+import { SaveButton } from '@/components/member-ui';
 
 type Detail = PublicResource & {
   status: string;
@@ -46,7 +47,7 @@ export default function ResourcePage({ params }: { params: Promise<{ id: string 
               {Object.entries(r.attributes).filter(([, v]) => typeof v === 'string').map(([k, v]) => <Badge key={k}>{humanize(String(v))}</Badge>)}
               {r.isDemo && <Badge tone="warning">Sample</Badge>}
             </div>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-navy">{r.title}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3"><h1 className="text-3xl font-bold tracking-tight text-navy">{r.title}</h1><SaveButton kind="RESOURCE" refId={r.id} /></div>
             <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-slate-600">
               <ShieldCheck className="h-4 w-4 text-success" aria-hidden /> <Link href={`/marketplace/providers/${r.org.id}`} className="font-medium text-navy underline">{r.org.displayName}</Link>
               <span className="mx-1">·</span><MapPin className="h-4 w-4" aria-hidden /> {r.org.city}, {r.org.state}

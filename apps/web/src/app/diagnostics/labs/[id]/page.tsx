@@ -11,6 +11,7 @@ import { useMe } from '@/lib/session';
 import { formatINR } from '@/lib/format';
 import type { LabProfile } from '@/lib/labs';
 import { ClinicalNotice, TestRow, labImage } from '@/components/lab-ui';
+import { SaveButton } from '@/components/member-ui';
 
 export default function LabProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -36,7 +37,7 @@ export default function LabProfilePage({ params }: { params: Promise<{ id: strin
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-900 via-navy-900/85 to-navy-900/30" />
         <div className="p-6 sm:p-8">
           <Link href="/diagnostics/labs" className="inline-flex items-center gap-1 text-xs text-white/70 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" /> All labs</Link>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight">{l.displayName}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-3"><h1 className="text-3xl font-bold tracking-tight">{l.displayName}</h1><SaveButton kind="LAB" refId={l.id} /></div>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-white/80"><MapPin className="h-4 w-4" aria-hidden />{l.addressLine}, {l.city} {l.pincode}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             <Badge tone="success">Licence verified by HNW</Badge>

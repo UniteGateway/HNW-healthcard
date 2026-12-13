@@ -60,7 +60,7 @@ describe('two-factor sign-in', () => {
   });
 
   it('accepts each backup code once', async () => {
-    const codes = (global as Record<string, string[]>).backup;
+    const codes = (global as unknown as Record<string, string[]>).backup;
     const l = (await api().post('/api/auth/login').send({ email: u.user.email, password: PASSWORD }).expect(200)).body;
     await api().post('/api/auth/login/2fa').send({ challenge: l.challenge, code: codes[0].toLowerCase() }).expect(200);
     await api().post('/api/auth/login/2fa').send({ challenge: l.challenge, code: codes[0] }).expect(401);
@@ -69,7 +69,7 @@ describe('two-factor sign-in', () => {
 
   it('needs a valid code to turn off', async () => {
     await api().post('/api/me/2fa/disable').set(u.auth).send({ code: 'ZZZZ-ZZZZ' }).expect(400);
-    const codes = (global as Record<string, string[]>).backup;
+    const codes = (global as unknown as Record<string, string[]>).backup;
     await api().post('/api/me/2fa/disable').set(u.auth).send({ code: codes[1] }).expect(200);
     const l = (await api().post('/api/auth/login').send({ email: u.user.email, password: PASSWORD }).expect(200)).body;
     expect(l.token).toBeTruthy();

@@ -7,6 +7,8 @@ import { Button, Card, Field, Input, Notice } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { AuthShell } from '@/components/auth-shell';
 import { TwoFactorStep, type TwoFactorChallenge } from '@/components/two-factor-step';
+import { startAuthentication } from '@simplewebauthn/browser';
+import { Fingerprint } from 'lucide-react';
 
 const DEMO = ['member', 'hospital', 'lab', 'equipment', 'agency', 'doctor', 'admin'];
 
@@ -23,6 +25,21 @@ function LoginForm() {
     await qc.invalidateQueries();
     const next = params.get('next');
     router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/member');
+  }
+  async function passkey() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { options, ceremony } = await api<{ options: Parameters<typeof startAuthentication>[0]['optionsJSON']; ceremony: string }>('/auth/passkey/options', { method: 'POST' });
+      const response = await startAuthentication({ optionsJSON: options });
+      await api('/auth/passkey/login', { body: { ceremony, response } });
+      await finish();
+    } catch (err) {
+      const msg = (err as Error).message;
+      setError(/NotAllowed|cancel|timed out/i.test(msg) ? 'Passkey sign-in was cancelled.' : msg);
+    } finally {
+      setBusy(false);
+    }
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,10 +66,12 @@ function LoginForm() {
           <Field label="Password" htmlFor="password" required>
             <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </Field>
+          <p className="-mt-2 text-right"><Link href="/auth/account-recovery" className="text-xs font-semibold text-orange-600 hover:underline">Forgot password?</Link></p>
           {error && <Notice tone="danger">{error}</Notice>}
           <Button type="submit" variant="accent" className="w-full" loading={busy}>Sign in</Button>
         </form>
-        <Link href="/auth/mobile-otp" className="mt-3 flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-navy ring-1 ring-navy-100 hover:bg-soft">Sign in with mobile OTP</Link>
+        <button type="button" onClick={passkey} disabled={busy} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-navy ring-1 ring-navy-100 hover:bg-soft disabled:opacity-60"><Fingerprint className="h-4 w-4" /> Sign in with a passkey</button>
+        <Link href="/auth/mobile-otp" className="mt-2 flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-navy ring-1 ring-navy-100 hover:bg-soft">Sign in with mobile OTP</Link>
         <p className="mt-5 text-center text-sm text-slate-600">New to HNW? <Link href="/register" className="font-semibold text-orange-600 hover:underline">Create an account</Link></p>
         </>}
       </Card>

@@ -14,6 +14,7 @@
     "@hnw/ui": "workspace:*",
     "@hnw/validation": "workspace:*",
     "@hookform/resolvers": "5.2.2",
+    "@simplewebauthn/browser": "^13.3.0",
     "@tanstack/react-query": "5.90.2",
     "clsx": "2.1.1",
     "lucide-react": "0.544.0",

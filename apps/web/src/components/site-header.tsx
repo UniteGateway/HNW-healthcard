@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy, Settings, Users, CalendarDays } from 'lucide-react';
 import { cn } from '@hnw/ui';
 import { isStaff, useLogout, useMe } from '@/lib/session';
 import { LinkButton } from '@/components/link-button';
@@ -109,10 +109,12 @@ function AccountMenu() {
         <ChevronDown className="h-4 w-4 text-slate-500" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl bg-white p-2 shadow-lift ring-1 ring-navy-100/70">
+        <div className="absolute right-0 top-full z-50 mt-2 max-h-[80vh] w-64 overflow-y-auto rounded-2xl bg-white p-2 shadow-lift ring-1 ring-navy-100/70">
           <p className="px-3 py-2 text-xs text-slate-500">Signed in as<br /><span className="font-medium text-navy">{me.email}</span></p>
           <Link href="/member" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Home className="h-4 w-4" /> My HNW</Link>
           <Link href="/membership/digital-card" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><QrCode className="h-4 w-4" /> Digital card</Link>
+          <Link href="/member/calendar" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarDays className="h-4 w-4" /> Calendar</Link>
+          <Link href="/member/family-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Users className="h-4 w-4" /> Family</Link>
           <Link href="/hospitals/upcoming-appointments" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Stethoscope className="h-4 w-4" /> My appointments</Link>
           <Link href="/telemedicine/consultation-history" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Video className="h-4 w-4" /> My teleconsultations</Link>
           <Link href="/diagnostics/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><FlaskConical className="h-4 w-4" /> My lab tests</Link>
@@ -121,6 +123,7 @@ function AccountMenu() {
           <Link href="/marketplace/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarClock className="h-4 w-4" /> My bookings</Link>
           <Link href="/partner" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LayoutDashboard className="h-4 w-4" /> Provider portal</Link>
           {isStaff(me) && <Link href="/admin/marketplace" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><ShieldCheck className="h-4 w-4" /> HNW admin console</Link>}
+          <Link href="/member/settings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Settings className="h-4 w-4" /> Settings</Link>
           <Link href="/support/privacy-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Shield className="h-4 w-4" /> Privacy & security</Link>
           <Link href="/support" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LifeBuoy className="h-4 w-4" /> Help & support</Link>
           <button onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-danger hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>

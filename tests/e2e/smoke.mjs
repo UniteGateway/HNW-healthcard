@@ -30,7 +30,7 @@ async function session(email) {
       await page.getByLabel('Email').fill(email);
       await page.getByLabel('Password').fill(PASSWORD);
       const res = page.waitForResponse((r) => r.url().includes('/api/auth/login'));
-      await page.getByRole('button', { name: /sign in/i }).click();
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       if ((await res).status() !== 429 || attempt >= 2) break;
       console.log('  … sign-in rate limit reached, waiting 60 s');
       await page.waitForTimeout(61_000);
@@ -326,7 +326,7 @@ console.log('Support, privacy & security');
     await p.goto(`${BASE}/login`);
     await p.getByLabel('Email').fill('member5@hnw-demo.example');
     await p.getByLabel('Password').fill(PASSWORD);
-    await p.getByRole('button', { name: /sign in/i }).click();
+    await p.getByRole('button', { name: 'Sign in', exact: true }).click();
     ok(await p.getByLabel('Authenticator code').waitFor({ timeout: 10000 }).then(() => true, () => false), 'sign-in asks for the authenticator code');
     ok((await m5b.cookies()).every((c) => !/session|hnw/i.test(c.name)), 'no session cookie before the second step');
     // The code used to enable cannot be replayed; wait for the next 30-second step.
@@ -356,6 +356,109 @@ console.log('Support, privacy & security');
   await sup.ctx.close();
 }
 
+console.log('Member account (Modules 02, 03, 04)');
+{
+  // The demo member's dashboards.
+  await visit(mem, '/member/health-summary', /Latest lab reports/, 'member health summary');
+  await visit(mem, '/member/wealth-summary', /Spending by month/, 'member spending');
+  await visit(mem, '/member/calendar', /Add to my phone calendar/, 'member calendar');
+  const ics = await mem.page.request.get(`${BASE}/api/member/calendar.ics`);
+  ok(ics.ok() && (await ics.text()).startsWith('BEGIN:VCALENDAR'), 'calendar downloads as an .ics file');
+  await visit(mem, '/member/activity-timeline', /Signed in/, 'member activity timeline');
+  await visit(mem, '/member/personalized-recommendations', /Why you see this/, 'member recommendations');
+  await visit(mem, '/member/partner-directory', /partners? *$|Verified HNW partners/, 'member partner directory');
+  await visit(mem, '/member/settings', /Two-factor sign-in/, 'member settings');
+  await visit(mem, '/member/help', /Common questions/, 'member help');
+  await visit(mem, '/membership/family-card-management', /family cards issued/, 'family card management');
+  await visit(mem, '/membership/physical-card-tracking', /Track your printed card/, 'printed card tracking');
+  await visit(mem, '/auth/identity-verification', /Verify with a document/, 'identity verification');
+  // Save a hospital from its page; it appears in Saved.
+  await mem.page.goto(`${BASE}/hospitals/${sah.id}`);
+  const saveBtn = mem.page.getByRole('button', { name: /^Save$|^Saved$/ }).first();
+  await saveBtn.waitFor({ timeout: 15000 });
+  if ((await saveBtn.getAttribute('aria-pressed')) !== 'true') { await saveBtn.click(); await mem.page.getByRole('button', { name: 'Saved' }).first().waitFor({ timeout: 10000 }); }
+  await visit(mem, '/member/saved-services', new RegExp((sah.displayName ?? sah.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'saved services');
+
+  // A brand-new account walks through set-up.
+  const email = `e2e-${Date.now()}@hnw-demo.example`;
+  const nu = await session();
+  const reg = await nu.page.request.post(`${BASE}/api/auth/register`, { data: { name: 'Nisha E2E', email, password: PASSWORD, acceptTerms: true } });
+  ok(reg.ok(), 'new account registers');
+  await visit(nu, '/auth', /Choose your language|One Card/, 'splash routes a new account');
+  await visit(nu, '/auth/profile-details', /Your details/, 'profile details');
+  await nu.page.getByLabel(/Date of birth/).fill('1990-04-12');
+  await nu.page.getByLabel(/^City/).fill('Nagpur');
+  await nu.page.getByRole('button', { name: 'Save details' }).click();
+  ok(await nu.page.getByText('Saved.').waitFor({ timeout: 10000 }).then(() => true, () => false), 'profile details save');
+  await visit(nu, '/auth/address-and-location', /We don.t track your location/, 'address step');
+  await nu.page.getByRole('button', { name: 'Add an address' }).click();
+  await nu.page.getByLabel(/PIN code/).fill('440001');
+  await nu.page.getByLabel(/House \/ flat/).fill('12 Sample Lane');
+  await nu.page.getByLabel(/^City/).fill('Nagpur');
+  await nu.page.getByRole('button', { name: 'Save address' }).click();
+  ok(await nu.page.getByText('12 Sample Lane').waitFor({ timeout: 10000 }).then(() => true, () => false), 'address saved (encrypted at rest)');
+  await visit(nu, '/auth/family-setup', /Add your family/, 'family step');
+  await nu.page.getByRole('button', { name: 'Add family member' }).click();
+  await nu.page.getByLabel('Full name').fill('Asha E2E');
+  await nu.page.getByLabel('Relationship').selectOption('PARENT');
+  await nu.page.getByLabel('Date of birth').fill('1960-01-01');
+  const addBtn = nu.page.getByRole('dialog').getByRole('button', { name: 'Add family member' });
+  ok(await addBtn.isDisabled(), 'an adult family member needs their agreement first');
+  await nu.page.getByRole('dialog').getByRole('checkbox').check();
+  await addBtn.click();
+  ok(await nu.page.getByText('Asha E2E').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'family member added');
+  await visit(nu, '/auth/notification-preferences', /Health reminders never include your results/, 'notification preferences');
+  ok(await nu.page.getByRole('switch', { name: 'Appointments and bookings by In app' }).isDisabled(), 'required in-app notices cannot be turned off');
+  const offerRes = nu.page.waitForResponse((r) => r.url().includes('/preferences/notifications'), { timeout: 10000 }).catch(() => {});
+  await nu.page.getByRole('switch', { name: 'Offers and events by Email' }).click();
+  await offerRes;
+  const prefs = await (await nu.page.request.get(`${BASE}/api/me/preferences`)).json();
+  ok(prefs.notifications.OFFERS?.email === true && prefs.marketingConsent === true, 'turning on offers records marketing consent');
+  // Quick actions and accessibility.
+  await visit(nu, '/member/quick-actions', /Choose up to 8/, 'quick actions');
+  await visit(nu, '/member/accessibility', /Text size/, 'accessibility');
+  await nu.page.getByRole('radio', { name: /Extra large/ }).click();
+  ok((await nu.page.evaluate(() => document.documentElement.dataset.text)) === 'extra-large', 'text size applies straight away');
+  await nu.page.getByRole('button', { name: 'Save', exact: true }).click();
+  await nu.page.getByText('Saved.').waitFor({ timeout: 10000 }).catch(() => {});
+  await nu.page.goto(`${BASE}/member`);
+  ok((await nu.page.evaluate(() => document.documentElement.dataset.text)) === 'extra-large', 'saved accessibility settings persist across pages');
+  // Email verification in test mode.
+  const ev = await (await nu.page.request.post(`${BASE}/api/me/email/verify`)).json();
+  if (ev.devLink) { await nu.page.goto(new URL(ev.devLink, BASE).href); ok(await nu.page.getByText(/verified/i).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'email verification link confirms the email'); }
+  // Passkey: add with a virtual authenticator, sign out, sign back in with it.
+  const cdp = await nu.ctx.newCDPSession(nu.page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
+  await visit(nu, '/auth/biometric-login', /passkey/i, 'biometric login');
+  await nu.page.getByRole('button', { name: /Add a passkey/i }).click();
+  const pk = await nu.page.waitForResponse((r) => r.url().endsWith('/api/me/passkeys') && r.request().method() === 'POST', { timeout: 15000 }).catch(() => null);
+  ok(pk?.ok(), 'passkey registered');
+  await nu.page.request.post(`${BASE}/api/auth/logout`);
+  await nu.page.goto(`${BASE}/login`);
+  await nu.page.getByRole('button', { name: /Sign in with a passkey/i }).click();
+  ok(await nu.page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }).then(() => true, () => false), 'signs in with the passkey (no password)');
+  // Recovery by email link (test mode returns the link).
+  const rr = await (await nu.page.request.post(`${BASE}/api/auth/recovery/request`, { data: { email } })).json();
+  if (rr.devLink) {
+    await nu.page.goto(new URL(rr.devLink, BASE).href);
+    await nu.page.getByLabel(/^New password/).fill('NewPass12345');
+    await nu.page.getByLabel(/^Type it again/).fill('NewPass12345');
+    await nu.page.getByRole('button', { name: /Set new password|Reset password/i }).click();
+    ok(await nu.page.getByText(/password (has been )?(changed|reset|updated)/i).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'password reset by email link');
+    const relog = await nu.page.request.post(`${BASE}/api/auth/login`, { data: { email, password: 'NewPass12345' } });
+    ok(relog.ok(), 'signs in with the new password');
+  } else ok(false, 'recovery request returns a test-mode link');
+  // Deactivate; the session ends.
+  await visit(nu, '/member/account-deactivation', /What deactivation does/, 'account deactivation');
+  await nu.page.getByLabel(/Confirm your password/).fill('NewPass12345');
+  await nu.page.getByRole('button', { name: 'Deactivate' }).click();
+  await nu.page.waitForURL((u) => u.pathname === '/', { timeout: 15000 }).catch(() => {});
+  ok((await nu.page.request.get(`${BASE}/api/me`)).status() === 401, 'deactivation signs the member out');
+  ok(nu.errors.length === 0, `no console errors (new account): ${nu.errors.slice(0, 2).join(' | ')}`);
+  await nu.ctx.close();
+}
+
 console.log('Admin');
 const adm = await session('admin@hnw-demo.example');
 await visit(adm, '/admin/marketplace', /Marketplace operations/, 'admin overview');
@@ -369,6 +472,7 @@ await visit(adm, '/admin/marketplace/membership', /Plans & partner agreements/, 
 ok(await adm.page.getByText('Indicative price').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'unapproved plan prices are labelled indicative');
 await visit(adm, '/admin/marketplace/analytics', /By vertical/, 'admin analytics');
 await visit(adm, '/admin/marketplace/audit', /Audit log/, 'admin audit');
+await visit(adm, '/admin/marketplace/card-deliveries', /Printed card deliveries/, 'admin printed cards');
 ok(adm.errors.length === 0, `no console errors (admin): ${adm.errors.slice(0, 2).join(' | ')}`);
 
 console.log('Mobile viewport');

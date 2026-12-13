@@ -12,7 +12,7 @@ import { StorageService } from '../storage/storage.service';
 
 const DAY = 86_400_000;
 /** Fields never included in an export: secrets and internal tokens. */
-const SECRET = new Set(['passwordHash', 'totpCipher', 'totpBackupHashes', 'totpLastStep', 'codeHash', 'checkInToken', 'ipHash', 'storageKey', 'idempotencyKey', 'gatewayChargeId', 'gatewayRefundId']);
+const SECRET = new Set(['passwordHash', 'totpCipher', 'totpBackupHashes', 'totpLastStep', 'codeHash', 'checkInToken', 'ipHash', 'storageKey', 'idempotencyKey', 'gatewayChargeId', 'gatewayRefundId', 'verifyToken', 'publicKey', 'tokenHash']);
 
 /** Replaces encrypted fields (`xCipher`) with their decrypted content under `x`, and drops secrets. */
 function readable(v: unknown): unknown {
@@ -116,6 +116,14 @@ export class PrivacyService {
       this.prisma.notification.findMany({ where: { userId: id } }),
       this.prisma.session.findMany({ where: { userId: id }, select: { createdAt: true, lastSeenAt: true, userAgent: true, revokedAt: true } }),
     ]);
+    const [family, addresses, deliveries, passkeys, saved, identity] = await Promise.all([
+      this.prisma.familyMember.findMany({ where: { userId: id }, include: { cards: { select: { cardNumber: true, status: true, issuedAt: true, revokedAt: true } } } }),
+      this.prisma.address.findMany({ where: { userId: id } }),
+      this.prisma.cardDelivery.findMany({ where: { userId: id } }),
+      this.prisma.passkey.findMany({ where: { userId: id }, select: { name: true, createdAt: true, lastUsedAt: true } }),
+      this.prisma.savedService.findMany({ where: { userId: id } }),
+      this.prisma.identityCheck.findMany({ where: { userId: id } }),
+    ]);
     const doc = {
       about: 'Your data held by HNW — Health & Wealth. Files in your medical vault can be downloaded from the vault itself; this export lists them. Encrypted fields are shown decrypted.',
       generatedAt: new Date().toISOString(),
@@ -123,6 +131,7 @@ export class PrivacyService {
       hospitalAppointments: readable(appointments), teleconsultations: readable(teleconsults), prescriptions: readable(prescriptions), labBookings: readable(labBookings),
       medicalRecords: readable(records), recordShares: readable(shares), recordAccessLog: readable(accesses), marketplaceBookings: readable(bookings),
       supportRequests: readable(tickets), notifications: readable(notifications), signInSessions: readable(sessions),
+      familyMembers: readable(family), addresses: readable(addresses), printedCards: readable(deliveries), passkeys: readable(passkeys), savedServices: readable(saved), identityChecks: readable(identity),
     };
     const bytes = Buffer.from(JSON.stringify(doc, null, 2), 'utf8');
     const file = await this.storage.saveGenerated(bytes, `hnw-data-export-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', { userId: id });
@@ -199,11 +208,14 @@ export class PrivacyService {
       await tx.dataExport.updateMany({ where: { userId }, data: { status: 'EXPIRED', fileId: null } });
       await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.notification.deleteMany({ where: { userId } });
+      await tx.familyCard.updateMany({ where: { familyMember: { userId }, status: 'ACTIVE' }, data: { status: 'REVOKED', revokedAt: now } });
+      await tx.familyMember.updateMany({ where: { userId }, data: { name: 'Deleted', phone: null, removedAt: now } });
+      for (const m of ['address', 'passkey', 'savedService', 'identityCheck', 'emailToken'] as const) await (tx[m] as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { userId } });
       await tx.supportTicket.deleteMany({ where: { userId, kind: { not: 'GRIEVANCE' } } });
-      await tx.consentRecord.create({ data: { userId, purpose: 'MARKETING', version: 'deletion', granted: false, source: 'deletion' } });
+      await tx.consentRecord.create({ data: { userId, purpose: 'MARKETING_COMMUNICATIONS', version: 'deletion', granted: false, source: 'deletion' } });
       await tx.user.update({
         where: { id: userId },
-        data: { email: `deleted-${userId}@deleted.invalid`, name: 'Deleted member', phone: null, phoneVerifiedAt: null, city: null, passwordHash: await bcrypt.hash(randomBytes(24).toString('hex'), 10), totpCipher: null, totpEnabledAt: null, totpBackupHashes: [], disabledAt: now, deletedAt: now },
+        data: { email: `deleted-${userId}@deleted.invalid`, name: 'Deleted member', phone: null, phoneVerifiedAt: null, city: null, passwordHash: await bcrypt.hash(randomBytes(24).toString('hex'), 10), totpCipher: null, totpEnabledAt: null, totpBackupHashes: [], dateOfBirth: null, sex: null, prefs: {}, emailVerifiedAt: null, disabledAt: now, deletedAt: now },
       });
       await tx.deletionRequest.update({ where: { id: requestId }, data: { status: 'COMPLETED', completedAt: now } });
       await this.audit.log({ actorUserId: actorId, action: 'privacy.account_erased', entityType: 'User', entityId: userId }, tx);

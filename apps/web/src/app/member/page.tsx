@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, BedDouble, Hospital, CalendarClock, CheckCircle2, Circle, CreditCard, FlaskConical, Gift, QrCode, Search, ShieldCheck, Stethoscope, UserRound, Video } from 'lucide-react';
+import { Bell, CalendarClock, CheckCircle2, Circle, CreditCard, Gift, QrCode, Search, ShieldCheck, Sparkles, Stethoscope, UserRound } from 'lucide-react';
 import { Card, CardBody, CardHeader, ErrorState, LoadingBlock, Stat, buttonClass, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, type Me } from '@/lib/session';
@@ -13,6 +13,9 @@ import { BenefitBalances } from '@/components/membership-ui';
 import { BookingStatusBadge } from '@/components/status';
 import { IMG, WelcomeBanner } from '@/components/visuals';
 import { AppointmentBadge } from '@/components/opd-ui';
+import { ACTION_ICON } from '@/components/member-ui';
+import type { Prefs, Recommendation } from '@/lib/member';
+import { DEFAULT_QUICK_ACTIONS, QUICK_ACTIONS } from '@hnw/validation';
 import type { ApptStatus } from '@/lib/opd';
 
 interface Home {
@@ -25,14 +28,45 @@ interface Home {
   appointments: Array<{ id: string; code: string; status: ApptStatus; slot: { startsAt: string; session: { professional: { fullName: string } } }; org: { displayName: string }; department: { name: string } }>;
 }
 
-const QUICK = [
-  { href: '/membership/digital-card', label: 'Show my card', icon: QrCode },
-  { href: '/hospitals', label: 'Book OPD visit', icon: Hospital },
-  { href: '/marketplace/search?vertical=HOSPITAL_BED', label: 'Request a bed', icon: BedDouble },
-  { href: '/marketplace/search?vertical=DIAGNOSTIC_CAPACITY', label: 'Book a lab test', icon: FlaskConical },
-  { href: '/telemedicine', label: 'Consult a doctor', icon: Video },
-  { href: '/membership/benefit-ledger', label: 'My benefits', icon: Gift },
-];
+function QuickActions() {
+  const p = useQuery({ queryKey: ['preferences'], queryFn: () => api<Prefs>('/me/preferences') });
+  const codes = p.data?.quickActions ?? DEFAULT_QUICK_ACTIONS;
+  const actions = codes.map((c) => QUICK_ACTIONS.find((a) => a.code === c)).filter((a): a is (typeof QUICK_ACTIONS)[number] => !!a);
+  return (
+    <section aria-label="Quick actions">
+      <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold text-navy">Quick actions</h2><Link href="/member/quick-actions" className="text-sm font-medium text-orange-600 hover:underline">Customise</Link></div>
+      <nav className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        {actions.map((a) => {
+          const Icon = ACTION_ICON[a.icon];
+          return (
+            <Link key={a.code} href={a.href} className="group flex flex-col items-center gap-2 rounded-2xl bg-white p-4 text-center text-xs font-semibold text-navy shadow-card ring-1 ring-navy-100/60 transition hover:-translate-y-0.5 hover:shadow-lift">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-orange-50 to-orange-100 text-orange-600 transition group-hover:from-orange group-hover:to-orange-600 group-hover:text-white"><Icon className="h-5 w-5" aria-hidden /></span>
+              {a.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </section>
+  );
+}
+
+function ForYou() {
+  const q = useQuery({ queryKey: ['recommendations'], queryFn: () => api<{ items: Recommendation[] }>('/member/recommendations') });
+  const items = q.data?.items.slice(0, 3) ?? [];
+  if (!items.length) return null;
+  return (
+    <Card>
+      <CardHeader title={<span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-orange" /> For you</span>} description="Reminders from your account and your doctors’ follow-up dates. Not advertising." action={<Link href="/member/personalized-recommendations" className="text-sm font-medium text-orange-600 hover:underline">All →</Link>} />
+      <CardBody className="grid gap-3 md:grid-cols-3">
+        {items.map((r) => (
+          <Link key={r.id} href={r.href} className="rounded-xl border border-navy-100 p-3 transition hover:border-orange">
+            <p className="font-semibold text-navy">{r.title}</p><p className="mt-1 text-sm text-slate-600">{r.body}</p><p className="mt-2 text-sm font-semibold text-orange-600">{r.cta} →</p>
+          </Link>
+        ))}
+      </CardBody>
+    </Card>
+  );
+}
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
@@ -82,14 +116,8 @@ function Dashboard({ me }: { me: Me }) {
         <Stat icon={<Bell />} accent={h.notifications.unread ? 'red' : 'navy'} label="Unread updates" value={h.notifications.unread} />
       </div>
 
-      <nav aria-label="Quick actions" className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-        {QUICK.map((a) => (
-          <Link key={a.href} href={a.href} className="group flex flex-col items-center gap-2 rounded-2xl bg-white p-4 text-center text-xs font-semibold text-navy shadow-card ring-1 ring-navy-100/60 transition hover:-translate-y-0.5 hover:shadow-lift">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-orange-50 to-orange-100 text-orange-600 transition group-hover:from-orange group-hover:to-orange-600 group-hover:text-white"><a.icon className="h-5 w-5" aria-hidden /></span>
-            {a.label}
-          </Link>
-        ))}
-      </nav>
+      <QuickActions />
+      <ForYou />
 
       <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
         <Card>

@@ -64,6 +64,15 @@ model User {
   /// SHA-256 hashes of unused backup codes.
   totpBackupHashes String[]     @default([])
   deletedAt        DateTime?
+  emailVerifiedAt  DateTime?
+  /// Preferred language code (en, hi, mr, ...).
+  language         String       @default("en")
+  dateOfBirth      DateTime?
+  sex              String?
+  /// Notification, accessibility, quick-action and dismissed-recommendation preferences.
+  prefs            Json         @default("{}")
+  /// Member-initiated pause. Signing in again reactivates the account.
+  deactivatedAt    DateTime?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
@@ -86,6 +95,13 @@ model User {
   ticketMessages   SupportMessage[]
   dataExports      DataExport[]
   deletionRequests DeletionRequest[]
+  familyMembers    FamilyMember[]
+  addresses        Address[]
+  cardDeliveries   CardDelivery[]
+  emailTokens      EmailToken[]
+  passkeys         Passkey[]
+  savedServices    SavedService[]
+  identityChecks   IdentityCheck[]
 }
 
 model Session {
@@ -903,8 +919,10 @@ model Membership {
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
-  orders MembershipOrder[]
-  usages BenefitUsage[]
+  orders      MembershipOrder[]
+  usages      BenefitUsage[]
+  familyCards FamilyCard[]
+  deliveries  CardDelivery[]
 
   @@index([userId])
 }
@@ -946,6 +964,8 @@ model BenefitUsage {
   providerOrgId    String?
   recordedByUserId String
   note             String?
+  /// Set when the benefit was used on a family member's card.
+  familyCardId     String?
   usedAt           DateTime     @default(now())
   appointment      Appointment?
   teleConsult      TeleConsult?
@@ -1686,4 +1706,151 @@ model DeletionRequest {
   createdAt    DateTime       @default(now())
 
   @@index([status, scheduledFor])
+}
+
+/**
+ * ============================== Onboarding, family and member account (Modules 02–04) ==============================
+ */
+
+/// A dependant managed by a member (the family account manager). Adult dependants are added with their consent.
+model FamilyMember {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  relation    String
+  dateOfBirth DateTime
+  sex         String
+  phone       String?
+  /// Set when an adult (18+) dependant's consent to be added was confirmed by the manager.
+  consentAt   DateTime?
+  isDemo      Boolean      @default(false)
+  removedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  cards       FamilyCard[]
+
+  @@index([userId])
+}
+
+/// A card for a dependant under the primary member's plan. Benefits marked family-eligible share the plan's limits.
+model FamilyCard {
+  id             String       @id @default(cuid())
+  membershipId   String
+  membership     Membership   @relation(fields: [membershipId], references: [id])
+  familyMemberId String
+  familyMember   FamilyMember @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+  cardNumber     String       @unique
+  verifyToken    String       @unique
+  status         String       @default("ACTIVE")
+  issuedAt       DateTime     @default(now())
+  revokedAt      DateTime?
+
+  @@index([membershipId, status])
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label       String
+  /// Encrypted street lines and landmark.
+  linesCipher String
+  city        String
+  state       String
+  pincode     String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// A printed card sent by courier: the first card, or a replacement.
+model CardDelivery {
+  id             String     @id @default(cuid())
+  code           String     @unique
+  membershipId   String
+  membership     Membership @relation(fields: [membershipId], references: [id])
+  userId         String
+  user           User       @relation(fields: [userId], references: [id])
+  kind           String // FIRST | REPLACEMENT
+  reason         String? // LOST | STOLEN | DAMAGED | NAME_CHANGE
+  status         String     @default("REQUESTED") // REQUESTED | PRINTED | DISPATCHED | DELIVERED | RETURNED | CANCELLED
+  /// Encrypted delivery address snapshot.
+  addressCipher  String
+  city           String
+  pincode        String
+  courier        String     @default("sandbox")
+  trackingNumber String?
+  feePaise       Int        @default(0)
+  events         Json       @default("[]")
+  isDemo         Boolean    @default(false)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+/// Single-use email link for verification or password reset. Only a hash is stored.
+model EmailToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  purpose   String // VERIFY_EMAIL | RESET_PASSWORD
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+/// A WebAuthn passkey (fingerprint, face or device PIN). Only the public key is stored.
+model Passkey {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String[]  @default([])
+  name         String
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([userId])
+}
+
+model SavedService {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // HOSPITAL | LAB | DOCTOR | RESOURCE
+  refId     String
+  title     String
+  subtitle  String?
+  href      String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, refId])
+}
+
+/// Identity verification request. Only the document type and last 4 characters are kept; full numbers are never stored.
+model IdentityCheck {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  docType    String
+  last4      String
+  nameOnDoc  String
+  status     String    @default("SUBMITTED") // SUBMITTED | VERIFIED | REJECTED
+  provider   String    @default("sandbox")
+  note       String?
+  createdAt  DateTime  @default(now())
+  reviewedAt DateTime?
+
+  @@index([userId])
 }

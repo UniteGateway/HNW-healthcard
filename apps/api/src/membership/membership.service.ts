@@ -37,7 +37,7 @@ const membershipInclude = { plan: { include: { benefits: { include: benefitInclu
 type MembershipRow = Prisma.MembershipGetPayload<{ include: typeof membershipInclude }>;
 
 /** A Luhn-valid 16-digit card number in the HNW range (sample prefix 6075). */
-function newCardNumber(): string {
+export function newCardNumber(): string {
   const body = '6075' + Array.from({ length: 11 }, () => randomInt(10)).join('');
   let sum = 0;
   for (let i = 0; i < body.length; i++) {
@@ -319,49 +319,69 @@ export class MembershipService {
    * A verified partner scans a card QR. Returns the minimum needed at the desk: masked name, tier, validity, and only
    * the benefits that partner can honour under its own agreement. No contact, health or payment data is revealed.
    */
+  /** Finds the membership behind a card token: the member's own card or an active family card. */
+  private async cardByToken(db: Tx | PrismaService, token: string) {
+    // A deactivated account's cards (its own and its family cards) don't work until the holder signs in again.
+    const active = async (userId: string) => !(await db.user.findUnique({ where: { id: userId }, select: { deactivatedAt: true } }))?.deactivatedAt;
+    const own = await db.membership.findUnique({ where: { verifyToken: token }, include: membershipInclude });
+    if (own) return (await active(own.userId)) ? { m: own, family: null as null | { cardId: string; name: string; relation: string; cardNumber: string } } : null;
+    const fc = await db.familyCard.findUnique({ where: { verifyToken: token }, include: { familyMember: true, membership: { include: membershipInclude } } });
+    if (!fc || fc.status !== 'ACTIVE' || fc.familyMember.removedAt || !(await active(fc.membership.userId))) return null;
+    return { m: fc.membership, family: { cardId: fc.id, name: fc.familyMember.name, relation: fc.familyMember.relation, cardNumber: fc.cardNumber } };
+  }
+
+  /**
+   * A verified partner scans a card QR. Returns the minimum needed at the desk: masked name, tier, validity, and only
+   * the benefits that partner can honour under its own agreement. No contact, health or payment data is revealed.
+   * A family card shows the dependant's masked name and only benefits the plan extends to family members.
+   */
   async verifyCard(user: AuthUser, token: string, orgId: string) {
     const org = await this.verifiedOrg(user, orgId);
-    const m = await this.prisma.membership.findUnique({ where: { verifyToken: token }, include: membershipInclude });
-    await this.audit.log({ actorUserId: user.id, action: 'membership.card_verified', entityType: 'Membership', entityId: m?.id ?? null, orgId, metadata: { found: !!m } });
-    if (!m) throw new NotFoundException('Card not recognised');
-    await this.refreshExpiry(m);
-    const fresh = (await this.prisma.membership.findUnique({ where: { id: m.id }, include: membershipInclude }))!;
+    const card = await this.cardByToken(this.prisma, token);
+    await this.audit.log({ actorUserId: user.id, action: 'membership.card_verified', entityType: 'Membership', entityId: card?.m.id ?? null, orgId, metadata: { found: !!card, family: !!card?.family } });
+    if (!card) throw new NotFoundException('Card not recognised');
+    await this.refreshExpiry(card.m);
+    const fresh = (await this.prisma.membership.findUnique({ where: { id: card.m.id }, include: membershipInclude }))!;
     const valid = fresh.status === 'ACTIVE';
     const all = valid ? await this.balances(fresh) : [];
+    const familyOk = new Set(fresh.plan.benefits.filter((b) => b.familyEligible).map((b) => b.id));
     return {
       valid,
       status: fresh.status,
-      holder: maskName(fresh.holderName),
-      cardLast4: fresh.cardNumber.slice(-4),
+      holder: maskName(card.family ? card.family.name : fresh.holderName),
+      familyCard: card.family ? { relation: card.family.relation, primaryHolder: maskName(fresh.holderName) } : null,
+      cardLast4: (card.family?.cardNumber ?? fresh.cardNumber).slice(-4),
       tier: fresh.plan.tier,
       planName: fresh.plan.name,
       city: fresh.city,
       validUntil: fresh.endsAt,
       isDemo: fresh.isDemo,
       verifiedBy: org.displayName,
-      benefits: all.filter((b) => b.providerOrgId === orgId).map(({ providerOrgId: _p, ...b }) => b),
+      benefits: all.filter((b) => b.providerOrgId === orgId && (!card.family || familyOk.has(b.id))).map(({ providerOrgId: _p, ...b }) => b),
     };
   }
 
   async redeem(user: AuthUser, input: BenefitRedeemInput) {
     await this.verifiedOrg(user, input.orgId);
     return this.prisma.$transaction(async (tx) => {
-      const m = await tx.membership.findUnique({ where: { verifyToken: input.token }, include: membershipInclude });
-      if (!m) throw new NotFoundException('Card not recognised');
-      // Serialise redemptions on one card so two desks cannot exceed a limit at the same time.
+      const card = await this.cardByToken(tx, input.token);
+      if (!card) throw new NotFoundException('Card not recognised');
+      const m = card.m;
+      // Serialise redemptions on one membership (all its cards) so two desks cannot exceed a limit at the same time.
       await tx.$queryRaw`SELECT "id" FROM "Membership" WHERE "id" = ${m.id} FOR UPDATE`;
       const now = new Date();
       if (m.status !== 'ACTIVE' || !m.startsAt || !m.endsAt || m.endsAt < now) throw new BadRequestException('This membership is not active');
       const b = m.plan.benefits.find((x) => x.id === input.benefitId);
       if (!b) throw new NotFoundException('Benefit not on this plan');
+      if (card.family && !b.familyEligible) throw new ForbiddenException('This benefit is for the main card holder only');
       if (!benefitAvailability(b, m.city, now).live) throw new BadRequestException('This benefit is not available for this member');
       if (b.agreement?.orgId !== input.orgId) throw new ForbiddenException('Your organisation is not the partner for this benefit');
       const since = usageWindowStart(b.period as BenefitPeriod, m.startsAt, now);
       const used = (await tx.benefitUsage.aggregate({ where: { membershipId: m.id, benefitId: b.id, usedAt: { gte: since } }, _sum: { quantity: true } }))._sum.quantity ?? 0;
       if (b.limitCount != null && used >= b.limitCount) throw new ConflictException('This benefit has been fully used for the current period');
-      const usage = await tx.benefitUsage.create({ data: { membershipId: m.id, benefitId: b.id, providerOrgId: input.orgId, recordedByUserId: user.id, note: input.note } });
-      await this.audit.log({ actorUserId: user.id, action: 'membership.benefit_redeemed', entityType: 'BenefitUsage', entityId: usage.id, orgId: input.orgId, metadata: { benefit: b.code } }, tx);
-      await this.notify.notifyUsers([m.userId], 'Benefit used', `${b.title} was recorded at a partner today.`, '/membership/benefit-ledger', tx);
+      const usage = await tx.benefitUsage.create({ data: { membershipId: m.id, benefitId: b.id, providerOrgId: input.orgId, recordedByUserId: user.id, note: input.note, familyCardId: card.family?.cardId ?? null } });
+      await this.audit.log({ actorUserId: user.id, action: 'membership.benefit_redeemed', entityType: 'BenefitUsage', entityId: usage.id, orgId: input.orgId, metadata: { benefit: b.code, family: !!card.family } }, tx);
+      await this.notify.notifyUsers([m.userId], 'Benefit used', `${b.title} was recorded at a partner today${card.family ? ` for ${card.family.name}` : ''}.`, '/membership/benefit-ledger', tx, 'MEMBERSHIP');
       return { ...usage, remaining: remainingUses(b.limitCount, used + 1) };
     });
   }

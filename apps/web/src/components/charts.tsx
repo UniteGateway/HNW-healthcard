@@ -44,3 +44,22 @@ export function UtilizationChart({ data }: { data: Array<{ title: string; utiliz
     </div>
   );
 }
+
+/** Member spending by month (single series). */
+export function SpendChart({ data }: { data: Array<{ month: string; paise: number }> }) {
+  if (!data.some((d) => d.paise > 0)) return <p className="py-8 text-center text-sm text-slate-500">No payments in the last 12 months.</p>;
+  const rows = data.map((d) => ({ ...d, label: new Date(`${d.month}-01T00:00:00Z`).toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' }) }));
+  return (
+    <div className="h-56" role="img" aria-label="Spending by month over the last 12 months">
+      <ResponsiveContainer>
+        <BarChart data={rows} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="#eef2f7" />
+          <XAxis dataKey="label" tick={axis} axisLine={false} tickLine={false} />
+          <YAxis tick={axis} axisLine={false} tickLine={false} width={72} tickFormatter={(v: number) => formatINR(v).replace('.00', '')} />
+          <Tooltip cursor={{ fill: '#f6f8fb' }} formatter={(v: number) => [formatINR(v), 'Spent']} />
+          <Bar isAnimationActive={false} dataKey="paise" fill={NAVY} radius={[6, 6, 0, 0]} maxBarSize={32} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
