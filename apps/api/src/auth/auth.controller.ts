@@ -40,6 +40,7 @@ export class AuthController {
   @Post('auth/login')
   async login(@Body(zbody(loginSchema)) body: LoginInput, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const s = await this.auth.login(body, { ip: req.ip, ua: req.headers['user-agent'] });
+    if ('challenge' in s) return { ok: false, twoFactorRequired: true, challenge: s.challenge };
     res.cookie(SESSION_COOKIE, s.token, cookieOpts(s.maxAgeMs));
     return { ok: true, token: s.token };
   }

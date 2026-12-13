@@ -94,6 +94,17 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 | POST | /orgs/:orgId/lab/check-in | lab STAFF | Booking code lookup; returns a masked name |
 | GET | /lab/bookings/:id/rx-file | lab STAFF | The prescription the member attached; logged |
 | POST | /lab/bookings/:id/{rx,status,report} | lab STAFF | Check the prescription (rejecting refunds); collected / processing / no-show; release results with optional signed file |
+| GET/POST | /support/tickets[?kind=] | signed in | A member's own requests, chats (one open at a time) and grievances; deadlines set by kind |
+| GET | /support/tickets/:id | owner or support | Non-owners get 404; staff views are audited |
+| POST | /support/tickets/:id/{messages,status,rating} | owner or support | Encrypted messages; resolving needs a note; one rating |
+| GET | /admin/support/queue?kind=&status=&mine=1&overdue=1, /admin/support/stats | SUPPORT_AGENT, admins | Desk ordered by reply deadline; 30-day figures |
+| POST | /admin/support/tickets/:id/assign | SUPPORT_AGENT, admins | Assign to self |
+| GET | /me/privacy | signed in | Data held, consents, record views, shares, export and deletion state |
+| GET/POST | /me/exports, GET /me/exports/:id/file | signed in | JSON copy of the member's data; 1 per 10 min; 7-day link |
+| POST | /me/deletion, /me/deletion/cancel | signed in | Confirm with "DELETE"; 14 days to cancel |
+| GET/POST | /admin/privacy/deletions, /admin/privacy/deletions/process | support (read), admins (process) | Erases due requests |
+| GET/POST | /me/2fa, /me/2fa/{setup,enable,disable,backup-codes} | signed in | Authenticator app (TOTP) and 8 single-use backup codes |
+| POST | /auth/login/2fa | public (throttled) | `{challenge, code}`; password and mobile-code sign-in return `{twoFactorRequired, challenge}` instead of a session when 2FA is on |
 
 ## Real-time
-socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated`, `availability.changed` and `tele.updated`. Payloads carry ids only; clients refetch through REST, so authorisation always applies.
+socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated`, `availability.changed` `tele.updated` and `support.updated` (support agents also join a `support` room). Payloads carry ids only; clients refetch through REST, so authorisation always applies.

@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field, Input, Notice } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { AuthShell } from '@/components/auth-shell';
+import { TwoFactorStep, type TwoFactorChallenge } from '@/components/two-factor-step';
 
 const DEMO = ['member', 'hospital', 'lab', 'equipment', 'agency', 'doctor', 'admin'];
 
@@ -17,15 +18,20 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [challenge, setChallenge] = useState<string | null>(null);
+  async function finish() {
+    await qc.invalidateQueries();
+    const next = params.get('next');
+    router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/member');
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await api('/auth/login', { body: { email, password } });
-      await qc.invalidateQueries();
-      const next = params.get('next');
-      router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/member');
+      const r = await api<TwoFactorChallenge>('/auth/login', { body: { email, password } });
+      if (r?.twoFactorRequired && r.challenge) { setChallenge(r.challenge); return; }
+      await finish();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -35,6 +41,7 @@ function LoginForm() {
   return (
     <AuthShell title="Welcome back" subtitle="Members, providers and HNW administrators use the same sign-in.">
       <Card className="p-6 sm:p-7">
+        {challenge ? <TwoFactorStep challenge={challenge} onDone={finish} onCancel={() => { setChallenge(null); setPassword(''); }} /> : <>
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Field label="Email" htmlFor="email" required>
             <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -47,6 +54,7 @@ function LoginForm() {
         </form>
         <Link href="/auth/mobile-otp" className="mt-3 flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-navy ring-1 ring-navy-100 hover:bg-soft">Sign in with mobile OTP</Link>
         <p className="mt-5 text-center text-sm text-slate-600">New to HNW? <Link href="/register" className="font-semibold text-orange-600 hover:underline">Create an account</Link></p>
+        </>}
       </Card>
       <div className="mt-5 rounded-2xl border border-dashed border-navy-100 bg-white/60 p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Demo accounts (sample data)</p>

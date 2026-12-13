@@ -76,14 +76,23 @@ export class StorageService {
     if (bytes.length > MAX_UPLOAD_BYTES) throw new BadRequestException('Files can be at most 5 MB');
     const real = sniffMime(bytes);
     if (!real || !(UPLOAD_MIME as readonly string[]).includes(real) || real !== upload.mime) throw new BadRequestException('Only PDF, PNG or JPEG files are accepted');
+    return this.store_(bytes, upload.name, real, owner, tx);
+  }
+
+  /** Stores a file HNW generated itself (for example a data export). No upload type check: the content is trusted. */
+  saveGenerated(bytes: Buffer, name: string, mime: string, owner: { userId?: string; orgId?: string }, tx?: Tx) {
+    return this.store_(bytes, name, mime, owner, tx);
+  }
+
+  private async store_(bytes: Buffer, rawName: string, mime: string, owner: { userId?: string; orgId?: string }, tx?: Tx) {
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', key(), iv);
     const ct = Buffer.concat([c.update(bytes), c.final()]);
     const storageKey = `f_${randomBytes(18).toString('hex')}`;
     await this.store.put(storageKey, Buffer.concat([iv, c.getAuthTag(), ct]));
-    const name = upload.name.replace(/[^\w .()-]/g, '_').slice(0, 120);
+    const name = rawName.replace(/[^\w .()-]/g, '_').slice(0, 120);
     return (tx ?? this.prisma).storedFile.create({
-      data: { storageKey, name, mime: real, sizeBytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), ownerUserId: owner.userId, orgId: owner.orgId },
+      data: { storageKey, name, mime, sizeBytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), ownerUserId: owner.userId, orgId: owner.orgId },
     });
   }
 

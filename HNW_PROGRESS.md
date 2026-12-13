@@ -157,8 +157,31 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 
 **Known gaps:** file storage uses an encrypted local disk until a cloud store is chosen (`STORAGE_PROVIDER`); no malware scanning of uploads; doctors can't order tests from a consultation yet; no SMS/email reminders; equipment capacity isn't linked to lab slots.
 
+## 3g. Milestone report — Module 28 Support, Safety & Security, with the admin support desk (M26)
+**Completed screens (10 newly working, 147 of 469 total now implemented, 11 partial):**
+* **Module 28 (all 10):** Help Center, Support Ticket, Live Chat, Grievance Tracker, Emergency Directory, Privacy Dashboard, Data Export, Data Deletion, Device Sessions (built earlier), Two-Factor Authentication.
+* **Module 26:** Support (the support desk at `/admin/marketplace/support`), plus an account deletion queue at `/admin/marketplace/privacy`.
+* A two-factor step on password sign-in and mobile-code sign-in.
+* A go-live checklist, `docs/go-live-checklist.md`: every test-mode service and the setting to change when a real provider is chosen.
+
+**Functional APIs:** `/support/tickets...`, `/admin/support/...`, `/me/privacy`, `/me/exports...`, `/me/deletion...`, `/admin/privacy/...`, `/me/2fa...` and `/auth/login/2fa`; see `docs/api-specification.md`.
+
+**Database changes:** migrations `support_privacy` and `totp_replay_guard`. New tables SupportTicket, SupportMessage, DataExport and DeletionRequest; User gains two-factor fields and `deletedAt`.
+
+**Rules enforced:**
+* Response and resolution deadlines: requests 24 h / 7 days, chats 1 h / 2 days, grievances acknowledged in 48 h and resolved in 30 days (Consumer Protection (E-Commerce) Rules 2020). Overdue items are flagged on the desk.
+* Subjects and messages are encrypted. Members see only their own requests (others get 404); every staff view is audited; updates arrive live.
+* One open chat per member. Resolving needs a note; a member reply reopens a resolved request; closed requests take no replies; one rating per request.
+* Two-factor sign-in uses standard authenticator codes (RFC 6238, checked against the RFC test vectors). A code can't be reused, eight single-use backup codes are stored hashed, no session cookie is issued until the second step passes, and turning it on signs out other devices.
+* Data export: one JSON file of everything held about the member, decrypted, secrets left out; one export per 10 minutes; the download lasts 7 days.
+* Account deletion: 14 days to cancel. The account owner of a provider organisation must hand it over first. On deletion, vault records and files, shares, sessions, notifications and optional consents are removed and the account is anonymised; payment, tax and clinical records are kept without the member's name, as the law requires.
+
+**Tests:** 85 API integration tests (9 new), domain unit tests, 169/169 E2E checks, including a full two-factor sign-in in the browser, grievance deadlines, and members being refused the support queue.
+
+**Known gaps:** a real, named Grievance Officer must be appointed; deletion runs when an admin presses a button rather than nightly; no email notice when an export is ready (needs an email provider); account recovery is still to build.
+
 ## 4. Next implementation tasks
-1. Phase 1 remaining foundation: email verification, 2FA, account recovery, family members and family cards, membership tax invoice and refunds.
+1. Phase 1 remaining foundation (Modules 02 and 04): email verification, account recovery, family members and family cards, membership tax invoice and refunds.
 2. Use the new storage adapter for provider credential documents.
 3. Email and SMS notifications.
 4. Malware scanning for uploads, and doctor-ordered diagnostics from a consultation.
@@ -166,4 +189,4 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 6. A Redis socket adapter, a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records and the shared foundation are implemented and verified; 321 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, and the shared foundation are implemented and verified; 311 screens are still planned.

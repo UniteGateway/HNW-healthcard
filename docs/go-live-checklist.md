@@ -1,0 +1,53 @@
+# Go-live checklist
+
+HNW runs today with **test-mode stand-ins** for every outside service, so nothing real is charged, sent or stored outside the server. Each stand-in sits behind an adapter: going live means writing a real adapter for the provider you choose, setting its environment variable, and adding the provider's keys to the secrets manager. No screen or workflow changes.
+
+Every adapter refuses to start in an unsafe way. An unknown provider name gives an "unconfigured" adapter that fails loudly instead of pretending to work. The test-mode SMS adapter is refused when `NODE_ENV=production`.
+
+## 1. Outside services you choose
+
+| # | Service | Setting today | Used for | To go live | Options (recommendation in bold) |
+|---|---|---|---|---|---|
+| 1 | Payment gateway | `PAYMENT_GATEWAY=sandbox` | Memberships, OPD-free bookings, teleconsults, lab tests, marketplace advances; refunds; partner payouts | Merchant agreement and KYC; adapter implementing `charge`, `refund`, `payout` (`apps/api/src/finance/payment-gateway.ts`); webhook secret; settlement bank account | **Razorpay** (Route for payouts), Cashfree, PayU |
+| 2 | SMS | `SMS_PROVIDER=sandbox` | Sign-in and verification codes, account recovery, reminders | DLT registration (TRAI) of sender ID and templates; adapter for `send` (`apps/api/src/account/sms-gateway.ts`) | **MSG91**, Gupshup, Twilio |
+| 3 | Email | `EMAIL_PROVIDER=sandbox` | Email verification, receipts, notices, data-export ready (no email is sent today: the member sees the export on screen) | Verified sending domain (SPF, DKIM, DMARC); adapter for `send` | **Amazon SES (Mumbai)**, SendGrid, Postmark |
+| 4 | Video calls | `VIDEO_PROVIDER=sandbox` | Telemedicine audio and video | Account and keys; adapter issuing room tokens (`apps/api/src/tele/video-provider.ts`) | **100ms** (India hosting), Agora, Twilio Video |
+| 5 | File storage | `STORAGE_PROVIDER=local`, `STORAGE_DIR` | Lab reports, medical records, data exports | Private bucket in India with versioning; adapter for `put`, `get`, `delete` (`apps/api/src/storage/storage.service.ts`). Files stay encrypted by HNW before upload | **Amazon S3 (Mumbai)**, GCS Mumbai, Azure India |
+| 6 | Malware scanning | none | Every uploaded file | Scan before a file is accepted | ClamAV container, or the storage provider's scanner |
+| 7 | Hosting and database | local containers | Everything | Managed PostgreSQL with point-in-time recovery, two API instances, TLS, backups, monitoring | **AWS Mumbai** (RDS + ECS/Fargate) |
+| 8 | Redis | not used | Live updates across several API servers; shared rate limits | Managed Redis; enable the socket.io Redis adapter | ElastiCache, Upstash |
+| 9 | Maps (optional) | none | Map views of hospitals and labs | API key restricted to your domains | Google Maps, MapmyIndia, Mapbox |
+| 10 | Courier (physical cards) | test-mode tracking | Physical membership card delivery | Courier account and tracking webhook | Shiprocket, Delhivery |
+
+## 2. Secrets to create (never commit them)
+
+| Variable | What it is | Notes |
+|---|---|---|
+| `JWT_SECRET` | Signs sign-in sessions and hashes codes | At least 32 random bytes |
+| `PHI_ENCRYPTION_KEY` | Encrypts patient data and files (AES-256-GCM) | 32 bytes, base64. Keep in a key manager (AWS KMS). **Losing it makes stored health data unreadable**; plan rotation before launch |
+| Provider keys | One set per service above | In the secrets manager, read at start-up |
+
+## 3. Business settings to confirm
+
+| Setting | Where | Current value |
+|---|---|---|
+| Platform fee | Per provider organisation; default in `packages/validation` | 10% plus 18% GST on the fee |
+| HNW GSTIN and state | `HNW_GSTIN`, `HNW_STATE` | empty, Maharashtra |
+| Membership prices | Admin → Membership plans | Marked "Indicative" until approved |
+| Elite tier | Admin → Membership plans | Proposed; only a super administrator can launch it |
+| Partner agreements | Admin → Agreements | Benefits stay off until an agreement is signed and active |
+| Grievance officer | `docs/security-compliance.md`, Help centre | Placeholder name and email; must be a real, named person |
+
+## 4. Legal and compliance before launch
+
+- Lawyer review of terms of use, privacy notice, consent wording, provider terms and the service agreement template.
+- DPDP Act: name a Data Protection Officer or contact, confirm retention periods, and test the export and deletion flows.
+- Chartered accountant review of GST handling and invoices.
+- Signed agreements with every hospital, lab and doctor whose benefits are shown.
+- Security: penetration test, backup-restore drill, incident response runbook.
+
+## 5. Things never to do in production
+
+- Run `pnpm db:seed` (it creates fictional sample data).
+- Leave any provider on `sandbox`.
+- Share one `PHI_ENCRYPTION_KEY` between test and production.

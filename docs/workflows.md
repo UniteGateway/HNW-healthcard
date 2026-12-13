@@ -61,3 +61,12 @@ A benefit is shown to a member only if HNW provides it itself, or an ACTIVE agre
 4. The lab marks the sample collected (or scan done) within 2 hours of the slot, moves it to processing, enters results against reference ranges, names the verifier and may attach a signed file.
 5. Releasing the report notifies the member, saves a record to their vault and settles the payment (10% fee plus GST on the fee) to the lab.
 6. The member views results, trends and history, and may share records with a doctor for up to 90 days; every view is logged in their consent history.
+
+## Support request and grievance
+Member raises a request, chat or grievance → deadlines are set by kind → an agent assigns it and replies (first response recorded) → the member may reply, which reopens a resolved request → the agent resolves with a note → the member closes it or it stays resolved, and may rate it once. Grievances must be acknowledged within 48 hours and resolved within 30 days; overdue items are flagged.
+
+## Data export and account deletion
+Export: member asks → a JSON file of everything held is generated, encrypted at rest → downloadable for 7 days. Deletion: member types DELETE → 14 days to cancel → when due, an administrator processes it (nightly job in production) → vault, shares, sessions and optional consents removed, account anonymised; payment, tax and clinical records kept without the name.
+
+## Two-factor sign-in
+Member scans a QR code → confirms a code → receives 8 backup codes, other devices signed out. At sign-in, password or mobile code → challenge (no session) → authenticator or backup code → session.

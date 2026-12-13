@@ -112,7 +112,7 @@ export class AccountService {
     const user = await this.prisma.user.findUnique({ where: { id: ch.userId! } });
     if (!user || user.disabledAt || user.phone !== input.phone || !user.phoneVerifiedAt) throw new UnauthorizedException('The code is incorrect or has expired. Request a new code.');
     await this.audit.log({ actorUserId: user.id, action: 'auth.login_otp', entityType: 'User', entityId: user.id, ipHash: hashIp(meta.ip) });
-    return this.auth.issueSessionFor(user.id, meta);
+    return this.auth.startSession(user, meta);
   }
 
   async verifyPhone(user: AuthUser, input: OtpVerifyInput) {

@@ -82,3 +82,9 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 * **StoredFile**: encrypted blob reference (`storageKey`), name, MIME type, size and SHA-256.
 * **MedicalRecord**: the member's vault; kind, source (UPLOAD / HNW_LAB / HNW_TELE), encrypted notes, optional file, soft delete.
 * **RecordShare** → **RecordShareItem**: records shared with one doctor until an expiry or revocation, each backed by a ConsentRecord. **RecordAccess**: every view by a lab or doctor.
+
+## Support & privacy
+* **SupportTicket**: unique `code` (HNW-SR-/CH-/GR-); kind TICKET / CHAT / GRIEVANCE; category; `subjectCipher` (encrypted); optional reference; status OPEN → IN_PROGRESS ⇄ AWAITING_MEMBER → RESOLVED → CLOSED; `respondBy`, `resolveBy`, `firstResponseAt`, `resolvedAt`, `closedAt`; optional assignee; rating once. **SupportMessage**: `bodyCipher`, `fromStaff`, `system`.
+* **DataExport**: a stored, encrypted JSON file for one member; status READY / EXPIRED; expires after 7 days.
+* **DeletionRequest**: REQUESTED → COMPLETED or CANCELLED; `scheduledFor` 14 days after the request.
+* **User** two-factor fields: `totpCipher` (encrypted secret), `totpEnabledAt`, `totpLastStep` (stops a code being reused), `totpBackupHashes` (hashed single-use codes); `deletedAt` for anonymised accounts.

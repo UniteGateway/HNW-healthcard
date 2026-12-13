@@ -288,6 +288,74 @@ for (const who of ['lab', 'equipment', 'agency', 'doctor']) {
   await s.ctx.close();
 }
 
+console.log('Support, privacy & security');
+{
+  await visit(mem, '/support', /How can we help\?/, 'help centre');
+  await visit(mem, '/support/emergency-directory', /Call now/, 'emergency directory');
+  ok(await mem.page.locator('a[href="tel:112"]').count() > 0, 'emergency directory links to 112');
+  const created = await mem.page.request.post(`${BASE}/api/support/tickets`, { data: { kind: 'TICKET', category: 'PAYMENT_REFUND', subject: 'E2E refund question (sample)', message: 'Checking when my refund will arrive. Sample E2E ticket.' } });
+  ok(created.ok(), `member raises a support request (${created.status()})`);
+  const tk = created.ok() ? await created.json() : null;
+  await visit(mem, '/support/support-ticket', /E2E refund question/, 'support requests list');
+  if (tk) await visit(mem, `/support/tickets/${tk.id}`, /Resolve by/, 'support ticket thread');
+  await visit(mem, '/support/live-chat', /Live chat/, 'live chat');
+  const gr = await mem.page.request.post(`${BASE}/api/support/tickets`, { data: { kind: 'GRIEVANCE', category: 'PROVIDER_CONDUCT', subject: 'E2E grievance (sample)', message: 'Sample grievance raised by the automated check.' } });
+  ok(gr.ok(), 'member files a grievance');
+  if (gr.ok()) { const g = await gr.json(); ok(new Date(g.resolveBy) - new Date(g.createdAt) >= 29 * 86400000, 'grievance resolution deadline is 30 days'); }
+  await visit(mem, '/support/grievance-tracker', /E2E grievance/, 'grievance tracker');
+  await visit(mem, '/support/privacy-dashboard', /What HNW holds about you/, 'privacy dashboard');
+  await visit(mem, '/support/data-export', /Make a new copy/, 'data export');
+  await visit(mem, '/support/data-deletion', /What the law requires us to keep/, 'data deletion');
+  ok(await mem.page.getByRole('button', { name: /Schedule deletion/ }).isDisabled(), 'deletion needs typed confirmation');
+  await visit(mem, '/support/two-factor-authentication', /Two-factor sign-in/, 'two-factor settings');
+  ok(mem.errors.length === 0, `no console errors (support pages): ${mem.errors.slice(0, 2).join(' | ')}`);
+
+  // Full two-factor sign-in with a second member: turn on, sign in with a code, turn off.
+  const { createHmac } = await import('node:crypto');
+  const b32 = (str) => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const c of str.replace(/=+$/, '')) bits += A.indexOf(c).toString(2).padStart(5, '0'); const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); };
+  const totp = (secret, step = Math.floor(Date.now() / 30000)) => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(step)); const h = createHmac('sha1', b32(secret)).update(b).digest(); const o = h[19] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0'); };
+  const m5 = await session('member5@hnw-demo.example');
+  const st = await (await m5.page.request.get(`${BASE}/api/me/2fa`)).json();
+  if (st.enabled) ok(true, 'two-factor already on for member5 (previous run)');
+  else {
+    const setup = await (await m5.page.request.post(`${BASE}/api/me/2fa/setup`)).json();
+    const en = await m5.page.request.post(`${BASE}/api/me/2fa/enable`, { data: { code: totp(setup.secret) } });
+    ok(en.ok(), 'member turns on two-factor sign-in');
+    const m5b = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const p = await m5b.newPage();
+    await p.goto(`${BASE}/login`);
+    await p.getByLabel('Email').fill('member5@hnw-demo.example');
+    await p.getByLabel('Password').fill(PASSWORD);
+    await p.getByRole('button', { name: /sign in/i }).click();
+    ok(await p.getByLabel('Authenticator code').waitFor({ timeout: 10000 }).then(() => true, () => false), 'sign-in asks for the authenticator code');
+    ok((await m5b.cookies()).every((c) => !/session|hnw/i.test(c.name)), 'no session cookie before the second step');
+    // The code used to enable cannot be replayed; wait for the next 30-second step.
+    await p.waitForTimeout(31000 - (Date.now() % 30000));
+    await p.getByLabel('Authenticator code').fill(totp(setup.secret));
+    await p.getByRole('button', { name: /Verify and sign in/ }).click();
+    ok(await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }).then(() => true, () => false), 'signs in after the authenticator code');
+    const off = await p.request.post(`${BASE}/api/me/2fa/disable`, { data: { code: (await en.json()).backupCodes[0] } });
+    ok(off.ok(), 'a backup code turns two-factor sign-in off');
+    await m5b.close();
+  }
+  await m5.ctx.close();
+
+  const sup = await session('support@hnw-demo.example');
+  await visit(sup, '/admin/marketplace/support', /Support desk/, 'admin support desk');
+  if (tk) {
+    await visit(sup, `/admin/marketplace/support/${tk.id}`, /E2E refund question/, 'admin support ticket');
+    const rep = await sup.page.request.post(`${BASE}/api/support/tickets/${tk.id}/messages`, { data: { message: 'Thanks — your refund was started today. Sample reply.' } });
+    ok(rep.ok(), 'support agent replies');
+    const after = await (await mem.page.request.get(`${BASE}/api/support/tickets/${tk.id}`)).json();
+    ok(after.status === 'IN_PROGRESS' && after.firstResponseAt, 'reply records the first response');
+  }
+  await visit(sup, '/admin/marketplace/privacy', /Account deletion requests/, 'admin privacy requests');
+  const other = await (await mem.page.request.get(`${BASE}/api/admin/support/queue`)).status();
+  ok(other === 403, 'members cannot open the support queue');
+  ok(sup.errors.length === 0, `no console errors (support desk): ${sup.errors.slice(0, 2).join(' | ')}`);
+  await sup.ctx.close();
+}
+
 console.log('Admin');
 const adm = await session('admin@hnw-demo.example');
 await visit(adm, '/admin/marketplace', /Marketplace operations/, 'admin overview');

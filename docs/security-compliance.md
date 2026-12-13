@@ -28,11 +28,13 @@
 
 * **Labs & medical records** — patient details, prescriptions, results and vault notes are encrypted; files are encrypted at rest (AES-256-GCM) and accepted only when their bytes are a real PDF, PNG or JPEG, up to 5 MB, served with `no-store` and `nosniff`. Only the patient and the lab's staff can open a booking; support sees "restricted" and no report; other labs get 404. Every lab or doctor view of a record is written to an access log the member can see. Sharing needs explicit consent (a ConsentRecord), is limited to 90 days and can be revoked. Scans are never done without a checked prescription.
 
+* **Support, privacy & security (Module 28)** — two-factor sign-in with an authenticator app (RFC 6238): the secret is encrypted, a used code can't be replayed, backup codes are hashed and single-use, no session is issued until the second step passes, and turning it on revokes other sessions. Support subjects and messages are encrypted; members see only their own requests; staff views are audited. Grievances follow the E-Commerce Rules timelines (acknowledge in 48 h, resolve in 30 days) and name a Grievance Officer (placeholder until appointed). DPDP rights: a privacy dashboard, a downloadable copy of all data (rate-limited, 7-day link, `no-store`), and account erasure after a 14-day cooling-off period that keeps only legally required payment, tax and clinical records, de-identified.
+
 ## Gaps before production
-* MFA / 2FA and account recovery (Module 02/28 screens). OTP sign-in exists but uses a sandbox SMS adapter; a real provider is required.
+* Account recovery (Module 02). OTP sign-in exists but uses a sandbox SMS adapter; a real provider is required.
 * Key management: move `PHI_ENCRYPTION_KEY` to KMS; build a key rotation and re-encryption job.
 * Cloud object storage (the encrypted storage adapter currently writes to local disk) and malware scanning of uploads.
-* Data export and deletion workflows (DPDP rights), retention schedules, and a breach-notification runbook.
+* Retention schedules, a scheduled nightly deletion job, a named Grievance Officer, and a breach-notification runbook.
 * CSRF tokens for cookie-authenticated writes (currently mitigated by SameSite=Lax and JSON-only bodies).
 * WAF, a central log pipeline with alerting, a backup/restore drill, and a penetration test.
 * Redis-backed distributed rate limiting for multi-instance deployments.

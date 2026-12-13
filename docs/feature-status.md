@@ -80,5 +80,16 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Equipment capacity | 🟡 | Slot capacity plus marketplace equipment listings |
 | Cloud file storage, malware scan, doctor-ordered tests, reminders | ⬜ | Storage adapter ready (`STORAGE_PROVIDER`) |
 
+## Module 28 — Support, Safety & Security (with M26 support desk)
+| Feature | Status | Notes |
+|---|---|---|
+| Help centre, emergency directory | ✅ | 112/108 on every support page |
+| Support requests, live chat, grievances | ✅ | Encrypted; deadlines and overdue flags; live updates |
+| Support desk for agents | ✅ | Queue, filters, assign, reply, resolve |
+| Privacy dashboard, data export, account deletion | ✅ | 14-day cooling-off; legal records kept de-identified |
+| Two-factor sign-in with backup codes | ✅ | Password and mobile-code sign-in |
+| Device sessions | ✅ | Built in Phase 1 |
+| Email when export is ready; nightly deletion job; named Grievance Officer | ⬜ | Need email provider, worker and appointment |
+
 ## Modules 01–28
 Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

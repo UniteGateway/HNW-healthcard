@@ -46,18 +46,26 @@ enum VerificationStatus {
 }
 
 model User {
-  id              String       @id @default(cuid())
-  email           String       @unique
-  name            String
-  phone           String?
-  phoneVerifiedAt DateTime?
-  city            String?
-  passwordHash    String
-  platformRole    PlatformRole @default(MEMBER)
-  isDemo          Boolean      @default(false)
-  disabledAt      DateTime?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  id               String       @id @default(cuid())
+  email            String       @unique
+  name             String
+  phone            String?
+  phoneVerifiedAt  DateTime?
+  city             String?
+  passwordHash     String
+  platformRole     PlatformRole @default(MEMBER)
+  isDemo           Boolean      @default(false)
+  disabledAt       DateTime?
+  /// Encrypted TOTP secret; two-factor sign-in is on when totpEnabledAt is set.
+  totpCipher       String?
+  totpEnabledAt    DateTime?
+  /// Last accepted 30-second step, so a code cannot be replayed.
+  totpLastStep     Int?
+  /// SHA-256 hashes of unused backup codes.
+  totpBackupHashes String[]     @default([])
+  deletedAt        DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
   sessions         Session[]
   memberships      OrgMembership[]
@@ -73,6 +81,11 @@ model User {
   medicalRecords   MedicalRecord[]
   recordShares     RecordShare[]
   storedFiles      StoredFile[]
+  tickets          SupportTicket[]   @relation("TicketOwner")
+  ticketsAssigned  SupportTicket[]   @relation("TicketAssignee")
+  ticketMessages   SupportMessage[]
+  dataExports      DataExport[]
+  deletionRequests DeletionRequest[]
 }
 
 model Session {
@@ -1572,4 +1585,105 @@ model RecordAccess {
   at           DateTime      @default(now())
 
   @@index([recordId, at])
+}
+
+/**
+ * ============================== Support, privacy and security (Module 28) ==============================
+ */
+enum TicketKind {
+  TICKET
+  CHAT
+  GRIEVANCE
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  AWAITING_MEMBER
+  RESOLVED
+  CLOSED
+}
+
+/// A support request, live chat or grievance. Messages are encrypted because members often describe health details.
+model SupportTicket {
+  id              String           @id @default(cuid())
+  code            String           @unique
+  kind            TicketKind
+  category        String
+  subjectCipher   String
+  reference       String?
+  status          TicketStatus     @default(OPEN)
+  userId          String
+  user            User             @relation("TicketOwner", fields: [userId], references: [id], onDelete: Cascade)
+  assignedToId    String?
+  assignedTo      User?            @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  respondBy       DateTime
+  resolveBy       DateTime
+  firstResponseAt DateTime?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  rating          Int?
+  ratingComment   String?
+  isDemo          Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  messages        SupportMessage[]
+
+  @@index([userId, createdAt])
+  @@index([status, kind])
+}
+
+model SupportMessage {
+  id         String        @id @default(cuid())
+  ticketId   String
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String?
+  author     User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  fromStaff  Boolean       @default(false)
+  /// System notes (status changes) are shown in the thread but written by no one.
+  system     Boolean       @default(false)
+  bodyCipher String
+  createdAt  DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+enum DataExportStatus {
+  READY
+  EXPIRED
+}
+
+/// A copy of the member's data (DPDP right to access), stored encrypted and downloadable for a limited time.
+model DataExport {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    DataExportStatus @default(READY)
+  fileId    String?
+  sizeBytes Int              @default(0)
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum DeletionStatus {
+  REQUESTED
+  CANCELLED
+  COMPLETED
+}
+
+/// A request to delete the account (DPDP right to erasure), carried out after a cooling-off period.
+model DeletionRequest {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status       DeletionStatus @default(REQUESTED)
+  reason       String?
+  scheduledFor DateTime
+  cancelledAt  DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime       @default(now())
+
+  @@index([status, scheduledFor])
 }

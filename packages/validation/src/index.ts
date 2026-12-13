@@ -10,3 +10,4 @@ export * from './membership';
 export * from './opd';
 export * from './tele';
 export * from './labs';
+export * from './support';

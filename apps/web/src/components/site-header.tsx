@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy } from 'lucide-react';
 import { cn } from '@hnw/ui';
 import { isStaff, useLogout, useMe } from '@/lib/session';
 import { LinkButton } from '@/components/link-button';
@@ -121,7 +121,8 @@ function AccountMenu() {
           <Link href="/marketplace/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarClock className="h-4 w-4" /> My bookings</Link>
           <Link href="/partner" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LayoutDashboard className="h-4 w-4" /> Provider portal</Link>
           {isStaff(me) && <Link href="/admin/marketplace" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><ShieldCheck className="h-4 w-4" /> HNW admin console</Link>}
-          <Link href="/auth/consent-management" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Shield className="h-4 w-4" /> Privacy & consent</Link>
+          <Link href="/support/privacy-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Shield className="h-4 w-4" /> Privacy & security</Link>
+          <Link href="/support" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LifeBuoy className="h-4 w-4" /> Help & support</Link>
           <button onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-danger hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
         </div>
       )}
@@ -198,7 +199,7 @@ const FOOT = [
   { h: 'Health', l: [['Infrastructure Marketplace', '/marketplace'], ['Hospitals & OPD', '/hospitals'], ['Telemedicine', '/telemedicine'], ['Labs & Diagnostics', '/diagnostics'], ['Pharmacy', '/pharmacy']] },
   { h: 'Wealth & Lifestyle', l: [['Wealth & Finance', '/wealth'], ['HNWmart', '/mart'], ['Rewards', '/rewards'], ['Wellness', '/wellness'], ['BSquare Children', '/bsquare']] },
   { h: 'Membership', l: [['Plans', '/membership'], ['Compare cards', '/membership/card-comparison'], ['Gift a card', '/gift-a-card'], ['Corporate', '/corporate-membership']] },
-  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Become a partner', '/partner/register'], ['Careers', '/careers'], ['Contact us', '/contact-us'], ['Roadmap', '/roadmap']] },
+  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Become a partner', '/partner/register'], ['Careers', '/careers'], ['Help centre', '/support'], ['Grievances', '/support/grievance-tracker'], ['Emergency numbers', '/support/emergency-directory'], ['Roadmap', '/roadmap']] },
 ];
 
 export function SiteFooter() {

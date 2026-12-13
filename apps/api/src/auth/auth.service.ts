@@ -8,6 +8,9 @@ import type { AuthUser } from '../common/auth.decorators';
 import { hashIp } from '../common/crypto';
 
 const SESSION_DAYS = 7;
+const CHALLENGE_MINUTES = 5;
+
+export type SessionResult = { token: string; maxAgeMs: number } | { twoFactorRequired: true; challenge: string };
 
 @Injectable()
 export class AuthService {
@@ -48,7 +51,27 @@ export class AuthService {
       throw new UnauthorizedException('Incorrect email or password');
     }
     await this.audit.log({ actorUserId: user.id, action: 'auth.login', entityType: 'User', entityId: user.id, ipHash: hashIp(meta.ip) });
-    return this.issueSession(user.id, meta);
+    return this.startSession(user, meta);
+  }
+
+  /**
+   * After the first factor: issues a session, or — when the member has two-factor sign-in on — a short-lived signed
+   * challenge that must be completed with an authenticator or backup code.
+   */
+  async startSession(user: { id: string; totpEnabledAt: Date | null }, meta: { ip?: string; ua?: string }): Promise<SessionResult> {
+    if (!user.totpEnabledAt) return this.issueSession(user.id, meta);
+    const challenge = await this.jwt.signAsync({ sub: user.id, purpose: '2fa' }, { expiresIn: `${CHALLENGE_MINUTES}m` });
+    return { twoFactorRequired: true, challenge };
+  }
+
+  /** Reads a two-factor challenge; returns the user id or null. */
+  async readChallenge(challenge: string): Promise<string | null> {
+    try {
+      const p = await this.jwt.verifyAsync<{ sub: string; purpose?: string }>(challenge);
+      return p.purpose === '2fa' ? p.sub : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Issues a session for a user already authenticated by another factor (e.g. OTP). */
@@ -80,6 +103,8 @@ export class AuthService {
     } catch {
       return null;
     }
+    // Two-factor challenges carry no session id and must never work as a session.
+    if (typeof payload.sid !== 'string' || typeof payload.sub !== 'string') return null;
     const session = await this.prisma.session.findUnique({
       where: { id: payload.sid },
       include: { user: { include: { memberships: { include: { org: true } } } } },

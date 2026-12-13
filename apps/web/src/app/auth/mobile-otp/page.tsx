@@ -8,6 +8,7 @@ import { Button, Card, Field, Input, Notice } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { useMe } from '@/lib/session';
 import { AuthShell } from '@/components/auth-shell';
+import { TwoFactorStep, type TwoFactorChallenge } from '@/components/two-factor-step';
 
 interface OtpSent { ok: boolean; expiresInSeconds: number; devCode?: string }
 
@@ -21,6 +22,7 @@ function OtpFlow() {
   const [code, setCode] = useState('');
   const [sent, setSent] = useState<OtpSent | null>(null);
   const [left, setLeft] = useState(0);
+  const [challenge, setChallenge] = useState<string | null>(null);
   useEffect(() => {
     if (!left) return;
     const t = setTimeout(() => setLeft((l) => l - 1), 1000);
@@ -28,15 +30,18 @@ function OtpFlow() {
   }, [left]);
   const send = useMutation({ mutationFn: () => api<OtpSent>('/auth/otp/request', { body: { phone, purpose } }), onSuccess: (r) => { setSent(r); setLeft(30); setCode(''); } });
   const verify = useMutation({
-    mutationFn: () => api('/auth/otp/verify', { body: { phone, purpose, code } }),
-    onSuccess: async () => {
+    mutationFn: () => api<TwoFactorChallenge>('/auth/otp/verify', { body: { phone, purpose, code } }),
+    onSuccess: async (r) => {
+      if (r?.twoFactorRequired && r.challenge) { setChallenge(r.challenge); return; }
       await qc.invalidateQueries();
       router.push(me ? '/member' : next && next.startsWith('/') && !next.startsWith('//') ? next : '/member');
     },
   });
   return (
     <Card className="p-6 sm:p-7">
-      {!sent ? (
+      {challenge ? (
+        <TwoFactorStep challenge={challenge} onCancel={() => { setChallenge(null); setSent(null); verify.reset(); }} onDone={async () => { await qc.invalidateQueries(); router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/member'); }} />
+      ) : !sent ? (
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
           <Field label="Mobile number" htmlFor="phone" hint="Indian mobile number. Standard SMS rates may apply." required>
             <div className="flex">

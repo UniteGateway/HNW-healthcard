@@ -31,6 +31,7 @@ export class AccountController {
       return this.svc.verifyPhone(req.user, body);
     }
     const s = await this.svc.verifyOtpLogin(body, { ip: req.ip, ua: req.headers['user-agent'] });
+    if ('challenge' in s) return { ok: false, twoFactorRequired: true, challenge: s.challenge };
     res.cookie(SESSION_COOKIE, s.token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: s.maxAgeMs, path: '/' });
     return { ok: true, token: s.token };
   }

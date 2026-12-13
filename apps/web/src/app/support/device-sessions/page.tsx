@@ -1,7 +1,7 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Laptop, Smartphone } from 'lucide-react';
-import { Badge, Button, Card, ErrorState, LoadingBlock, Notice } from '@hnw/ui';
+import { Badge, Button, Card, ErrorState, LoadingBlock, Notice, PageHeader } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth } from '@/lib/session';
 import { ago, fmtDateTime } from '@/lib/format';
@@ -47,9 +47,8 @@ function Sessions() {
 
 export default function DeviceSessionsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange">Security</p>
-      <h1 className="mb-6 text-3xl font-bold tracking-tight text-navy">Devices & sessions</h1>
+    <div className="max-w-3xl">
+      <PageHeader eyebrow="Security" title="Devices & sessions" description="Everywhere you are signed in to HNW." />
       <RequireAuth>{() => <Sessions />}</RequireAuth>
     </div>
   );
