@@ -141,3 +141,6 @@ socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `
 
 ## Public website
 Public: `GET /site/content?kind=&category=&when=upcoming|past&page=`, `GET /site/content/:slug`, `GET /site/network`, `GET /site/doctors`, `POST /site/enquiries` (rate-limited, honeypot field `website` must be empty, `consent: true` required). Admin (`content.manage`): `GET/POST /admin/content`, `PATCH /admin/content/:id`, `POST /admin/content/:id/status`. Admin (`enquiries.handle`): `GET /admin/enquiries`, `GET /admin/enquiries/:id` (audited), `POST /admin/enquiries/:id/status`.
+
+## Hospital and doctor practice tools
+Hospital (org ADMIN or above): `PATCH /orgs/:orgId/profile`, `GET/POST /orgs/:orgId/staff`, `PATCH/DELETE /orgs/:orgId/staff/:id`, `GET /orgs/:orgId/patient-access?days=&staff=`, `GET /orgs/:orgId/billing?months=`. Doctor: `GET /doctor/me`, `PATCH /doctor/me/profile`, `GET /doctor/calendar?from=&days=` (≤31), `GET /doctor/analytics`, `GET /doctor/test-orders`, `GET/POST /doctor/visits/:source(tele|opd)/:id/test-orders`, `POST /doctor/test-orders/:id/cancel`. Member: `GET /member/test-orders`, `GET /member/test-orders/:id`. A test-order code (`HNW-TO-…`) is accepted as `rxCode` in lab booking.

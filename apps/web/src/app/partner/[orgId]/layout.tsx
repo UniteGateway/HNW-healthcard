@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BedDouble, CalendarClock, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Send, Star, Stethoscope, Users } from 'lucide-react';
+import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Receipt, Send, ShieldCheck, Star, Stethoscope, Users } from 'lucide-react';
 import { ErrorState, LoadingBlock, Notice, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, isStaff, type Me } from '@/lib/session';
@@ -37,7 +37,13 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
     ...(['HOSPITAL', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE'].includes(org.type) ? [{ href: `${base}/professionals`, label: org.type === 'DOCTOR_PRACTICE' ? 'My credentials' : 'Professionals', icon: Users }] : []),
     ...(org.type === 'HOSPITAL' || org.type === 'DIAGNOSTIC_LAB' ? [{ href: `${base}/outgoing`, label: 'Hire from others (B2B)', icon: Send }] : []),
     { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },
-    ...(ctx.canAdmin || isStaff(me) ? [{ href: `${base}/finance`, label: 'Payments & settlements', icon: IndianRupee }] : []),
+    { href: `${base}/profile`, label: 'Profile', icon: Building2 },
+    ...(ctx.canAdmin || isStaff(me) ? [
+      { href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck },
+      { href: `${base}/patient-access`, label: 'Patient access log', icon: Eye },
+      { href: `${base}/finance`, label: 'Payments & settlements', icon: IndianRupee },
+      { href: `${base}/billing`, label: 'Billing statement', icon: Receipt },
+    ] : []),
     { href: `${base}/performance`, label: 'Ratings & performance', icon: Star },
     { href: `${base}/analytics`, label: 'Utilisation & revenue', icon: BarChart3 },
   ];

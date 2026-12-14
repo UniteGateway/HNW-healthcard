@@ -14,3 +14,4 @@ export * from './support';
 export * from './member';
 export * from './admin';
 export * from './site';
+export * from './practice';

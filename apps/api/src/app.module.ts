@@ -31,6 +31,8 @@ import { SuperAdminController } from './superadmin/superadmin.controller';
 import { SuperAdminService } from './superadmin/superadmin.service';
 import { FraudService } from './superadmin/fraud.service';
 import { SiteController } from './site/site.controller';
+import { PracticeController } from './practice/practice.controller';
+import { PracticeService } from './practice/practice.service';
 import { SiteService } from './site/site.service';
 import { AdminController } from './admin/admin.controller';
 import { MembershipService } from './membership/membership.service';
@@ -90,7 +92,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     BookingsController,
     AnalyticsController,
     AdminController,
-    SuperAdminController, SiteController,
+    SuperAdminController, SiteController, PracticeController,
     MembershipController,
     OpdController,
     TeleController,
@@ -115,7 +117,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     BookingsService,
     AnalyticsService,
     AdminService,
-    SuperAdminService, SiteService,
+    SuperAdminService, SiteService, PracticeService,
     FraudService,
     MembershipService,
     OpdService,

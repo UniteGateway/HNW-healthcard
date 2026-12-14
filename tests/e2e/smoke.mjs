@@ -543,6 +543,72 @@ ok(adm.errors.length === 0, `no console errors (super admin pages): ${adm.errors
   await sa.ctx.close();
 }
 
+console.log('Hospital & doctor practice tools (M16, M17)');
+{
+  const h = await session('hospital@hnw-demo.example');
+  const hm = await (await h.page.request.get(`${BASE}/api/me`)).json();
+  const hb = `/partner/${hm.organizations[0].id}`;
+  await visit(h, `${hb}/profile`, /Public details/, 'hospital profile');
+  await h.page.getByRole('button', { name: 'Save changes' }).click();
+  ok(await h.page.getByText('Saved.').waitFor({ timeout: 10000 }).then(() => true, () => false), 'hospital profile saves');
+  await visit(h, `${hb}/staff`, /What each role can do/, 'staff & permissions');
+  ok(await h.page.getByText('(you)').count() > 0, 'staff list marks the signed-in person');
+  await h.page.getByLabel('Email').fill('nobody-here@example.com');
+  await h.page.getByRole('button', { name: 'Add' }).click();
+  ok(await h.page.getByText(/No active HNW account/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'adding an unknown email explains what to do');
+  await visit(h, `${hb}/patient-access`, /Patient access log/, 'patient access log');
+  ok(!(await h.page.content()).includes('Aarav Sharma'), 'patient access log shows no patient names');
+  await visit(h, `${hb}/billing`, /Monthly statement/, 'billing statement');
+  for (const pth of [`${hb}/staff`, `${hb}/billing`, `${hb}/patient-access`, `${hb}/profile`]) {
+    await h.page.setViewportSize({ width: 390, height: 844 });
+    await h.page.goto(`${BASE}${pth}`); await h.page.waitForLoadState('networkidle');
+    const ov = await h.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(ov <= 1, `no horizontal overflow on mobile ${pth.replace(/c[a-z0-9]{20,}/, ':org')} (${ov}px)`);
+  }
+  ok(h.errors.length === 0, `no console errors (hospital practice pages): ${h.errors.slice(0, 2).join(' | ')}`);
+  await h.ctx.close();
+
+  const d = await session('opd-doctor@hnw-demo.example');
+  await visit(d, '/portal/doctor/verification', /Your documents/, 'doctor verification');
+  await visit(d, '/portal/doctor/profile', /Public profile/, 'doctor profile');
+  await d.page.getByRole('button', { name: 'Save profile' }).click();
+  ok(await d.page.getByText(/Saved\. Patients see/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'doctor profile saves');
+  await visit(d, '/portal/doctor/calendar', /This week/, 'doctor calendar');
+  await visit(d, '/portal/doctor/analytics', /Consultations by month/, 'doctor analytics');
+  ok(!(await d.page.content()).toLowerCase().includes('prescriptions issued'), 'doctor analytics has no prescribing counts');
+  await visit(d, '/portal/doctor/test-orders', /HNW-TO-9/, 'doctor test orders');
+  for (const pth of ['/portal/doctor/calendar', '/portal/doctor/analytics', '/portal/doctor/verification']) {
+    await d.page.setViewportSize({ width: 390, height: 844 });
+    await d.page.goto(`${BASE}${pth}`); await d.page.waitForLoadState('networkidle');
+    const ov = await d.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(ov <= 1, `no horizontal overflow on mobile ${pth} (${ov}px)`);
+  }
+  await d.page.setViewportSize({ width: 1280, height: 900 });
+  const hist = await (await d.page.request.get(`${BASE}/api/tele/doctor/history`)).json();
+  const list = Array.isArray(hist) ? hist : hist.items ?? [];
+  const recent = list.find((c) => c.status === 'COMPLETED' && c.completedAt && Date.now() - Date.parse(c.completedAt) < 6 * 86_400_000);
+  if (recent) {
+    await d.page.goto(`${BASE}/portal/doctor/consultations/${recent.id}`);
+    await d.page.getByRole('button', { name: 'Order tests' }).click();
+    await d.page.getByLabel('Test 1', { exact: true }).fill(`Vitamin D ${Date.now() % 1000}`);
+    await d.page.getByLabel('Clinical reason').fill('Fatigue and bone pain');
+    await d.page.getByRole('button', { name: 'Issue order' }).click();
+    ok(await d.page.getByText(/HNW-TO-\d{6}/).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'doctor issues a test order from a consultation');
+    // Tidy up: cancel the order this test created so the sample data stays clean.
+    const mineNow = await (await d.page.request.get(`${BASE}/api/doctor/test-orders`)).json();
+    const made = mineNow.find((o) => o.status === 'ISSUED' && o.items.some((i) => i.name.startsWith('Vitamin D ')));
+    if (made) ok((await d.page.request.post(`${BASE}/api/doctor/test-orders/${made.id}/cancel`, { data: { reason: 'Created by the automated browser test' } })).ok(), 'test order created by the test is cancelled again');
+  } else console.log('  · no consultation in the last 6 days to order tests from');
+  ok(d.errors.length === 0, `no console errors (doctor practice pages): ${d.errors.slice(0, 2).join(' | ')}`);
+  await d.ctx.close();
+
+  const mt = await session('member@hnw-demo.example');
+  await visit(mt, '/diagnostics/test-orders', /HNW-TO-900001/, 'member sees doctor test orders');
+  ok(await mt.page.getByText('Find a lab and book').count() > 0, 'test order links to lab booking');
+  ok((await mt.page.request.get(`${BASE}/api/doctor/me`)).status() === 404, 'a member has no doctor profile');
+  await mt.ctx.close();
+}
+
 console.log('Public website (M01)');
 {
   const pub = await session(null);

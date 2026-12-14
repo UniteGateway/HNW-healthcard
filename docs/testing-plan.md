@@ -41,6 +41,8 @@
 
 * **Super admin (M26):** 12 API tests (permissions per role, member search and audited detail, disable/enable, self and staff protections, role changes with 2FA and the concurrent-demotion race, provider and doctor suspension, activity and payments, fraud review and reopen, compliance, executive and analytics) and E2E checks of every new admin page, a UI disable/enable round trip, a fraud review, support-agent refusals and four mobile layouts.
 
+* **Practice tools (M16, M17):** 10 API tests (profile permissions, staff role matrix and concurrent owner demotion, patient-access log without names, billing from the ledger, doctor profile, calendar, analytics without prescribing metrics, test orders: treating doctor, window, scan reason, encryption, lab-booking acceptance, other member, cancelled, expired, lapsed credentials) and E2E checks of every new page, issuing an order from a consultation (then cancelling it) and seven phone layouts.
+
 ## Not yet covered (next)
 Automated accessibility (axe) scan, visual regression, payment-adapter contract tests against a real sandbox, load tests on search and approval, migration up/down tests in CI, and UI-driven E2E of the full booking flow (today the flow is covered at the API level and the E2E test checks that each page renders).
 * **Public website (M01):** 7 API tests (content permissions and drafts, slug stability, story consent, started events, encrypted and audited enquiries, concurrent event capacity and duplicates, job applications, corporate validation, retention purge, verified-only network) and E2E checks of all 20 public pages, contact and event forms, the honeypot, publishing an article, the enquiry inbox for support agents and five phone layouts.

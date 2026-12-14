@@ -87,6 +87,7 @@ model User {
   appointments     Appointment[]
   teleConsults     TeleConsult[]
   labBookings      LabBooking[]
+  testOrders       TestOrder[]
   medicalRecords   MedicalRecord[]
   recordShares     RecordShare[]
   storedFiles      StoredFile[]
@@ -162,6 +163,7 @@ model Organization {
   labTests          LabTest[]
   labSlots          LabSlot[]
   labBookings       LabBooking[]
+  testOrders        TestOrder[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -242,6 +244,7 @@ model Professional {
   resources    Resource[]
   departments  DepartmentDoctor[]
   opdSessions  OpdSession[]
+  testOrders   TestOrder[]
   teleProvider TeleProvider?
   recordShares RecordShare[]
 
@@ -1958,4 +1961,43 @@ model Enquiry {
 
   @@index([kind, status, createdAt])
   @@index([contentId, emailHash])
+}
+
+/**
+ * ============================== Doctor-ordered tests ==============================
+ */
+
+enum TestOrderStatus {
+  ISSUED
+  CANCELLED
+}
+
+/// Tests a doctor orders for a patient after a visit. The member books them at any lab they choose;
+/// the order names no lab, so it can't be used to steer patients, and it carries no fee for the doctor.
+model TestOrder {
+  id             String          @id @default(cuid())
+  code           String          @unique
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  professionalId String
+  professional   Professional    @relation(fields: [professionalId], references: [id])
+  orgId          String
+  org            Organization    @relation(fields: [orgId], references: [id])
+  teleConsultId  String?
+  appointmentId  String?
+  /// AES-256-GCM JSON { patientName, items: [{ name, category, modality? }], clinicalReason?, instructions? }
+  cipher         String
+  itemCount      Int
+  imaging        Boolean         @default(false)
+  urgency        String          @default("ROUTINE")
+  status         TestOrderStatus @default(ISSUED)
+  cancelReason   String?
+  issuedAt       DateTime        @default(now())
+  validUntil     DateTime
+  isDemo         Boolean         @default(false)
+
+  @@index([userId])
+  @@index([professionalId])
+  @@index([teleConsultId])
+  @@index([appointmentId])
 }

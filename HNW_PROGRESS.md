@@ -250,13 +250,32 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** no email confirmation to visitors until an email provider is chosen; the Grievance Officer, contact email and phone line are placeholders; the legal text needs review.
 
+## 3k. Milestone report — Hospital (M16) and doctor (M17) practice tools
+**Completed screens (9 newly working, 211 of 469 total now implemented, 14 partial):** Hospital Profile, Staff Permissions, Patient Access, Billing (M16); Doctor Verification, Profile, Calendar, Diagnostic Referral (doctor test orders), Analytics (M17). Members also get "Doctor's test orders" under Diagnostics. *Still partial:* hospital Overview, Admission Requests and Analytics, and the doctor's video consultation (needs a video provider).
+
+**Functional APIs:** `PATCH /orgs/:orgId/profile`; `GET/POST /orgs/:orgId/staff`, `PATCH/DELETE /orgs/:orgId/staff/:id`; `GET /orgs/:orgId/patient-access`; `GET /orgs/:orgId/billing`; `GET /doctor/me`, `PATCH /doctor/me/profile`, `GET /doctor/calendar`, `GET /doctor/analytics`, `GET /doctor/test-orders`, `GET/POST /doctor/visits/:source/:id/test-orders`, `POST /doctor/test-orders/:id/cancel`; `GET /member/test-orders[/:id]`.
+
+**Database changes:** migration `doctor_test_orders` adds TestOrder (encrypted contents).
+
+**Rules enforced:**
+* Owners manage every role, admins only staff and viewers; nobody changes their own role; there is always an owner. Role changes take a per-organisation lock and re-check the actor's role, so two owners can't demote each other at once.
+* The patient-access log shows who opened which booking reference, never patient names, and only the organisation's own staff (current or former) and HNW staff. A bug that logged a member reading their own booking against the provider's organisation is fixed.
+* Billing comes straight from the ledger (collected, refunded, commission, paid out, balances) plus OPD fees paid at the desk; CSV download.
+* Doctors can't change registration details; a doctor whose credentials lapsed can't issue test orders.
+* Test orders: only the treating doctor, within 7 days of the visit, valid 30 days, scans need a clinical reason, contents encrypted, cancellable. The member chooses any lab; the order names no lab. Its code (HNW-TO-…) is accepted at lab booking only for that member while valid.
+* Doctor analytics show visits and missed visits only — no prescription, referral or test-order counts, so pay and performance stay independent of clinical decisions.
+
+**Tests:** 135 API integration tests (10 new), 91 domain unit tests (6 new), 309/309 E2E checks. A race in the "Save" button (it could toggle before the saved list loaded) is fixed.
+
+**Known gaps:** hospital overview, admission requests and analytics are still partial; video consultation needs a provider.
+
 ## 4. Next implementation tasks
-1. The remaining hospital (M16) and doctor (M17) dashboard screens, to finish Phase 1. Then Phase 2: pharmacy, HNWmart, sellers, referrals and corporate.
+1. MEDIPAX pharmacy (Modules 08 and 19) once the plan in `docs/MEDIPAX_*.md` is reviewed; then HNWmart, sellers, referrals and corporate (Phase 2).
 2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
-5. Malware scanning for uploads, and doctor-ordered diagnostics from a consultation.
+5. Malware scanning for uploads; hospital overview, admission requests and analytics.
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, and the shared foundation are implemented and verified; 252 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, and the shared foundation are implemented and verified; 244 screens are still planned.

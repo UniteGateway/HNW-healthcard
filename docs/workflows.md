@@ -94,3 +94,9 @@ Visitor fills a form and agrees to the privacy notice → reference HNW-EN-… s
 
 ## Website content
 Admin writes a draft → publishes → it appears on the site at a fixed address → unpublish or archive at any time. Events can't be published after they start.
+
+## Doctor test order
+Consultation (tele or OPD) → treating doctor orders tests within 7 days (scans need a reason) → member notified → member books any lab with the HNW-TO code → lab sees the order details → order valid 30 days, cancellable by the doctor.
+
+## Hospital staff
+Owner or admin adds an existing HNW user by email with a role → role changes and removals are audited and notified → at least one owner always remains.

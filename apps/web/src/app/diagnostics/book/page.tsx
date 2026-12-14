@@ -63,7 +63,10 @@ function BookForm({ me }: { me: Me }) {
   const [home, setHome] = useState(sp.get('home') === '1');
   const [slotId, setSlotId] = useState('');
   const [p, setP] = useState({ patientName: me.name.replace(/\s*\(Sample\)$/, ''), patientAge: '', patientSex: '', guardianName: '', phone: '', address: '', pincode: '' });
-  const [rx, setRx] = useState({ source: '', rxCode: '', rxRecordId: '', referringDoctor: '', clinicalReason: '' });
+  const orderCode = (sp.get('order') ?? '').toUpperCase();
+  const [rx, setRx] = useState({ source: orderCode ? 'hnw' : '', rxCode: orderCode, rxRecordId: '', referringDoctor: '', clinicalReason: '' });
+  const orders = useQuery({ queryKey: ['member', 'test-orders'], queryFn: () => api<Array<{ id: string; code: string; status: string; issuedAt: string; doctor: { name: string } | null; items: Array<{ name: string }> }>>('/member/test-orders') });
+  const validOrders = (orders.data ?? []).filter((o) => o.status === 'ISSUED');
   const [useBenefit, setUseBenefit] = useState(true);
   const [prep, setPrep] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -151,13 +154,13 @@ function BookForm({ me }: { me: Me }) {
             <CardHeader title="4. Doctor’s prescription" description="Scans and some tests are done only when a doctor has asked for them. The lab checks the prescription before your test." />
             <CardBody className="space-y-4">
               <div className="grid gap-2 sm:grid-cols-2">
-                {[{ v: 'hnw', title: 'HNW e-prescription', text: `${rxList.data?.length ?? 0} in your account` }, { v: 'vault', title: 'From my medical records', text: `${vault.data?.length ?? 0} prescription${vault.data?.length === 1 ? '' : 's'} saved` }].map((o) => (
+                {[{ v: 'hnw', title: 'HNW e-prescription or test order', text: `${(rxList.data?.length ?? 0) + validOrders.length} in your account` }, { v: 'vault', title: 'From my medical records', text: `${vault.data?.length ?? 0} prescription${vault.data?.length === 1 ? '' : 's'} saved` }].map((o) => (
                   <button key={o.v} type="button" onClick={() => setRx({ ...rx, source: o.v })} aria-pressed={rx.source === o.v} className={cn('flex items-start gap-3 rounded-2xl p-4 text-left ring-1', rx.source === o.v ? 'bg-orange-50 ring-orange-300' : 'bg-white ring-navy-100 hover:bg-soft')}>
                     <FileText className="mt-0.5 h-5 w-5 text-orange" /><span><span className="block font-semibold text-navy">{o.title}</span><span className="text-xs text-slate-500">{o.text}</span></span>
                   </button>
                 ))}
               </div>
-              {rx.source === 'hnw' && <Field label="E-prescription" htmlFor="rxc" required><Select id="rxc" value={rx.rxCode} onChange={(e) => setRx({ ...rx, rxCode: e.target.value })}><option value="">Choose</option>{(rxList.data ?? []).map((r) => <option key={r.id} value={r.code}>{r.code} · {r.body.doctor.name} · {fmtDate(r.issuedAt)}</option>)}</Select></Field>}
+              {rx.source === 'hnw' && <Field label="E-prescription or test order" htmlFor="rxc" required><Select id="rxc" value={rx.rxCode} onChange={(e) => setRx({ ...rx, rxCode: e.target.value })}><option value="">Choose</option>{validOrders.length > 0 && <optgroup label="Test orders from your doctor">{validOrders.map((o) => <option key={o.id} value={o.code}>{o.code} · {o.doctor?.name ?? 'Doctor'} · {o.items.map((i) => i.name).join(', ').slice(0, 60)}</option>)}</optgroup>}{(rxList.data ?? []).length > 0 && <optgroup label="E-prescriptions">{(rxList.data ?? []).map((r) => <option key={r.id} value={r.code}>{r.code} · {r.body.doctor.name} · {fmtDate(r.issuedAt)}</option>)}</optgroup>}</Select></Field>}
               {rx.source === 'vault' && (
                 (vault.data ?? []).length ? <Field label="Prescription" htmlFor="rxr" required><Select id="rxr" value={rx.rxRecordId} onChange={(e) => setRx({ ...rx, rxRecordId: e.target.value })}><option value="">Choose</option>{vault.data!.map((r) => <option key={r.id} value={r.id}>{r.title} · {fmtDate(r.recordDate)}</option>)}</Select></Field>
                 : <Notice tone="info">No prescriptions saved yet. <Link className="underline" href="/diagnostics/records/upload?kind=PRESCRIPTION">Upload one</Link> and come back.</Notice>

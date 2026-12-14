@@ -30,7 +30,8 @@ export function SaveButton({ kind, refId, className }: { kind: 'HOSPITAL' | 'LAB
     mutationFn: () => (saved ? api(`/me/saved/${kind}/${refId}`, { method: 'DELETE' }) : api('/me/saved', { body: { kind, refId } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['saved'] }),
   });
-  if (!me.data) return null;
+  // Wait for the saved list, so a click never toggles from a not-yet-known state.
+  if (!me.data || !q.data) return null;
   const Icon = saved ? BookmarkCheck : Bookmark;
   return (
     <button type="button" onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={saved}

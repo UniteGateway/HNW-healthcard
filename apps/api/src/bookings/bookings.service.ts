@@ -660,7 +660,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     let patient: unknown = null;
     if (b.patientInfo) {
       patient = p ? decryptJson(b.patientInfo.ciphertext) : { restricted: true };
-      if (p) await this.audit.log({ actorUserId: user.id, action: 'patient_info.read', entityType: 'Booking', entityId: b.id, orgId: b.providerOrgId });
+      // Logged against the reader's own side, so a provider's access log never lists the requester (or the patient).
+      if (p) await this.audit.log({ actorUserId: user.id, action: 'patient_info.read', entityType: 'Booking', entityId: b.id, orgId: p.party === 'PROVIDER' ? b.providerOrgId : b.requesterOrgId });
     }
     const { patientInfo: _omit, ...rest } = b;
     void _omit;

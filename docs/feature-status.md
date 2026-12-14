@@ -129,5 +129,17 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Gift a card | 🟡 | Notify-me form until gifting is built |
 | Legal & privacy | 🟡 | Draft for legal review |
 
+## Modules 16 and 17 — Hospital and doctor practice tools
+| Feature | Status | Notes |
+|---|---|---|
+| Hospital profile | ✅ | Contact and description; licence fields locked |
+| Staff & permissions | ✅ | Role matrix, last owner kept, locked against races |
+| Patient access log | ✅ | Booking references only, no patient names |
+| Billing statement | ✅ | From the ledger, CSV download |
+| Doctor verification, profile, calendar, analytics | ✅ | No prescribing or referral metrics |
+| Doctor test orders | ✅ | Treating doctor, 7-day window, any lab, encrypted |
+| Hospital overview, admission requests, analytics | 🟡 | Partly covered by marketplace screens |
+| Video consultation | 🟡 | Test stand-in until a video provider is chosen |
+
 ## Modules 01–28
 Besides the modules above, only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

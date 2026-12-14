@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, BookOpenCheck, ClipboardList, FileHeart, FlaskConical, FolderLock, Gift, Home, LineChart, ScanLine, Search, Share2, Upload } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, ClipboardList, FileHeart, FlaskConical, FolderLock, Gift, Home, LineChart, ScanLine, Search, Share2, Stethoscope, Upload } from 'lucide-react';
 import { Badge, EmptyState, ErrorState, LoadingBlock, buttonClass } from '@hnw/ui';
 import { LAB_ACTIVE, LAB_STATUS_LABEL } from '@hnw/validation';
 import { api } from '@/lib/api';
@@ -54,6 +54,7 @@ export default function DiagnosticsHome() {
             { href: '/diagnostics/home-collection', label: 'Home collection', hint: 'Sample taken at home', icon: Home, open: true },
             { href: '/diagnostics/imaging', label: 'MRI, CT & X-ray', hint: 'With a doctor’s prescription', icon: ScanLine, open: true },
             { href: '/diagnostics/free-tests', label: 'Member health checks', hint: 'Included with your card', icon: Gift },
+            { href: '/diagnostics/test-orders', label: 'Doctor’s test orders', hint: 'Tests your doctor ordered', icon: Stethoscope },
             { href: '/diagnostics/bookings', label: 'My bookings', hint: 'Track samples & reports', icon: BookOpenCheck },
             { href: '/diagnostics/results', label: 'My results', hint: 'History & trends', icon: LineChart },
             { href: '/diagnostics/records', label: 'Medical records', hint: 'Your private vault', icon: FolderLock },

@@ -102,3 +102,6 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 ## Public website
 * **SiteContent**: kind ARTICLE / STORY / EVENT / JOB; unique `slug` (kept once published); title, summary, plain-text body, image key, category, city; event fields `startsAt`, `endsAt`, `location`, `capacity`; job fields `employment`, `department`; `illustrative` and `consentRef` for stories; status DRAFT → PUBLISHED → ARCHIVED; `publishedAt`; `isDemo`.
 * **Enquiry**: unique `code` (HNW-EN-…); kind CONTACT / CORPORATE / EVENT / CAREERS / GIFTING; topic, city, organisation, employee band; optional `contentId` (event or job); `contactCipher` (encrypted name, email, phone, message, link); `emailHash` (duplicate check); status NEW → IN_PROGRESS → CLOSED; assignee, note, `closedAt`. Deleted after 365 days.
+
+## Doctor test orders
+`TestOrder`: code (unique, `HNW-TO-`), userId, professionalId, orgId, teleConsultId or appointmentId, `cipher` (encrypted patient name, tests, clinical reason, instructions), itemCount, imaging flag, urgency, status (ISSUED, CANCELLED), cancelReason, issuedAt, validUntil (30 days), isDemo.

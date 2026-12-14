@@ -4,7 +4,8 @@ import { use, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText, Lock, Send } from 'lucide-react';
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, LoadingBlock, Notice, Select, Textarea, buttonClass } from '@hnw/ui';
-import { SPECIALTIES } from '@hnw/validation';
+import { SPECIALTIES, canOrderFromVisit } from '@hnw/validation';
+import { VisitTestOrders } from '@/components/test-order-ui';
 import { api } from '@/lib/api';
 import { fmtDateTime } from '@/lib/format';
 import { dayLabel, isSummary, timeLabel, useAppointment } from '@/lib/opd';
@@ -100,6 +101,9 @@ export default function ClinicAppointment({ params }: { params: Promise<{ id: st
       {a.summary && !s && <Notice tone="warning">Clinical details are restricted to the patient and the hospital’s clinical team.</Notice>}
       {(a.status === 'IN_CONSULTATION' || a.status === 'COMPLETED') && a.viewer.treating && (
         <Card><CardHeader title="Specialist referral" description="The patient sees referrals in their HNW app with a link to find the specialty." /><CardBody><ReferralForm id={id} /></CardBody></Card>
+      )}
+      {(a.status === 'IN_CONSULTATION' || a.status === 'COMPLETED') && a.viewer.treating && (
+        <VisitTestOrders source="opd" visitId={a.id} canOrder={canOrderFromVisit(a.completedAt ? new Date(a.completedAt) : null)} />
       )}
       {a.referrals.length > 0 && (
         <Card><CardHeader title="Referrals" /><CardBody className="space-y-2">{a.referrals.map((r) => <p key={r.id} className="text-sm text-navy"><span className="font-semibold">{r.label}</span> · {r.urgency.toLowerCase()}{r.reason ? ` — ${r.reason}` : ''}</p>)}</CardBody></Card>

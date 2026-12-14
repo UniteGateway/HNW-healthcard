@@ -54,3 +54,8 @@
 * Enquiry forms need explicit consent, have a honeypot field, and are limited to 5 submissions a minute per address. Messages that sound like emergencies show 112 / 108.
 * Public network listings show verified partners only and never personal contact details of professionals.
 * Website text is rendered as plain text (no HTML), so admin-entered content can't inject scripts.
+
+## Practice tools
+* Staff role changes run under a per-organisation advisory lock with the actor's role re-read inside it; self-changes are refused and the last owner can't be removed.
+* The patient-access log lists booking references only, and only the organisation's own staff and HNW staff; patient-info reads are logged against the reader's side of the booking.
+* Test orders are encrypted, can only be issued by the treating doctor with valid credentials, and name no lab, so they can't steer patients. Doctor analytics carry no prescribing, referral or test-order counts.

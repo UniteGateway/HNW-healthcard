@@ -21,6 +21,7 @@ import {
   type LabSearchInput,
   type LabSlotsCreateInput,
   type LabTestInput,
+  isTestOrderCode,
 } from '@hnw/validation';
 import { PrismaService, Tx } from '../common/prisma.service';
 import { AuditService } from '../common/audit.service';
@@ -179,7 +180,18 @@ export class LabsService {
   private async verifyRxRef(user: AuthUser, input: LabBookingInput, now: Date): Promise<LabRx | null> {
     if (!input.rxCode && !input.rxRecordId) return null;
     const out: LabRx = { referringDoctor: input.referringDoctor || undefined, clinicalReason: input.clinicalReason || undefined };
-    if (input.rxCode) {
+    if (input.rxCode && isTestOrderCode(input.rxCode)) {
+      // A test order written by an HNW doctor after a visit. It names no lab, so the member chooses freely.
+      const o = await this.prisma.testOrder.findUnique({ where: { code: input.rxCode.trim().toUpperCase() }, include: { professional: { select: { fullName: true } } } });
+      if (!o || o.userId !== user.id) throw new BadRequestException('That test order was not found in your account');
+      if (o.status !== 'ISSUED') throw new BadRequestException('That test order was cancelled by the doctor');
+      if (o.validUntil < now) throw new BadRequestException('That test order has expired. Ask your doctor for a new one.');
+      const body = decryptJson<{ clinicalReason?: string }>(o.cipher);
+      out.rxCode = o.code;
+      out.hnwRx = { doctor: o.professional.fullName, issuedAt: o.issuedAt.toISOString(), validUntil: o.validUntil.toISOString() };
+      out.referringDoctor ??= o.professional.fullName;
+      out.clinicalReason ??= body.clinicalReason;
+    } else if (input.rxCode) {
       const rx = await this.prisma.prescription.findUnique({ where: { code: input.rxCode.toUpperCase() }, include: { consult: { include: { provider: { include: { professional: { select: { fullName: true } } } } } } } });
       if (!rx || rx.consult.userId !== user.id) throw new BadRequestException('That e-prescription was not found in your account');
       if (rx.validUntil < now) throw new BadRequestException('That e-prescription has expired');

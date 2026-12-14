@@ -4,7 +4,8 @@ import { use, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText, PhoneCall, PhoneOff, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, LoadingBlock, Notice, Select, Textarea } from '@hnw/ui';
-import { RX_LIST_LABEL, checkPrescription, type RxList } from '@hnw/validation';
+import { RX_LIST_LABEL, canOrderFromVisit, checkPrescription, type RxList } from '@hnw/validation';
+import { VisitTestOrders } from '@/components/test-order-ui';
 import { api } from '@/lib/api';
 import { fmtDateTime } from '@/lib/format';
 import { KIND_LABEL, MODE_LABEL, hasRx, useConsult, type Consult, type RxItem } from '@/lib/tele';
@@ -143,6 +144,7 @@ function Room({ id }: { id: string }) {
           )}
           {canRx && <RxForm c={c} />}
           {hasRx(c.prescription) && <PrescriptionView rx={c.prescription.body} />}
+          {c.status !== 'WAITING' && c.kind !== 'SECOND_OPINION' && <VisitTestOrders source="tele" visitId={c.id} canOrder={['IN_CALL', 'NOTES_PENDING', 'COMPLETED'].includes(c.status) && canOrderFromVisit(c.endedAt ? new Date(c.endedAt) : null)} />}
         </div>
         <div className="space-y-6">
           <Card className="flex flex-col overflow-hidden"><CardHeader title="Chat with patient" /><ChatPanel consultId={c.id} canSend={writing} emptyHint={c.status === 'WAITING' ? 'Start the consultation to open the chat.' : undefined} /></Card>
