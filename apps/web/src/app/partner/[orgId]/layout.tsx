@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Receipt, Send, ShieldCheck, Star, Stethoscope, Users } from 'lucide-react';
+import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Pill, Receipt, Send, ShieldCheck, Star, Stethoscope, Users } from 'lucide-react';
 import { ErrorState, LoadingBlock, Notice, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, isStaff, type Me } from '@/lib/session';
@@ -28,7 +28,18 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   const ctx = { org, role, canAdmin: rank >= RANK.ADMIN, canOperate: rank >= RANK.STAFF };
   const base = `/partner/${orgId}`;
   const lists = org.type === 'DOCTOR_PRACTICE' ? 'My availability' : org.type === 'STAFFING_AGENCY' ? 'Staff listings' : org.type === 'HOSPITAL' ? 'OTs, beds & services' : org.type === 'DIAGNOSTIC_LAB' ? 'Tests & equipment' : 'Equipment';
-  const nav = [
+  const pharmacy = org.type === 'PHARMACY';
+  const nav = pharmacy ? [
+    { href: `${base}/pharmacy`, label: 'Pharmacy dashboard', icon: Pill },
+    { href: `${base}/professionals`, label: 'Pharmacists', icon: Users },
+    { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },
+    { href: `${base}/profile`, label: 'Profile', icon: Building2 },
+    ...(ctx.canAdmin || isStaff(me) ? [
+      { href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck },
+      { href: `${base}/patient-access`, label: 'Patient access log', icon: Eye },
+      { href: `${base}/billing`, label: 'Billing statement', icon: Receipt },
+    ] : []),
+  ] : [
     { href: base, label: 'Dashboard', icon: Gauge },
     ...(org.type === 'HOSPITAL' ? [{ href: `${base}/opd`, label: 'OPD clinic', icon: Stethoscope }] : []),
     ...(org.type === 'DIAGNOSTIC_LAB' ? [{ href: `${base}/lab`, label: 'Lab operations', icon: FlaskConical }] : []),

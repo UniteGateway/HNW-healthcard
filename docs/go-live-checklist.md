@@ -8,7 +8,7 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 
 | # | Service | Setting today | Used for | To go live | Options (recommendation in bold) |
 |---|---|---|---|---|---|
-| 1 | Payment gateway | `PAYMENT_GATEWAY=sandbox` | Memberships, OPD-free bookings, teleconsults, lab tests, marketplace advances; refunds; partner payouts | Merchant agreement and KYC; adapter implementing `charge`, `refund`, `payout` (`apps/api/src/finance/payment-gateway.ts`); webhook secret; settlement bank account | **Razorpay** (Route for payouts), Cashfree, PayU |
+| 1 | Payment gateway | `PAYMENT_GATEWAY=sandbox` | Memberships, OPD-free bookings, teleconsults, lab tests, pharmacy orders, marketplace advances; refunds; partner payouts (pharmacies are paid after hand-over) | Merchant agreement and KYC; adapter implementing `charge`, `refund`, `payout` (`apps/api/src/finance/payment-gateway.ts`); webhook secret; settlement bank account | **Razorpay** (Route for payouts), Cashfree, PayU |
 | 2 | SMS | `SMS_PROVIDER=sandbox` | Sign-in and verification codes, account recovery, reminders | DLT registration (TRAI) of sender ID and templates; adapter for `send` (`apps/api/src/account/sms-gateway.ts`) | **MSG91**, Gupshup, Twilio |
 | 3 | Email | `EMAIL_PROVIDER=sandbox` | Email verification and password-reset links (shown on screen in test mode), receipts, notices, data-export ready | Verified sending domain (SPF, DKIM, DMARC); adapter for `send` (`apps/api/src/member/email-gateway.ts`) | **Amazon SES (Mumbai)**, SendGrid, Postmark |
 | 4 | Video calls | `VIDEO_PROVIDER=sandbox` | Telemedicine audio and video | Account and keys; adapter issuing room tokens (`apps/api/src/tele/video-provider.ts`) | **100ms** (India hosting), Agora, Twilio Video |
@@ -38,6 +38,9 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 | Membership prices | Admin → Membership plans | Marked "Indicative" until approved |
 | Elite tier | Admin → Membership plans | Proposed; only a super administrator can launch it |
 | Partner agreements | Admin → Agreements | Benefits stay off until an agreement is signed and active |
+| Pharmacy commission | Admin → Pharmacies (default and per pharmacy) | 8% plus 18% GST on the commission |
+| Pharmacy delivery fee | Admin → Pharmacies → settings | Free (₹0, no threshold) |
+| Online medicine sales | Admin → Pharmacies → settings | On; can be paused platform-wide |
 | Grievance officer | `docs/security-compliance.md`, Help centre | Placeholder name and email; must be a real, named person |
 
 ## 4. Legal and compliance before launch

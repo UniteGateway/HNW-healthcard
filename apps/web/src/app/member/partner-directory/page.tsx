@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { humanize } from '@/lib/format';
 
 interface Dir { partners: Array<{ id: string; type: string; name: string; city: string; state: string; listings: number; isDemo: boolean; href: string }>; cities: Array<{ city: string; count: number }>; byType: Record<string, number> }
-const TYPES: Record<string, string> = { HOSPITAL: 'Hospitals', DIAGNOSTIC_LAB: 'Labs', DOCTOR_PRACTICE: 'Doctor practices', EQUIPMENT_OWNER: 'Equipment owners', STAFFING_AGENCY: 'Staffing agencies' };
+const TYPES: Record<string, string> = { HOSPITAL: 'Hospitals', DIAGNOSTIC_LAB: 'Labs', DOCTOR_PRACTICE: 'Doctor practices', EQUIPMENT_OWNER: 'Equipment owners', STAFFING_AGENCY: 'Staffing agencies', PHARMACY: 'Pharmacies' };
 
 export default function PartnerDirectoryPage() {
   const [f, setF] = useState({ type: '', city: '', q: '' });

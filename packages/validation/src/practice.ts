@@ -49,6 +49,9 @@ export const PATIENT_ACCESS_ACTIONS: Record<string, string> = {
   'lab.report_file_viewed': 'Opened a report file',
   'lab.rx_file_viewed': 'Opened a prescription file',
   'testorder.issued': 'Ordered tests for a patient',
+  'pharmacy.order_viewed': 'Opened a medicine order',
+  'pharmacy.rx_viewed': 'Opened a prescription for a medicine order',
+  'pharmacy.h1_register_viewed': 'Viewed the Schedule H1 register',
 };
 
 export const doctorProfileSchema = z.object({

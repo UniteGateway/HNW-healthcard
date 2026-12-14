@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, BedDouble, CalendarClock, FileCheck2, Gavel, IndianRupee, Inbox, LayoutGrid, Send } from 'lucide-react';
 import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Input, LoadingBlock, Stat, Table, Td } from '@hnw/ui';
@@ -52,6 +53,15 @@ function greeting() {
 }
 
 export default function Dashboard() {
+  const { org } = useOrg();
+  const router = useRouter();
+  const pharmacy = org.type === 'PHARMACY';
+  useEffect(() => { if (pharmacy) router.replace(`/partner/${org.id}/pharmacy`); }, [pharmacy, org.id, router]);
+  if (pharmacy) return <LoadingBlock rows={6} />;
+  return <MarketplaceDashboard />;
+}
+
+function MarketplaceDashboard() {
   const { org, canOperate } = useOrg();
   const q = useQuery({ queryKey: ['dash', org.id], queryFn: () => api<Dash>(`/orgs/${org.id}/dashboard`) });
   if (q.isLoading) return <LoadingBlock rows={6} />;

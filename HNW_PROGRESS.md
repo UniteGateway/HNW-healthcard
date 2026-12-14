@@ -269,8 +269,31 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** hospital overview, admission requests and analytics are still partial; video consultation needs a provider.
 
+## 3l. Milestone report — Pharmacy (Module 08), pharmacy dashboard (Module 19) and admin Pharmacies (M26)
+**Decisions from the owner (applied):** prescription medicines can be sold online when the member has an HNW teleconsultation e-prescription or uploads a prescription from any registered doctor; no separate MEDIPAX logo (HNW branding); Razorpay later (test-mode payments now); pharmacy commission editable by HNW admins (default 8%); delivery free initially; any existing licensed pharmacy can onboard.
+
+**Completed screens (29 newly working, 240 of 469 total now implemented, 14 partial):** all 16 member pharmacy screens (home, medicine search, nearby pharmacies, prescription upload, prescription check, medicine details, brand comparison, cart, checkout, offers, delivery addresses, order tracking, refill reminders, order history, returns, ask a pharmacist), all 12 pharmacy dashboard screens (sign-in, overview, verification, catalogue, inventory, prescription verification, orders, packing, delivery assignment, offers, returns, reports) and the admin Pharmacies screen, plus a pharmacy page per store, pharmacy questions and delivery settings, and an admin medicine catalogue. Telemedicine e-prescriptions have an "Order these medicines" button.
+
+**Functional APIs:** public `GET /pharmacy/medicines`, `/categories`, `/medicines/:id`, `/medicines/:id/generics`, `/stores`, `/stores/:id`, `/offers`; member cart, prescriptions (`/pharmacy/rx/upload`, `/rx/from-erx`, `/rx/:id/matches`, `/rx/:id/file`), checkout, orders, cancel, reorder, returns, questions, refills; pharmacy workspace (`/orgs/:orgId/pharmacy/...` overview, profile, master search, products, batches, discounts, orders, returns, questions, reports; `/pharmacy/staff/orders/:id/rx-review|accept|pack|dispatch|handover|reject`); admin `GET/PUT /admin/pharmacy/settings`, `GET /admin/pharmacies`, `PATCH /admin/pharmacies/:orgId/commission`, `GET /admin/pharmacy/orders`, `GET/POST/PATCH /admin/medicines`.
+
+**Database changes:** migration `pharmacy` (additive) adds Medicine, PharmacyProfile, PharmacyProduct, StockBatch, StockMovement, PharmacyDiscount, PharmacyRx, CartItem, PharmacyOrder, PharmacyOrderItem, PharmacyOrderEvent, PharmacyReturn, PharmacistQuery, RefillReminder and PlatformSetting; enums for drug schedules, order and prescription-check status and delivery mode; organisation type PHARMACY, staff role PHARMACIST and two credential types (retail drug licence, pharmacist registration).
+
+**Rules enforced:**
+* A pharmacy goes live only with a verified retail drug licence, GST registration and a registered pharmacist; the pharmacist must be linked to their own HNW account.
+* Schedule H, H1 and X medicines need a prescription; Schedule X is never sold online. Only the pharmacy's own registered pharmacist, with a valid registration, can approve or decline a prescription and must attest each decision. A declined prescription closes the order with a full refund and puts the stock back.
+* Uploaded prescriptions older than 6 months and expired e-prescriptions are refused; the member consents to sharing the prescription with that pharmacy; the pharmacy can open the file only for an order that uses it, and every view is logged.
+* One order comes from one pharmacy. Stock is reserved at checkout first-expiry-first-out under a row lock; batches expiring within 30 days, expired or recalled are never sold; a recalled batch blocks packing.
+* Prices are never above MRP; one best offer per medicine, never stacked. Commission is snapshotted per order (8% default, admin-editable per pharmacy with a reason); delivery is free by default.
+* The money is held until hand-over with the member's 4-digit code; then the ledger pays the pharmacy its net amount and records HNW's commission and GST. Cancels, declines and approved returns are refunded and reversed in the ledger.
+* Returns within 7 days; prescription medicines only if damaged, wrong or near expiry; only unopened "not needed" items can go back on the shelf.
+* The Schedule H1 register is visible only to the pharmacy's admins, and viewing it is logged. HNW support sees order progress, never patients or prescriptions. Online sales can be paused platform-wide.
+
+**Tests:** 155 API integration tests (20 new), 99 domain unit tests (8 new), 343/343 E2E checks, including a member placing a store-pickup order in the browser, the pharmacy accepting, packing and handing it over with the member's code, checkout refused without a prescription, and the pharmacy home on a phone.
+
+**Known gaps:** no separate delivery-rider app (the pharmacy enters its own rider's name and phone); real payments, payment splitting and payouts wait for Razorpay; no SMS for the hand-over code; no medicine images; the sample catalogue (43 medicines) is fictional, and a real catalogue should come from a licensed drug database; membership pharmacy discounts stay off until a pharmacy agreement is signed. Each E2E run leaves one delivered sample order.
+
 ## 4. Next implementation tasks
-1. MEDIPAX pharmacy (Modules 08 and 19) once the plan in `docs/MEDIPAX_*.md` is reviewed; then HNWmart, sellers, referrals and corporate (Phase 2).
+1. HNWmart (Module 10) and the seller dashboard (Module 21), then referrals and corporate (Phase 2).
 2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -278,4 +301,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, and the shared foundation are implemented and verified; 244 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, and the shared foundation are implemented and verified; 215 screens are still planned.

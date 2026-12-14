@@ -105,3 +105,6 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 
 ## Doctor test orders
 `TestOrder`: code (unique, `HNW-TO-`), userId, professionalId, orgId, teleConsultId or appointmentId, `cipher` (encrypted patient name, tests, clinical reason, instructions), itemCount, imaging flag, urgency, status (ISSUED, CANCELLED), cancelReason, issuedAt, validUntil (30 days), isDemo.
+
+## Pharmacy
+Migration `pharmacy`. **Medicine** (master catalogue; unique name + strength + form; drug schedule OTC/G/H/H1/X; MRP), **PharmacyProfile** (per pharmacy: delivery, pickup, service PIN codes, hours, estimate), **PharmacyProduct** (a pharmacy's price for a medicine, ≤ MRP), **StockBatch** (batch number, expiry, quantity, recall) and **StockMovement** (receive, sale, release, adjust, recall, return), **PharmacyDiscount**, **PharmacyRx** (encrypted prescription details; file or link to an HNW e-prescription), **CartItem**, **PharmacyOrder** (encrypted delivery details and hand-over code, money totals, commission snapshot, prescription-check status), **PharmacyOrderItem** (reserved batches), **PharmacyOrderEvent**, **PharmacyReturn**, **PharmacistQuery** (encrypted question and answer), **RefillReminder** and **PlatformSetting** (pharmacy settings as JSON). Ledger kinds: PHARMACY_COLLECTED, PHARMACY_REFUNDED, PHARMACY_SETTLED, PHARMACY_RETURN_REFUNDED.

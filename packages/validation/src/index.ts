@@ -15,3 +15,4 @@ export * from './member';
 export * from './admin';
 export * from './site';
 export * from './practice';
+export * from './pharmacy';

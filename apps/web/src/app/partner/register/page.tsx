@@ -1,7 +1,8 @@
 'use client';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -17,13 +18,16 @@ const TYPES = [
   ['EQUIPMENT_OWNER', 'Medical equipment owner / rental company'],
   ['STAFFING_AGENCY', 'Healthcare staffing agency'],
   ['DOCTOR_PRACTICE', 'Individual doctor (independent practice)'],
+  ['PHARMACY', 'Retail pharmacy / chemist — sell medicines to HNW members'],
 ] as const;
 
 function RegisterForm() {
   const router = useRouter();
+  const sp = useSearchParams();
   const qc = useQueryClient();
+  const pre = TYPES.find(([v]) => v === sp.get('type'))?.[0] ?? 'HOSPITAL';
   const [err, setErr] = useState<string | null>(null);
-  const { register, handleSubmit, watch, formState } = useForm<Form>({ resolver: zodResolver(providerRegistrationSchema), defaultValues: { type: 'HOSPITAL' } });
+  const { register, handleSubmit, watch, formState } = useForm<Form>({ resolver: zodResolver(providerRegistrationSchema), defaultValues: { type: pre } });
   const type = watch('type');
   const e = formState.errors;
   const submit = handleSubmit(async (v) => {
@@ -62,6 +66,7 @@ function RegisterForm() {
         <Card className="p-5">
           <h3 className="font-semibold text-navy">Mandatory documents</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{ORG_REQUIRED_CREDENTIALS[type as keyof typeof ORG_REQUIRED_CREDENTIALS]?.map((c) => <li key={c}>{CREDENTIAL_LABELS[c]}</li>)}</ul>
+          {type === 'PHARMACY' && <p className="mt-2 text-sm text-slate-700">Then add your registered pharmacist (State Pharmacy Council registration). Only they can approve prescriptions. Any existing licensed pharmacy can join.</p>}
           <p className="mt-2 text-xs text-slate-500">Further documents are required per listing (e.g. AERB for radiation equipment, registrations for each professional).</p>
         </Card>
       </aside>
@@ -73,7 +78,7 @@ export default function RegisterProvider() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageHeader eyebrow="Provider portal" title="Register a provider" description="Join the HNW infrastructure marketplace as a verified provider." />
-      <RequireAuth>{() => <RegisterForm />}</RequireAuth>
+      <Suspense><RequireAuth>{() => <RegisterForm />}</RequireAuth></Suspense>
     </div>
   );
 }

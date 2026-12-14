@@ -11,12 +11,12 @@ import { useOrg } from '../org-context';
 interface Row { collected: number; refunded: number; settledGross: number; earned: number; commission: number; paidOut: number }
 interface Billing {
   months: Array<Row & { month: string; opd: { visits: number; paidAtDesk: number; benefitVisits: number } }>;
-  byService: Record<'marketplace' | 'labs' | 'telemedicine', Row>;
+  byService: Record<'marketplace' | 'labs' | 'telemedicine' | 'pharmacy', Row>;
   balances: { heldForServicePaise: number; payablePaise: number };
   recent: Array<{ id: string; at: string; kind: string; memo: string; service: string; amountPaise: number }>;
 }
 const monthLabel = (k: string) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' });
-const SERVICE_LABEL: Record<string, string> = { marketplace: 'Infrastructure marketplace', labs: 'Diagnostics', telemedicine: 'Telemedicine', other: 'Other' };
+const SERVICE_LABEL: Record<string, string> = { marketplace: 'Infrastructure marketplace', labs: 'Diagnostics', telemedicine: 'Telemedicine', pharmacy: 'Pharmacy orders', other: 'Other' };
 const KIND_LABEL: Record<string, string> = { COLLECTION: 'Payment received', LAB_FEE_COLLECTED: 'Lab fee received', TELE_FEE_COLLECTED: 'Consultation fee received', REFUND: 'Refund to customer', TELE_FEE_REFUNDED: 'Consultation refund', SETTLEMENT: 'Settled to you', LAB_SETTLED: 'Lab fee settled', TELE_SETTLED: 'Consultation settled', PAYOUT: 'Paid to your bank' };
 
 function csv(b: Billing) {

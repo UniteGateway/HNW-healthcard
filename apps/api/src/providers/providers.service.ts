@@ -8,11 +8,11 @@ import {
   type ProviderRegistrationInput,
   type ResourceAttributesLike,
 } from '@hnw/validation';
-import { PrismaService } from '../common/prisma.service';
+import { PrismaService, Tx } from '../common/prisma.service';
 import { AuditService } from '../common/audit.service';
 import type { AuthUser } from '../common/auth.decorators';
 import { requireOrgRole } from '../common/access';
-import { slugify } from '@hnw/validation';
+import { PHARMACY_DEFAULTS, slugify } from '@hnw/validation';
 import { ComplianceService } from './compliance.service';
 import { NotificationsService } from '../common/notifications.service';
 
@@ -30,12 +30,21 @@ export class ProvidersService {
     let slug = base;
     for (let i = 2; await this.prisma.organization.findUnique({ where: { slug } }); i++) slug = `${base}-${i}`;
     const org = await this.prisma.$transaction(async (tx) => {
-      const o = await tx.organization.create({ data: { ...input, slug, verificationStatus: 'DRAFT' } });
+      // Pharmacies start on the admin-set default commission; HNW staff can change it per pharmacy later.
+      const pharmacyFee = input.type === 'PHARMACY' ? await this.pharmacyDefaultFee(tx) : undefined;
+      const o = await tx.organization.create({ data: { ...input, slug, verificationStatus: 'DRAFT', ...(pharmacyFee !== undefined ? { platformFeeBps: pharmacyFee } : {}) } });
+      if (o.type === 'PHARMACY') await tx.pharmacyProfile.create({ data: { orgId: o.id, servicePincodes: [o.pincode] } });
       await tx.orgMembership.create({ data: { userId: user.id, orgId: o.id, role: 'OWNER' } });
       await this.audit.log({ actorUserId: user.id, action: 'provider.register', entityType: 'Organization', entityId: o.id, orgId: o.id, metadata: { type: o.type } }, tx);
       return o;
     });
     return org;
+  }
+
+  private async pharmacyDefaultFee(tx: Tx) {
+    const row = await tx.platformSetting.findUnique({ where: { key: 'pharmacy' } });
+    const v = (row?.value as { defaultCommissionBps?: number } | null)?.defaultCommissionBps;
+    return typeof v === 'number' ? v : PHARMACY_DEFAULTS.defaultCommissionBps;
   }
 
   async getOrg(user: AuthUser, orgId: string) {
@@ -121,16 +130,26 @@ export class ProvidersService {
   async addProfessional(user: AuthUser, orgId: string, input: ProfessionalInput) {
     requireOrgRole(user, orgId, 'ADMIN');
     const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: orgId } });
-    if (!['STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'HOSPITAL'].includes(org.type)) {
-      throw new BadRequestException('Only hospitals, staffing agencies and doctor practices can list professionals');
+    if (!['STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'HOSPITAL', 'PHARMACY'].includes(org.type)) {
+      throw new BadRequestException('Only hospitals, staffing agencies, doctor practices and pharmacies can list professionals');
     }
+    const { accountEmail, ...data } = input;
     let userId: string | undefined;
+    if (org.type === 'PHARMACY') {
+      // A pharmacy lists its registered pharmacists, each linked to their own HNW staff account.
+      if (input.role !== 'PHARMACIST') throw new BadRequestException('A pharmacy lists registered pharmacists');
+      if (!accountEmail) throw new BadRequestException('Enter the pharmacist’s HNW account email. Add them under Staff & permissions first.');
+      const m = await this.prisma.orgMembership.findFirst({ where: { orgId, user: { email: accountEmail } }, include: { user: { select: { id: true, professional: { select: { id: true } } } } } });
+      if (!m) throw new BadRequestException('That person is not on your staff. Add them under Staff & permissions first.');
+      if (m.user.professional) throw new ConflictException('That account is already linked to a professional profile');
+      userId = m.user.id;
+    } else if (input.role === 'PHARMACIST') throw new BadRequestException('Pharmacists are listed by pharmacies');
     if (org.type === 'DOCTOR_PRACTICE') {
       const count = await this.prisma.professional.count({ where: { orgId } });
       if (count > 0) throw new BadRequestException('A doctor practice lists one professional — the doctor');
       userId = user.id;
     }
-    const p = await this.prisma.professional.create({ data: { ...input, orgId, userId, verificationStatus: 'PENDING' } });
+    const p = await this.prisma.professional.create({ data: { ...data, orgId, userId, verificationStatus: 'PENDING' } });
     await this.audit.log({ actorUserId: user.id, action: 'professional.create', entityType: 'Professional', entityId: p.id, orgId });
     return p;
   }

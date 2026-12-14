@@ -20,6 +20,7 @@ export const ORG_REQUIRED_CREDENTIALS: Record<OrgType, CredentialType[]> = {
   EQUIPMENT_OWNER: ['BUSINESS_REGISTRATION', 'GST_REGISTRATION'],
   STAFFING_AGENCY: ['BUSINESS_REGISTRATION'],
   DOCTOR_PRACTICE: ['MEDICAL_REGISTRATION'],
+  PHARMACY: ['DRUG_LICENCE_RETAIL', 'GST_REGISTRATION'],
   HNW: [],
 };
 
@@ -34,6 +35,7 @@ export function professionalRequiredCredentials(role: StaffRole): CredentialType
   }
   if (role === 'NURSE') return ['NURSING_REGISTRATION'];
   if (role === 'CAREGIVER') return [];
+  if (role === 'PHARMACIST') return ['PHARMACIST_REGISTRATION'];
   return ['ALLIED_HEALTH_REGISTRATION'];
 }
 

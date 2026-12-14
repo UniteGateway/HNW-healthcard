@@ -34,6 +34,7 @@ enum OrgType {
   EQUIPMENT_OWNER
   STAFFING_AGENCY
   DOCTOR_PRACTICE
+  PHARMACY
   HNW
 }
 
@@ -76,33 +77,38 @@ model User {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  sessions         Session[]
-  memberships      OrgMembership[]
-  bookings         Booking[]         @relation("RequesterUser")
-  notifications    Notification[]
-  professional     Professional?
-  hnwMemberships   Membership[]
-  membershipOrders MembershipOrder[]
-  consents         ConsentRecord[]
-  appointments     Appointment[]
-  teleConsults     TeleConsult[]
-  labBookings      LabBooking[]
-  testOrders       TestOrder[]
-  medicalRecords   MedicalRecord[]
-  recordShares     RecordShare[]
-  storedFiles      StoredFile[]
-  tickets          SupportTicket[]   @relation("TicketOwner")
-  ticketsAssigned  SupportTicket[]   @relation("TicketAssignee")
-  ticketMessages   SupportMessage[]
-  dataExports      DataExport[]
-  deletionRequests DeletionRequest[]
-  familyMembers    FamilyMember[]
-  addresses        Address[]
-  cardDeliveries   CardDelivery[]
-  emailTokens      EmailToken[]
-  passkeys         Passkey[]
-  savedServices    SavedService[]
-  identityChecks   IdentityCheck[]
+  sessions          Session[]
+  memberships       OrgMembership[]
+  bookings          Booking[]         @relation("RequesterUser")
+  notifications     Notification[]
+  professional      Professional?
+  hnwMemberships    Membership[]
+  membershipOrders  MembershipOrder[]
+  consents          ConsentRecord[]
+  appointments      Appointment[]
+  teleConsults      TeleConsult[]
+  labBookings       LabBooking[]
+  testOrders        TestOrder[]
+  pharmacyRxs       PharmacyRx[]
+  cartItems         CartItem[]
+  pharmacyOrders    PharmacyOrder[]
+  pharmacistQueries PharmacistQuery[]
+  refillReminders   RefillReminder[]
+  medicalRecords    MedicalRecord[]
+  recordShares      RecordShare[]
+  storedFiles       StoredFile[]
+  tickets           SupportTicket[]   @relation("TicketOwner")
+  ticketsAssigned   SupportTicket[]   @relation("TicketAssignee")
+  ticketMessages    SupportMessage[]
+  dataExports       DataExport[]
+  deletionRequests  DeletionRequest[]
+  familyMembers     FamilyMember[]
+  addresses         Address[]
+  cardDeliveries    CardDelivery[]
+  emailTokens       EmailToken[]
+  passkeys          Passkey[]
+  savedServices     SavedService[]
+  identityChecks    IdentityCheck[]
 }
 
 model Session {
@@ -164,6 +170,11 @@ model Organization {
   labSlots          LabSlot[]
   labBookings       LabBooking[]
   testOrders        TestOrder[]
+  pharmacyProfile   PharmacyProfile?
+  pharmacyProducts  PharmacyProduct[]
+  pharmacyOrders    PharmacyOrder[]
+  discountRules     PharmacyDiscount[]
+  pharmacistQueries PharmacistQuery[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -203,6 +214,8 @@ enum CredentialType {
   CALIBRATION_CERTIFICATE
   INFECTION_CONTROL_AUDIT
   OT_STERILITY_REPORT
+  DRUG_LICENCE_RETAIL
+  PHARMACIST_REGISTRATION
 }
 
 enum StaffRole {
@@ -219,6 +232,7 @@ enum StaffRole {
   LAB_TECHNICIAN
   PHYSIOTHERAPIST
   CAREGIVER
+  PHARMACIST
 }
 
 model Professional {
@@ -1877,7 +1891,9 @@ model FraudReview {
   @@index([fingerprint, createdAt])
 }
 
-/* ------------------------------ Public website (Module 01) ------------------------------ */
+/**
+ * ------------------------------ Public website (Module 01) ------------------------------
+ */
 enum ContentKind {
   ARTICLE
   STORY
@@ -1939,25 +1955,25 @@ model SiteContent {
 
 /// A message from the public website. Contact details and message are encrypted; deleted after a year.
 model Enquiry {
-  id           String        @id @default(cuid())
-  code         String        @unique
-  kind         EnquiryKind
-  topic        String?
-  city         String?
-  organisation String?
-  employees    String?
-  contentId    String?
-  content      SiteContent?  @relation(fields: [contentId], references: [id], onDelete: SetNull)
+  id            String        @id @default(cuid())
+  code          String        @unique
+  kind          EnquiryKind
+  topic         String?
+  city          String?
+  organisation  String?
+  employees     String?
+  contentId     String?
+  content       SiteContent?  @relation(fields: [contentId], references: [id], onDelete: SetNull)
   /// name, email, phone, message, link
   contactCipher String
   /// sha256 of the lower-cased email, to stop duplicate registrations without storing the email in clear.
-  emailHash    String
-  status       EnquiryStatus @default(NEW)
-  assigneeId   String?
-  note         String?
-  closedAt     DateTime?
-  isDemo       Boolean       @default(false)
-  createdAt    DateTime      @default(now())
+  emailHash     String
+  status        EnquiryStatus @default(NEW)
+  assigneeId    String?
+  note          String?
+  closedAt      DateTime?
+  isDemo        Boolean       @default(false)
+  createdAt     DateTime      @default(now())
 
   @@index([kind, status, createdAt])
   @@index([contentId, emailHash])
@@ -2000,4 +2016,325 @@ model TestOrder {
   @@index([professionalId])
   @@index([teleConsultId])
   @@index([appointmentId])
+}
+
+/**
+ * ============================== Pharmacy (MEDIPAX) ==============================
+ */
+
+enum DrugSchedule {
+  OTC
+  G
+  H
+  H1
+  X
+}
+
+enum PharmacyOrderStatus {
+  PLACED
+  CONFIRMED
+  PACKED
+  OUT_FOR_DELIVERY
+  READY_FOR_PICKUP
+  DELIVERED
+  CANCELLED
+  REJECTED
+}
+
+enum RxReviewStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DeliveryMode {
+  HOME_DELIVERY
+  STORE_PICKUP
+}
+
+/// Shared medicine master, managed by HNW. Pharmacies price and stock items from it.
+model Medicine {
+  id           String       @id @default(cuid())
+  name         String
+  genericName  String
+  strength     String
+  form         String
+  packSize     String
+  manufacturer String
+  schedule     DrugSchedule
+  category     String
+  mrpPaise     Int
+  description  String?
+  active       Boolean      @default(true)
+  isDemo       Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  products PharmacyProduct[]
+  refills  RefillReminder[]
+
+  @@unique([name, strength, form])
+  @@index([genericName])
+}
+
+/// Pharmacy-specific settings: delivery area, hours, modes.
+model PharmacyProfile {
+  orgId            String       @id
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  homeDelivery     Boolean      @default(true)
+  storePickup      Boolean      @default(true)
+  servicePincodes  String[]
+  openingHours     String       @default("9:00 am – 9:00 pm")
+  deliveryEstimate String?
+  updatedAt        DateTime     @updatedAt
+}
+
+/// One medicine as sold by one pharmacy.
+model PharmacyProduct {
+  id         String              @id @default(cuid())
+  orgId      String
+  org        Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  medicineId String
+  medicine   Medicine            @relation(fields: [medicineId], references: [id])
+  pricePaise Int
+  mrpPaise   Int
+  active     Boolean             @default(true)
+  isDemo     Boolean             @default(false)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  batches    StockBatch[]
+  cartItems  CartItem[]
+  orderItems PharmacyOrderItem[]
+
+  @@unique([orgId, medicineId])
+  @@index([medicineId])
+}
+
+model StockBatch {
+  id                 String          @id @default(cuid())
+  productId          String
+  product            PharmacyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batchNo            String
+  expiresOn          DateTime
+  qtyOnHand          Int
+  purchasePricePaise Int?
+  recalledAt         DateTime?
+  recallReason       String?
+  createdAt          DateTime        @default(now())
+  movements          StockMovement[]
+
+  @@unique([productId, batchNo])
+  @@index([productId, expiresOn])
+}
+
+/// Every stock change, with who made it and why.
+model StockMovement {
+  id          String     @id @default(cuid())
+  batchId     String
+  batch       StockBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  kind        String // RECEIPT | SALE | RELEASE | RETURN | ADJUSTMENT | RECALL
+  qty         Int
+  orderId     String?
+  actorUserId String?
+  reason      String?
+  at          DateTime   @default(now())
+
+  @@index([batchId, at])
+}
+
+model PharmacyDiscount {
+  id            String       @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name          String
+  percentBps    Int
+  appliesTo     String // ALL | OTC | CATEGORY
+  category      String?
+  minOrderPaise Int          @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  active        Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+
+  @@index([orgId])
+}
+
+/// A member's prescription: an HNW e-prescription or an uploaded one from any registered doctor.
+model PharmacyRx {
+  id             String          @id @default(cuid())
+  code           String          @unique
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  source         String // HNW_ERX | UPLOAD
+  prescriptionId String?
+  fileId         String?         @unique
+  /// Encrypted: doctor name and registration, patient name, issued date, e-prescription lines.
+  cipher         String
+  issuedOn       DateTime
+  deletedAt      DateTime?
+  isDemo         Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  orders         PharmacyOrder[]
+
+  @@index([userId])
+}
+
+model CartItem {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   PharmacyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty       Int
+  createdAt DateTime        @default(now())
+
+  @@unique([userId, productId])
+}
+
+model PharmacyOrder {
+  id               String               @id @default(cuid())
+  code             String               @unique
+  userId           String
+  user             User                 @relation(fields: [userId], references: [id])
+  orgId            String
+  org              Organization         @relation(fields: [orgId], references: [id])
+  status           PharmacyOrderStatus  @default(PLACED)
+  rxStatus         RxReviewStatus       @default(NOT_REQUIRED)
+  rxId             String?
+  rx               PharmacyRx?          @relation(fields: [rxId], references: [id])
+  rxReviewedById   String?
+  rxReviewedAt     DateTime?
+  rxNote           String?
+  rxConsentAt      DateTime?
+  mode             DeliveryMode
+  /// Encrypted: patient name, phone, address lines, notes.
+  deliveryCipher   String
+  city             String?
+  pincode          String?
+  grossPaise       Int
+  discountPaise    Int
+  deliveryFeePaise Int
+  totalPaise       Int
+  commissionBps    Int
+  gateway          String?
+  gatewayRef       String?
+  paidAt           DateTime?
+  otpCipher        String?
+  riderName        String?
+  riderPhone       String?
+  confirmedAt      DateTime?
+  packedAt         DateTime?
+  dispatchedAt     DateTime?
+  deliveredAt      DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?
+  refundedPaise    Int                  @default(0)
+  settledAt        DateTime?
+  idempotencyKey   String
+  isDemo           Boolean              @default(false)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  items            PharmacyOrderItem[]
+  events           PharmacyOrderEvent[]
+  returns          PharmacyReturn[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([orgId, status])
+  @@index([userId, createdAt])
+}
+
+model PharmacyOrderItem {
+  id             String          @id @default(cuid())
+  orderId        String
+  order          PharmacyOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        PharmacyProduct @relation(fields: [productId], references: [id])
+  medicineId     String
+  name           String
+  strength       String
+  packSize       String
+  schedule       DrugSchedule
+  qty            Int
+  unitPricePaise Int
+  mrpPaise       Int
+  discountPaise  Int
+  lineTotalPaise Int
+  /// [{batchId, batchNo, expiresOn, qty}] picked first-expiry-first-out.
+  batches        Json
+  returnedQty    Int             @default(0)
+}
+
+model PharmacyOrderEvent {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       PharmacyOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  label       String
+  note        String?
+  actorUserId String?
+  at          DateTime      @default(now())
+}
+
+model PharmacyReturn {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  orderId      String
+  order        PharmacyOrder @relation(fields: [orderId], references: [id])
+  userId       String
+  items        Json // [{itemId, qty}]
+  reason       String
+  note         String?
+  status       String        @default("REQUESTED") // REQUESTED | APPROVED | REJECTED
+  amountPaise  Int
+  restocked    Boolean       @default(false)
+  decisionNote String?
+  decidedById  String?
+  decidedAt    DateTime?
+  refundRef    String?
+  createdAt    DateTime      @default(now())
+
+  @@index([orderId])
+}
+
+/// A member's question to a pharmacy's pharmacist. Both texts encrypted.
+model PharmacistQuery {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id])
+  medicineId     String?
+  questionCipher String
+  answerCipher   String?
+  answeredById   String?
+  answeredAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([orgId, answeredAt])
+  @@index([userId])
+}
+
+model RefillReminder {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medicineId String
+  medicine   Medicine  @relation(fields: [medicineId], references: [id])
+  orgId      String?
+  everyDays  Int
+  nextDueAt  DateTime
+  notifiedAt DateTime?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([active, nextDueAt])
+}
+
+/// Platform-wide settings an administrator can change, e.g. key "pharmacy".
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
 }

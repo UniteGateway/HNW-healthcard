@@ -9,6 +9,7 @@ export const OrgType = {
   EQUIPMENT_OWNER: 'EQUIPMENT_OWNER',
   STAFFING_AGENCY: 'STAFFING_AGENCY',
   DOCTOR_PRACTICE: 'DOCTOR_PRACTICE',
+  PHARMACY: 'PHARMACY',
   HNW: 'HNW',
 } as const;
 export type OrgType = (typeof OrgType)[keyof typeof OrgType];
@@ -73,6 +74,7 @@ export const ORG_ALLOWED_KINDS: Record<OrgType, ResourceKind[]> = {
   EQUIPMENT_OWNER: ['EQUIPMENT_RENTAL', 'EQUIPMENT_TIME'],
   STAFFING_AGENCY: ['STAFF_PROFESSIONAL'],
   DOCTOR_PRACTICE: ['STAFF_PROFESSIONAL'],
+  PHARMACY: [],
   HNW: [],
 };
 
@@ -100,6 +102,7 @@ export const StaffRole = {
   LAB_TECHNICIAN: 'LAB_TECHNICIAN',
   PHYSIOTHERAPIST: 'PHYSIOTHERAPIST',
   CAREGIVER: 'CAREGIVER',
+  PHARMACIST: 'PHARMACIST',
 } as const;
 export type StaffRole = (typeof StaffRole)[keyof typeof StaffRole];
 
@@ -187,6 +190,8 @@ export const CredentialType = {
   CALIBRATION_CERTIFICATE: 'CALIBRATION_CERTIFICATE',
   INFECTION_CONTROL_AUDIT: 'INFECTION_CONTROL_AUDIT',
   OT_STERILITY_REPORT: 'OT_STERILITY_REPORT',
+  DRUG_LICENCE_RETAIL: 'DRUG_LICENCE_RETAIL',
+  PHARMACIST_REGISTRATION: 'PHARMACIST_REGISTRATION',
 } as const;
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType];
 
@@ -208,6 +213,8 @@ export const CREDENTIAL_LABELS: Record<CredentialType, string> = {
   CALIBRATION_CERTIFICATE: 'Equipment calibration certificate',
   INFECTION_CONTROL_AUDIT: 'Infection control audit',
   OT_STERILITY_REPORT: 'OT sterility / microbiological surveillance report',
+  DRUG_LICENCE_RETAIL: 'Retail drug licence (Form 20/21)',
+  PHARMACIST_REGISTRATION: 'Pharmacist registration (State Pharmacy Council)',
 };
 
 export const PaymentPurpose = { ADVANCE: 'ADVANCE', BALANCE: 'BALANCE' } as const;

@@ -100,3 +100,9 @@ Consultation (tele or OPD) → treating doctor orders tests within 7 days (scans
 
 ## Hospital staff
 Owner or admin adds an existing HNW user by email with a role → role changes and removals are audited and notified → at least one owner always remains.
+
+## Pharmacy order
+Search → add from one pharmacy → (prescription medicines) attach an HNW e-prescription or an uploaded prescription and consent → test-mode payment; stock reserved FEFO → pharmacist approves (or declines: full refund, stock back) → pharmacy accepts → packs → assigns its delivery person or marks ready for pickup; member gets a 4-digit code → hand-over with the code → ledger pays the pharmacy net of commission and GST. Member can cancel until packed; returns within 7 days.
+
+## Pharmacy onboarding
+Any licensed pharmacy registers from the partner portal → uploads drug licence and GST → adds its pharmacist (linked to their HNW account) with council registration → HNW verifies → pharmacy adds medicines from the master catalogue, sets prices and receives stock by batch.

@@ -1,5 +1,7 @@
 # MEDIPAX — Integration plan
 
+> **Owner decisions (14 Dec 2026) and what was built.** Prescription medicines can be sold online against an HNW teleconsultation e-prescription or a prescription uploaded from any registered doctor, so sales are **on** (an admin can pause them). No separate MEDIPAX logo: it is the HNW Pharmacy section. Razorpay later; payments run in test mode. Commission is editable by HNW admins (default 8%, per pharmacy). Delivery is free initially. Any existing licensed pharmacy can onboard. Simplifications from this plan: one order comes from one pharmacy (no multi-pharmacy split); the pharmacy's own delivery person with a 4-digit hand-over code instead of a separate rider app. See `HNW_PROGRESS.md` §3l.
+
 **Recommendation:** build MEDIPAX inside the existing HNW API and web app as Module 08 (member pharmacy), Module 19 (pharmacy dashboard) and a new delivery-partner area, reusing HNW identity, records, payments, ledger and admin. Do **not** add Mercur/Medusa: it would bring a second user model, a second payment and order system and a second admin, all of which HNW already has and has tested. Revisit only if a later need (for example a large third-party seller ecosystem) cannot be met.
 
 ## Principles

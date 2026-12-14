@@ -25,10 +25,11 @@ import { ACCOUNTS } from '../finance/ledger.service';
 
 interface TestOrderBody { patientName: string; items: Array<{ name: string; category: string; modality?: string | null }>; clinicalReason?: string; instructions?: string }
 
-const COLLECT_KINDS = ['COLLECTION', 'LAB_FEE_COLLECTED', 'TELE_FEE_COLLECTED'];
-const REFUND_KINDS = ['REFUND', 'TELE_FEE_REFUNDED'];
-const SETTLE_KINDS = ['SETTLEMENT', 'LAB_SETTLED', 'TELE_SETTLED'];
-const SERVICE_OF: Record<string, 'marketplace' | 'labs' | 'telemedicine'> = {
+const COLLECT_KINDS = ['COLLECTION', 'LAB_FEE_COLLECTED', 'TELE_FEE_COLLECTED', 'PHARMACY_COLLECTED'];
+const REFUND_KINDS = ['REFUND', 'TELE_FEE_REFUNDED', 'PHARMACY_REFUNDED'];
+const SETTLE_KINDS = ['SETTLEMENT', 'LAB_SETTLED', 'TELE_SETTLED', 'PHARMACY_SETTLED'];
+const SERVICE_OF: Record<string, 'marketplace' | 'labs' | 'telemedicine' | 'pharmacy'> = {
+  PHARMACY_COLLECTED: 'pharmacy', PHARMACY_REFUNDED: 'pharmacy', PHARMACY_SETTLED: 'pharmacy', PHARMACY_RETURN_REFUNDED: 'pharmacy',
   COLLECTION: 'marketplace', REFUND: 'marketplace', SETTLEMENT: 'marketplace', PAYOUT: 'marketplace',
   LAB_FEE_COLLECTED: 'labs', LAB_SETTLED: 'labs', TELE_FEE_COLLECTED: 'telemedicine', TELE_FEE_REFUNDED: 'telemedicine', TELE_SETTLED: 'telemedicine',
 };
@@ -174,6 +175,8 @@ export class PracticeService {
     for (const [type, rows] of [['Appointment', a], ['TeleConsult', t], ['LabBooking', l], ['Booking', b]] as const) for (const r of rows) map.set(`${type}:${r.id}`, r.code);
     const o = await this.prisma.testOrder.findMany({ where: { id: { in: ids('TestOrder') } }, select: { id: true, code: true } });
     for (const r of o) map.set(`TestOrder:${r.id}`, r.code);
+    const po = await this.prisma.pharmacyOrder.findMany({ where: { id: { in: ids('PharmacyOrder') } }, select: { id: true, code: true } });
+    for (const r of po) map.set(`PharmacyOrder:${r.id}`, r.code);
     return map;
   }
 
@@ -190,7 +193,7 @@ export class PracticeService {
     });
     const blank = () => ({ collected: 0, refunded: 0, settledGross: 0, earned: 0, commission: 0, paidOut: 0 });
     const byMonth = new Map(keys.map((k) => [k, blank()]));
-    const byService = { marketplace: blank(), labs: blank(), telemedicine: blank() };
+    const byService = { marketplace: blank(), labs: blank(), telemedicine: blank(), pharmacy: blank() };
     let payable = 0;
     let held = 0;
     for (const e of entries) {
@@ -207,6 +210,7 @@ export class PracticeService {
       else if (cfh && REFUND_KINDS.includes(k)) add((b) => (b.refunded += e.debitPaise));
       else if (cfh && SETTLE_KINDS.includes(k)) add((b) => (b.settledGross += e.debitPaise));
       else if (!cfh && SETTLE_KINDS.includes(k)) add((b) => (b.earned += e.creditPaise));
+      else if (!cfh && k === 'PHARMACY_RETURN_REFUNDED' && e.account === ACCOUNTS.PROVIDER_PAYABLE) add((b) => (b.refunded += e.debitPaise, b.earned -= e.debitPaise));
       else if (!cfh && k === 'PAYOUT') add((b) => (b.paidOut += e.debitPaise));
     }
     for (const b of [...byMonth.values(), ...Object.values(byService)]) b.commission = Math.max(0, b.settledGross - b.earned);

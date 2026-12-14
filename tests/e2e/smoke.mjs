@@ -685,6 +685,88 @@ console.log('Public website (M01)');
   await sup2.ctx.close();
 }
 
+console.log('Pharmacy (M08, M19)');
+{
+  const mem = await session('member@hnw-demo.example');
+  await visit(mem, '/pharmacy', 'Medicines from licensed pharmacies', 'pharmacy home');
+  await visit(mem, '/pharmacy/medicine-search?q=Feverease', 'Feverease', 'medicine search');
+  await visit(mem, '/pharmacy/nearby-pharmacies?pincode=411045', 'Sahyadri Sample Pharmacy', 'nearby pharmacies');
+  await visit(mem, '/pharmacy/prescription-upload', 'My prescriptions', 'prescription upload');
+  await visit(mem, '/pharmacy/prescription-validation', /HNW-PO-/, 'prescription checks');
+  await visit(mem, '/pharmacy/order-history', /HNW-PO-/, 'order history');
+  await visit(mem, '/pharmacy/refill-reminder', 'Refill reminders', 'refill reminders');
+  await visit(mem, '/pharmacy/pharmacist-request', 'Your question', 'ask a pharmacist');
+  await visit(mem, '/pharmacy/discount-eligibility', 'Offers and discounts', 'pharmacy offers');
+  await visit(mem, '/pharmacy/returns', 'Returns', 'pharmacy returns');
+  const stores = await (await mem.page.request.get(`${BASE}/api/pharmacy/stores`)).json();
+  const store = stores.find((x) => x.displayName.startsWith('Sahyadri'));
+  const detail = await (await mem.page.request.get(`${BASE}/api/pharmacy/stores/${store.id}`)).json();
+  const otc = detail.products.find((x) => x.inStock && !x.medicine.rxRequired);
+  const rxMed = detail.products.find((x) => x.inStock && x.medicine.rxRequired);
+  await visit(mem, `/pharmacy/product-details?id=${otc.medicine.id}`, 'Prices at verified pharmacies', 'medicine details');
+  await visit(mem, `/pharmacy/generic-comparison?id=${otc.medicine.id}`, 'Lowest price', 'compare brands');
+  await mem.page.request.delete(`${BASE}/api/pharmacy/cart`);
+  // A prescription medicine can't be checked out without a prescription.
+  ok((await mem.page.request.post(`${BASE}/api/pharmacy/cart`, { data: { productId: rxMed.productId, qty: 1 } })).ok(), 'prescription medicine added to cart');
+  const noRx = await mem.page.request.post(`${BASE}/api/pharmacy/orders`, { data: { mode: 'STORE_PICKUP', patientName: 'Aarav Sharma', phone: '9876500001', idempotencyKey: `e2e-norx-${Date.now()}` } });
+  ok(noRx.status() === 400 && (await noRx.json()).code === 'RX_REQUIRED', 'checkout without a prescription is refused');
+  await mem.page.request.delete(`${BASE}/api/pharmacy/cart`);
+  await mem.page.goto(`${BASE}/pharmacy/stores/${store.id}`);
+  await mem.page.getByLabel('Search this pharmacy').fill(otc.medicine.name);
+  await mem.page.getByRole('button', { name: 'Add', exact: true }).first().click();
+  await mem.page.getByRole('button', { name: 'Added' }).first().waitFor({ timeout: 10000 });
+  await visit(mem, '/pharmacy/cart', otc.medicine.name, 'cart');
+  await mem.page.getByRole('link', { name: 'Continue to checkout' }).click();
+  await mem.page.getByRole('radio', { name: /Store pickup/ }).click();
+  await mem.page.getByLabel('Mobile for delivery').fill('9876500001');
+  await mem.page.getByRole('button', { name: /and place order/ }).click();
+  await mem.page.waitForURL(/delivery-tracking\?order=/, { timeout: 20000 });
+  const orderId = new URL(mem.page.url()).searchParams.get('order');
+  ok(await mem.page.getByText(/placed/).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'member places a store-pickup order (test-mode payment)');
+  ok(mem.errors.length === 0, `no console errors (pharmacy member): ${mem.errors.slice(0, 2).join(' | ')}`);
+
+  const ph = await session('pharmacy@hnw-demo.example');
+  const pme = await (await ph.page.request.get(`${BASE}/api/me`)).json();
+  const pbase = `/partner/${pme.organizations[0].id}/pharmacy`;
+  await visit(ph, pbase, 'Prescriptions to check', 'pharmacy dashboard');
+  await visit(ph, `${pbase}/prescriptions`, 'Prescription verification', 'pharmacy prescription queue');
+  await visit(ph, `${pbase}/catalogue`, 'Pick medicines from the HNW master catalogue', 'pharmacy catalogue');
+  await visit(ph, `${pbase}/inventory`, 'Receive stock', 'pharmacy inventory');
+  await visit(ph, `${pbase}/discounts`, 'Discount rules', 'pharmacy offers');
+  await visit(ph, `${pbase}/returns`, 'Returns', 'pharmacy returns');
+  await visit(ph, `${pbase}/questions`, 'Member questions', 'pharmacy questions');
+  await visit(ph, `${pbase}/reports`, 'Schedule H1 register', 'pharmacy reports');
+  await visit(ph, `${pbase}/settings`, 'PIN codes you deliver to', 'pharmacy delivery settings');
+  await visit(ph, `${pbase}/orders/${orderId}`, 'Items to pick', 'pharmacy order');
+  await ph.page.getByRole('button', { name: 'Accept order' }).click();
+  await ph.page.getByRole('button', { name: 'Mark as packed' }).click();
+  await ph.page.getByRole('button', { name: 'Ready for pickup' }).click();
+  await ph.page.getByLabel('Member’s code').waitFor({ timeout: 10000 });
+  const mo = await (await mem.page.request.get(`${BASE}/api/pharmacy/orders/${orderId}`)).json();
+  ok(/^\d{4}$/.test(mo.otp ?? ''), 'member sees a 4-digit pickup code');
+  await ph.page.getByLabel('Member’s code').fill(mo.otp);
+  await ph.page.getByRole('button', { name: 'Confirm delivered' }).click();
+  ok(await ph.page.getByText('Delivered', { exact: true }).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'pharmacy hands over with the code; order delivered');
+  ok(ph.errors.length === 0, `no console errors (pharmacy workspace): ${ph.errors.slice(0, 2).join(' | ')}`);
+  await ph.ctx.close();
+  await mem.ctx.close();
+
+  const sa = await session('superadmin@hnw-demo.example');
+  await visit(sa, '/admin/pharmacies', 'Sahyadri Sample Pharmacy', 'admin pharmacies');
+  await visit(sa, '/admin/medicines', 'Medicine catalogue', 'admin medicine catalogue');
+  await sa.ctx.close();
+  const sup3 = await session('support@hnw-demo.example');
+  ok((await sup3.page.request.put(`${BASE}/api/admin/pharmacy/settings`, { data: { defaultCommissionBps: 0, deliveryFeePaise: 0, freeDeliveryAbovePaise: 0, salesEnabled: false } })).status() === 403, 'support agent cannot change pharmacy settings');
+  await sup3.ctx.close();
+  const pm = await browser.newContext({ ...playwright.devices['iPhone 13'] });
+  const pmp = await pm.newPage();
+  await pmp.goto(`${BASE}/pharmacy`);
+  await pmp.waitForLoadState('networkidle');
+  const pov = await pmp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(pov <= 1, `no horizontal overflow on mobile pharmacy home (${pov}px)`);
+  await pm.close();
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

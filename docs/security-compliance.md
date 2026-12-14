@@ -59,3 +59,10 @@
 * Staff role changes run under a per-organisation advisory lock with the actor's role re-read inside it; self-changes are refused and the last owner can't be removed.
 * The patient-access log lists booking references only, and only the organisation's own staff and HNW staff; patient-info reads are logged against the reader's side of the booking.
 * Test orders are encrypted, can only be issued by the treating doctor with valid credentials, and name no lab, so they can't steer patients. Doctor analytics carry no prescribing, referral or test-order counts.
+
+## Pharmacy
+* Pharmacies go live only with a verified retail drug licence (Form 20/21), GST registration and a registered pharmacist (State Pharmacy Council) linked to their own account; lapsed documents stop new orders.
+* Schedule H/H1/X need a prescription; Schedule X is never sold online. Only the registered pharmacist can approve, with an attestation; every decision is audited. The Schedule H1 register is kept automatically, visible to pharmacy admins only, and each view is logged.
+* Prescriptions, delivery details, hand-over codes and pharmacist questions are encrypted. A pharmacy can open a prescription file only for an order that uses it (logged in its patient access log); HNW support sees order progress only.
+* Members consent to share a prescription with the chosen pharmacy at checkout. Sale of medicines can be paused platform-wide by an HNW admin.
+* Needs legal confirmation before launch: e-pharmacy rules in force at the time, prescription retention periods, and whether uploaded prescriptions from outside doctors need extra checks in each state.

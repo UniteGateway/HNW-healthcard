@@ -52,7 +52,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 /* ---------- providers ---------- */
 export const providerRegistrationSchema = z.object({
-  type: z.enum(['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE']),
+  type: z.enum(['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'PHARMACY']),
   legalName: z.string().trim().min(3).max(200),
   displayName: z.string().trim().min(2).max(120),
   gstin: z
@@ -101,6 +101,8 @@ export const professionalSchema = z.object({
   yearsExperience: z.number().int().min(0).max(60).default(0),
   languages: z.array(z.string().max(40)).max(10).default([]),
   bio: z.string().max(2000).optional(),
+  /** Pharmacies: the HNW account of this pharmacist (a staff member of the pharmacy). */
+  accountEmail: z.string().trim().toLowerCase().email().optional().or(z.literal('').transform(() => undefined)),
 });
 export type ProfessionalInput = z.infer<typeof professionalSchema>;
 

@@ -141,5 +141,20 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Hospital overview, admission requests, analytics | 🟡 | Partly covered by marketplace screens |
 | Video consultation | 🟡 | Test stand-in until a video provider is chosen |
 
+## Modules 08 and 19 — Pharmacy and pharmacy dashboard
+| Feature | Status | Notes |
+|---|---|---|
+| Medicine search, details, brand comparison | ✅ | Fictional sample catalogue of 43 medicines |
+| Pharmacies near you, store pages | ✅ | Verified pharmacies only; delivery area by PIN code |
+| Prescriptions: HNW e-prescription or upload from any doctor | ✅ | Encrypted; consent; file views logged |
+| Cart, checkout, test-mode payment | ✅ | One pharmacy per order; free delivery by default |
+| Pharmacist prescription check | ✅ | Registered pharmacist only, with attestation |
+| Orders, packing, delivery assignment, code hand-over | ✅ | Pharmacy's own rider; paid out after hand-over |
+| Catalogue, batch inventory, recalls, offers | ✅ | FEFO, 30-day shelf rule, MRP cap |
+| Returns, refill reminders, ask a pharmacist | ✅ | 7-day returns; in-app reminders |
+| Reports and Schedule H1 register | ✅ | Admins only; viewing logged |
+| Admin pharmacies, commission, settings, medicine catalogue | ✅ | Commission editable with a reason |
+| Delivery-rider app, SMS hand-over code, real payment split | ⏳ | Waiting on Razorpay and SMS provider |
+
 ## Modules 01–28
-Besides the modules above, only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the modules above (including Pharmacy, M08 and M19), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
