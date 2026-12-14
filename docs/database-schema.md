@@ -90,6 +90,9 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 * **CardDelivery**: code HNW-CD-, FIRST / REPLACEMENT with reason, status REQUESTED → PRINTED → DISPATCHED → DELIVERED (or RETURNED / CANCELLED), encrypted address snapshot, courier, tracking number, `events` history.
 * **EmailToken**: hashed single-use token for VERIFY_EMAIL (24 h) or RESET_PASSWORD (30 min). **Passkey**: credential ID, public key, signature counter, transports, name. **SavedService**: unique per member, kind and item. **IdentityCheck**: document type, last 4 characters only, name on document, status, provider.
 
+## Super admin
+* **FraudReview**: a staff review of a fraud signal (fingerprint, rule, subject, outcome, note, reviewer). A review covers evidence up to its time; newer activity reopens the signal.
+
 ## Support & privacy
 * **SupportTicket**: unique `code` (HNW-SR-/CH-/GR-); kind TICKET / CHAT / GRIEVANCE; category; `subjectCipher` (encrypted); optional reference; status OPEN → IN_PROGRESS ⇄ AWAITING_MEMBER → RESOLVED → CLOSED; `respondBy`, `resolveBy`, `firstResponseAt`, `resolvedAt`, `closedAt`; optional assignee; rating once. **SupportMessage**: `bodyCipher`, `fromStaff`, `system`.
 * **DataExport**: a stored, encrypted JSON file for one member; status READY / EXPIRED; expires after 7 days.

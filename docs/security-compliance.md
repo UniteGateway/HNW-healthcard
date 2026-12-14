@@ -32,6 +32,13 @@
 
 * **Member account (Modules 02–04)** — passkeys (WebAuthn) store only a public key, require user verification and use single-use challenges; a passkey counts as both sign-in factors. Password recovery by a 30-minute email link or a mobile code signs out every device and answers the same for unknown emails. Identity verification never accepts a full Aadhaar number (Aadhaar Act, 2016) and stores only the last four characters of any document. Addresses are encrypted; the admin card queue sees only city and PIN code. Adults are added to a family only after the manager confirms their agreement. A lost or stolen card's QR stops working at once. Deactivation signs out everywhere, stops the member's and family cards at partners and mutes all but security notices; deletion remains the separate 14-day process. Recommendations come only from the member's own account, say why they appear, and are never paid placements or medical advice.
 
+### Super admin console (Module 26)
+* One permission matrix in `packages/validation/src/admin.ts` is enforced on every `/admin/*` route and drives the menu.
+* Role changes: super administrators only; not self; at least one super administrator always remains (advisory lock against simultaneous demotions); administrator roles require two-factor sign-in on the target; the account is signed out and notified.
+* Account disable, enable and sign-out require a written reason and are audited; staff can be disabled only by a super administrator.
+* Admin views of a member are audited (`admin.member.viewed`) and never include health records, clinical notes, results or patient details. Phone numbers are masked.
+* Fraud signals never act on an account automatically; each review is recorded with a note.
+
 ## Gaps before production
 * Real SMS and email providers for sign-in codes, verification and recovery (sandbox adapters today), and a licensed identity verification partner.
 * Passkey challenges are held in memory; move them to Redis before running several API servers, and set `WEBAUTHN_RP_ID` to the live domain.

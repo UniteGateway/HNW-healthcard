@@ -105,5 +105,17 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Account deactivation | ✅ | Blocked while visits or bookings are open; sign-in reactivates |
 | Gifting, corporate activation, membership GST invoice and refunds | ⬜ | Next |
 
+## Module 26 — Super Admin
+| Feature | Status | Notes |
+|---|---|---|
+| Executive dashboard and platform analytics | ✅ | 30-day and 12-month views; charts have table views |
+| Members: search, account page, disable / enable / sign out | ✅ | No health data; every view audited; reasons required |
+| Staff roles and permission matrix | ✅ | Super admin only; 2FA required for admin roles; last super admin protected |
+| Hospitals, labs, doctors: licences, suspend / reinstate | ✅ | Reinstating re-checks licences |
+| Appointments, orders, payments oversight | ✅ / 🟡 | Orders cover memberships only until HNWmart |
+| Fraud monitoring | ✅ | Six rule-based signals; never automatic blocks |
+| Compliance | ✅ | Credentials, licences, grievance deadlines, deletions, tele training |
+| Pharmacies, blood banks, sellers, financial partners, corporates/schools, kiosks, rewards, campaigns | ⬜ | With their modules |
+
 ## Modules 01–28
 Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

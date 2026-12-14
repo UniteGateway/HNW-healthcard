@@ -122,7 +122,7 @@ function AccountMenu() {
           {me.organizations.length > 0 && <Link href="/portal/doctor" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Radio className="h-4 w-4" /> Doctor console</Link>}
           <Link href="/marketplace/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarClock className="h-4 w-4" /> My bookings</Link>
           <Link href="/partner" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LayoutDashboard className="h-4 w-4" /> Provider portal</Link>
-          {isStaff(me) && <Link href="/admin/marketplace" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><ShieldCheck className="h-4 w-4" /> HNW admin console</Link>}
+          {isStaff(me) && <Link href="/admin" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><ShieldCheck className="h-4 w-4" /> HNW admin console</Link>}
           <Link href="/member/settings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Settings className="h-4 w-4" /> Settings</Link>
           <Link href="/support/privacy-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Shield className="h-4 w-4" /> Privacy & security</Link>
           <Link href="/support" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LifeBuoy className="h-4 w-4" /> Help & support</Link>
@@ -156,8 +156,8 @@ export function SiteHeader() {
             ),
           )}
         </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/marketplace/search" aria-label="Search" className="grid h-10 w-10 place-items-center rounded-full ring-1 ring-navy-100 text-navy hover:bg-soft"><Search className="h-[18px] w-[18px]" /></Link>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link href="/marketplace/search" aria-label="Search" className="hidden h-10 w-10 sm:grid place-items-center rounded-full ring-1 ring-navy-100 text-navy hover:bg-soft"><Search className="h-[18px] w-[18px]" /></Link>
           {me ? (
             <>
               <Link href="/notifications" className="relative grid h-10 w-10 place-items-center rounded-full text-navy hover:bg-soft" aria-label={`Notifications (${me.unreadNotifications} unread)`}>
@@ -179,6 +179,7 @@ export function SiteHeader() {
       </div>
       {open && (
         <nav className="max-h-[75vh] overflow-y-auto border-t border-navy-50 bg-white px-4 py-3 lg:hidden" aria-label="Mobile">
+          <Link href="/marketplace/search" className="flex items-center gap-2 rounded-xl px-3 py-2 font-semibold text-navy hover:bg-soft sm:hidden"><Search className="h-4 w-4" /> Search</Link>
           {MENUS.map((m) => (
             <div key={m.label} className="py-1">
               {m.href ? (

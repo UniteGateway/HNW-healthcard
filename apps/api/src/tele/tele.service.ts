@@ -66,6 +66,9 @@ const consultInclude = {
 } satisfies Prisma.TeleConsultInclude;
 type ConsultRow = Prisma.TeleConsultGetPayload<{ include: typeof consultInclude }>;
 
+
+/** A doctor can be seen and booked only while they, and the organisation that is paid, are verified (suspension hides them at once). */
+const BOOKABLE = { active: true, professional: { verificationStatus: 'VERIFIED' as const }, org: { verificationStatus: 'VERIFIED' as const } };
 @Injectable()
 export class TeleService {
   constructor(
@@ -122,7 +125,7 @@ export class TeleService {
     const now = new Date();
     const rows = await this.prisma.teleProvider.findMany({
       where: {
-        active: true,
+        ...BOOKABLE,
         trainingDeclaredAt: { not: null },
         professional: { verificationStatus: 'VERIFIED', ...(q.q ? { fullName: { contains: q.q, mode: 'insensitive' } } : {}), ...(q.language ? { languages: { has: q.language } } : {}) },
         ...(q.specialty ? { specialty: q.specialty } : {}),
@@ -150,7 +153,7 @@ export class TeleService {
   }
 
   async doctor(id: string) {
-    const p = await this.prisma.teleProvider.findFirst({ where: { id, active: true }, include: providerInclude });
+    const p = await this.prisma.teleProvider.findFirst({ where: { id, ...BOOKABLE }, include: providerInclude });
     if (!p) throw new NotFoundException('Doctor not found');
     const queues = await this.queueLengths([p.id]);
     const reviews = await this.prisma.teleFeedback.findMany({ where: { consult: { providerId: p.id } }, orderBy: { createdAt: 'desc' }, take: 10, select: { rating: true, comment: true, createdAt: true } });
@@ -193,7 +196,7 @@ export class TeleService {
     const existing = await this.prisma.teleConsult.findUnique({ where: { userId_idempotencyKey: { userId: user.id, idempotencyKey: input.idempotencyKey } } });
     if (existing) return existing;
     const now = new Date();
-    const p = await this.prisma.teleProvider.findFirst({ where: { id: input.providerId, active: true }, include: { ...providerInclude, professional: true, org: true } });
+    const p = await this.prisma.teleProvider.findFirst({ where: { id: input.providerId, ...BOOKABLE }, include: { ...providerInclude, professional: true, org: true } });
     if (!p) throw new NotFoundException('Doctor not found');
     if (!p.trainingDeclaredAt) throw new BadRequestException('This doctor is not accepting teleconsultations');
     if (!p.modes.includes(input.mode)) throw new BadRequestException(`This doctor does not offer ${input.mode.toLowerCase()} consultations`);

@@ -63,3 +63,75 @@ export function SpendChart({ data }: { data: Array<{ month: string; paise: numbe
     </div>
   );
 }
+
+/* Categorical slots (validated: light surface, adjacent CVD ΔE ≥ 11.8). Contrast < 3:1 for slots 2–4,
+   so every multi-series chart below ships with a legend and a table view. */
+export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600'] as const;
+
+type Series = { key: string; label: string };
+
+function Legend({ series }: { series: Series[] }) {
+  return (
+    <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+      {series.map((s, i) => (
+        <li key={s.key} className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: SERIES[i] }} />{s.label}</li>
+      ))}
+    </ul>
+  );
+}
+
+function TableView({ rows, series, xKey, format }: { rows: Array<Record<string, string | number>>; series: Series[]; xKey: string; format: (v: number) => string }) {
+  return (
+    <details className="mt-2 text-xs">
+      <summary className="cursor-pointer text-slate-500 hover:text-slate-700">Show as table</summary>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left">
+          <thead><tr className="text-slate-500"><th className="py-1 pr-3 font-medium">Month</th>{series.map((s) => <th key={s.key} className="py-1 pr-3 text-right font-medium">{s.label}</th>)}</tr></thead>
+          <tbody>{rows.map((r) => <tr key={String(r[xKey])} className="border-t border-slate-100"><td className="py-1 pr-3">{r[xKey]}</td>{series.map((s) => <td key={s.key} className="py-1 pr-3 text-right tabular-nums">{format(Number(r[s.key]))}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+/** Stacked monthly bars for up to four categories, with a legend, hover tooltip and table view. */
+export function StackedMonthlyChart({ data, series, format, label }: { data: Array<Record<string, string | number>>; series: Series[]; format: (v: number) => string; label: string }) {
+  const total = data.reduce((t, r) => t + series.reduce((s, x) => s + Number(r[x.key] || 0), 0), 0);
+  if (!data.length || total === 0) return <p className="py-8 text-center text-sm text-slate-500">Nothing recorded in the last 12 months.</p>;
+  return (
+    <div>
+      <Legend series={series} />
+      <div className="h-64" role="img" aria-label={label}>
+        <ResponsiveContainer>
+          <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="#eef2f7" />
+            <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} />
+            <YAxis tick={axis} axisLine={false} tickLine={false} width={72} tickFormatter={(v: number) => format(v).replace('.00', '')} allowDecimals={false} />
+            <Tooltip cursor={{ fill: '#f6f8fb' }} formatter={(v: number, name: string) => [format(v), series.find((s) => s.key === name)?.label ?? name]} />
+            {series.map((s, i) => (
+              <Bar key={s.key} isAnimationActive={false} dataKey={s.key} stackId="a" fill={SERIES[i]} stroke="#ffffff" strokeWidth={2} maxBarSize={36} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <TableView rows={data} series={series} xKey="month" format={format} />
+    </div>
+  );
+}
+
+/** Single-series count bars (no legend). */
+export function CountChart({ data, dataKey, label }: { data: Array<Record<string, string | number>>; dataKey: string; label: string }) {
+  return (
+    <div className="h-48" role="img" aria-label={label}>
+      <ResponsiveContainer>
+        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="#eef2f7" />
+          <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} />
+          <YAxis tick={axis} axisLine={false} tickLine={false} width={36} allowDecimals={false} />
+          <Tooltip cursor={{ fill: '#f6f8fb' }} formatter={(v: number) => [v, label]} />
+          <Bar isAnimationActive={false} dataKey={dataKey} fill={NAVY} radius={[4, 4, 0, 0]} maxBarSize={28} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

@@ -80,5 +80,11 @@ Request (choose an address) → Requested → Printed → With the courier (trac
 ## Recovery and passkeys
 Forgot password → email link (30 min) or mobile code → new password → every device signed out. Settings → Passkeys → add with fingerprint, face or screen lock → "Sign in with a passkey" on the sign-in page, no password needed.
 
+## Admin account actions
+Find the account in Members → open it (audited) → Disable, Enable or Sign out everywhere with a written reason → the member is signed out and, when disabled, their cards stop working. Role changes are made by a super administrator from the same page or Staff & permissions.
+
+## Fraud review
+A rule crosses its threshold → the signal appears under Fraud monitoring → a staff member checks it and records an outcome with a note → it moves to Reviewed until newer activity reopens it. Signals never block an account by themselves.
+
 ## Deactivation
 Settings → Deactivate → open items listed must be finished → password → signed out everywhere, cards stop working, only security notices → signing in again reactivates.

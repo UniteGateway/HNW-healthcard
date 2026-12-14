@@ -208,8 +208,32 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 
 **Known gaps:** email, SMS, identity verification and the courier run in test mode; only the onboarding screens are translated; passkey challenges are held in memory (Redis is needed once there are several API servers); membership GST invoices and cancellation refunds, gifting and corporate activation are still to build.
 
+## 3i. Milestone report — Module 26 Super Admin
+**Completed screens (11 newly working, 184 of 469 total now implemented, 13 partial):** Executive Dashboard, Members (list and account page), Hospitals, Doctors, Labs, Appointments, Payments, Fraud Monitoring, Compliance (now at `/admin/compliance`), Permissions, Analytics. *Partial:* Orders (membership orders only until HNWmart and pharmacy exist). Still planned in M26: Pharmacies, Blood Banks, Sellers, Financial Partners, Corporates/Schools, Kiosks, Rewards and Campaigns, which follow their own modules.
+
+The admin console now has one side menu, grouped and filtered by role. `/admin` opens the executive dashboard for administrators and the support desk for support agents.
+
+**Functional APIs:** `/admin/executive`, `/admin/platform-analytics`, `/admin/members[/:id]`, `/admin/members/:id/{disable,enable,sessions/revoke,role}`, `/admin/permissions`, `/admin/staff`, `/admin/providers/{hospitals,labs}`, `/admin/providers/:id/action`, `/admin/doctors[/:id/action]`, `/admin/activity`, `/admin/orders`, `/admin/payments`, `/admin/fraud[/review]`, `/admin/compliance`; see `docs/api-specification.md`.
+
+**Database changes:** migration `super_admin` adds FraudReview.
+
+**Rules enforced:**
+* One permission matrix (`packages/validation/src/admin.ts`) drives both the API guards and the menu. Support agents can look up members and run the support desk; platform administrators manage members, providers, payments, fraud and compliance; only a super administrator changes roles.
+* Role changes: never your own, never on a deleted account, always leaving at least one super administrator (two simultaneous demotions are serialised by a database lock), and administrator roles need two-factor sign-in on first. The person is signed out everywhere and notified.
+* Disabling, enabling and signing out an account need a written reason, are audited, and only a super administrator can disable staff. A disabled account cannot sign in and its cards stop working.
+* The member page shows account facts, consents and sign-in events, never health records, notes, results or patient details; every view is audited. Appointment oversight shows codes, providers, times and status only.
+* Suspending a hospital or lab hides it at once; reinstating re-checks its licences. Suspending a doctor takes them offline for telemedicine, and a suspended doctor can no longer be found or booked (bug found and fixed in this milestone).
+* Fraud signals (six rules: failed sign-ins, code floods, unknown card scans, fast benefit use, repeated refunds, many accounts on one network) are prompts for a person and never block anyone. A review needs a note, and new activity reopens a reviewed signal.
+* Money figures exclude OPD fees, which are paid at the hospital; payments are labelled as test mode.
+
+**Fixed while testing:** member search pulled digits out of any text, so "member99@" also matched phones ending in 99 (now only phone-like searches match phones; regression test added); the site header and the marketplace overview overflowed on phones for signed-in staff.
+
+**Tests:** 118 API integration tests (12 new), 74 domain unit tests, 242/242 E2E checks. The browser checks disable and re-enable an account through the UI, confirm a disabled account cannot sign in, review a fraud signal, confirm a support agent is refused payments and the executive API, and check four admin pages on a phone screen.
+
+**Known gaps:** payments, SMS and email remain in test mode; fraud rules are fixed thresholds, not tuned models; there is no admin data export yet.
+
 ## 4. Next implementation tasks
-1. Module 26 Super Admin: members, plans, partner approval across all provider types, appointments and payments oversight, fraud monitoring, compliance, and role and permission management.
+1. Module 01 Public Website, then the remaining hospital (M16) and doctor (M17) dashboard screens, to finish Phase 1. Then Phase 2: pharmacy, HNWmart, sellers, referrals and corporate.
 2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -217,4 +241,4 @@ The repository contained only a two-line `README.md` ("HNW-healthcard / Health c
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, and the shared foundation are implemented and verified; 283 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, and the shared foundation are implemented and verified; 272 screens are still planned.

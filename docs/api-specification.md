@@ -124,6 +124,17 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 | GET | /directory?type=&city=&q= | public | Verified partners |
 | GET | /member/{health-summary,wealth-summary,timeline?before=,recommendations}; POST /member/recommendations/:id/dismiss | signed in | Own data only; summaries never interpret results |
 | GET | /member/calendar?from=&to=, /member/calendar.ics | signed in | Up to 400 days; .ics covers 180 days with no health details in titles |
+| GET | /admin/executive, /admin/platform-analytics | platform admin, super admin | 30-day summary and 12-month analytics; OPD fees excluded |
+| GET | /admin/members?q=&role=&state=&tier=&page=, /admin/members/:id | support, admins | 25 per page; phone masked; no health data; detail view audited |
+| POST | /admin/members/:id/{disable,enable,sessions/revoke} | platform admin, super admin | `{ reason }`; staff accounts only by a super admin |
+| POST | /admin/members/:id/role | super admin | `{ role, reason }`; 2FA needed for admin roles; last super admin kept |
+| GET | /admin/permissions, /admin/staff | support, admins | Permission matrix; staff list and role-change history |
+| GET | /admin/providers/{hospitals,labs}?q=&status=, /admin/doctors?q=&status= | support, admins | Licence and credential evaluation, recent volume |
+| POST | /admin/providers/:id/action, /admin/doctors/:id/action | platform admin, super admin | `{ action: SUSPEND or REINSTATE, reason }`; reinstating re-checks licences |
+| GET | /admin/activity?kind=&q=&from=&to= | support, admins | OPD, tele and lab bookings without clinical details |
+| GET | /admin/orders, /admin/payments?stream= | platform admin, super admin | Membership orders; payments and refunds across services; `testMode` flag |
+| GET/POST | /admin/fraud, /admin/fraud/review | platform admin, super admin | Rule-based signals; review needs `{ fingerprint, outcome, note }` |
+| GET | /admin/compliance | platform admin, super admin | Credentials, licences, grievances, deletions, tele training |
 
 ## Real-time
 socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated`, `availability.changed` `tele.updated` and `support.updated` (support agents also join a `support` room). Payloads carry ids only; clients refetch through REST, so authorisation always applies.

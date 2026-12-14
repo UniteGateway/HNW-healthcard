@@ -12,3 +12,4 @@ export * from './tele';
 export * from './labs';
 export * from './support';
 export * from './member';
+export * from './admin';

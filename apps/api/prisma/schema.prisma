@@ -1854,3 +1854,22 @@ model IdentityCheck {
 
   @@index([userId])
 }
+
+/**
+ * ============================== Super admin (Module 26) ==============================
+ */
+
+/// A staff decision on a fraud signal. Signals are computed from activity; this keeps the human review history.
+model FraudReview {
+  id          String   @id @default(cuid())
+  /// Rule code and subject, e.g. "failed-logins:user:<id>".
+  fingerprint String
+  rule        String
+  subject     String
+  outcome     String // NO_ISSUE | ACTION_TAKEN | WATCHING
+  note        String
+  reviewerId  String
+  createdAt   DateTime @default(now())
+
+  @@index([fingerprint, createdAt])
+}

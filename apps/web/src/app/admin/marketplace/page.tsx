@@ -56,7 +56,7 @@ export default function AdminOverview() {
         <Stat icon={o.ledgerBalanced ? <Scale /> : <AlertTriangle />} accent={o.ledgerBalanced ? 'green' : 'red'} label="Ledger" value={o.ledgerBalanced ? 'Balanced' : 'Unbalanced'} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader title="Completed booking value by month" description="Last 12 months, all verticals." action={<Link href="/admin/marketplace/analytics" className="text-sm font-medium text-orange-600 hover:underline">Analytics →</Link>} />
           <CardBody>{an.data ? <RevenueChart data={an.data.revenueByMonth} /> : an.error ? <ErrorState error={an.error} /> : <LoadingBlock rows={4} />}</CardBody>

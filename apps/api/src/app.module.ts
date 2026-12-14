@@ -27,6 +27,9 @@ import { BookingsController } from './bookings/bookings.controller';
 import { AnalyticsService } from './analytics/analytics.service';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { AdminService } from './admin/admin.service';
+import { SuperAdminController } from './superadmin/superadmin.controller';
+import { SuperAdminService } from './superadmin/superadmin.service';
+import { FraudService } from './superadmin/fraud.service';
 import { AdminController } from './admin/admin.controller';
 import { MembershipService } from './membership/membership.service';
 import { MembershipController } from './membership/membership.controller';
@@ -85,6 +88,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     BookingsController,
     AnalyticsController,
     AdminController,
+    SuperAdminController,
     MembershipController,
     OpdController,
     TeleController,
@@ -109,6 +113,8 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     BookingsService,
     AnalyticsService,
     AdminService,
+    SuperAdminService,
+    FraudService,
     MembershipService,
     OpdService,
     TeleService,

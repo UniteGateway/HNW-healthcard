@@ -475,6 +475,74 @@ await visit(adm, '/admin/marketplace/audit', /Audit log/, 'admin audit');
 await visit(adm, '/admin/marketplace/card-deliveries', /Printed card deliveries/, 'admin printed cards');
 ok(adm.errors.length === 0, `no console errors (admin): ${adm.errors.slice(0, 2).join(' | ')}`);
 
+console.log('Super admin (M26)');
+await visit(adm, '/admin', /Executive dashboard/, 'admin home opens the executive dashboard');
+await visit(adm, '/admin/executive-dashboard', /Needs attention/, 'executive dashboard');
+await visit(adm, '/admin/analytics', /Money collected by service/, 'platform analytics');
+ok(await adm.page.getByText('Show as table').count() >= 2, 'analytics charts offer a table view');
+await visit(adm, '/admin/members', /account\(s\)/, 'members list');
+await adm.page.getByPlaceholder('Name, email or mobile').fill('member99@hnw-demo.example');
+await adm.page.getByRole('button', { name: 'Search', exact: true }).click();
+ok(await adm.page.getByText('1 account(s)').waitFor({ timeout: 10000 }).then(() => true, () => false), 'member search finds one account');
+await adm.page.locator('tr', { hasText: 'member99@hnw-demo.example' }).locator('a[href^="/admin/members/"]').click();
+ok(await adm.page.getByText('member99@hnw-demo.example').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'opened the searched member');
+ok(await adm.page.getByText('Health records, clinical notes, results and patient details are never shown here.').waitFor({ timeout: 10000 }).then(() => true, () => false), 'member detail shows the privacy notice');
+// Disable then re-enable through the UI (reversible).
+await adm.page.getByRole('button', { name: 'Disable account' }).click();
+await adm.page.getByLabel(/Reason/).fill('E2E check: disable and re-enable');
+await adm.page.getByRole('button', { name: 'Disable', exact: true }).click();
+ok(await adm.page.getByRole('button', { name: 'Enable account' }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'admin can disable an account with a reason');
+const anon = await playwright.request.newContext();
+const blocked = await anon.post(`${BASE}/api/auth/login`, { data: { email: 'member99@hnw-demo.example', password: PASSWORD } });
+await anon.dispose();
+ok(blocked.status() === 401 || blocked.status() === 429, `disabled account cannot sign in (${blocked.status()})`);
+const m99id = adm.page.url().split('/').pop();
+ok((await (await adm.page.request.get(`${BASE}/api/admin/members/${m99id}`)).json()).state === 'DISABLED', 'account state is Disabled after the action');
+await adm.page.getByRole('button', { name: 'Enable account' }).click();
+await adm.page.getByLabel(/Reason/).fill('E2E check: re-enable');
+await adm.page.getByRole('button', { name: 'Enable', exact: true }).click();
+ok(await adm.page.getByRole('button', { name: 'Disable account' }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'admin can re-enable the account');
+await visit(adm, '/admin/permissions', /Permission matrix/, 'staff and permissions');
+ok(await adm.page.getByText('Only a super administrator can change roles.').count() > 0, 'platform admin is told roles need a super admin');
+await visit(adm, '/admin/hospitals', /Licence status|Licences/, 'admin hospitals');
+await visit(adm, '/admin/labs', /Diagnostic labs/, 'admin labs');
+await visit(adm, '/admin/doctors', /Medical registration/, 'admin doctors');
+await visit(adm, '/admin/appointments', /are not shown to HNW staff/, 'admin appointments hide clinical details');
+await visit(adm, '/admin/orders', /Membership purchases/, 'admin orders');
+await visit(adm, '/admin/payments', /test mode/, 'admin payments show test mode');
+await visit(adm, '/admin/fraud-monitoring', /never blocks an account/, 'fraud monitoring');
+await adm.page.getByRole('button', { name: 'Review', exact: true }).first().or(adm.page.getByText('No open signals')).waitFor({ timeout: 10000 }).catch(() => {});
+const reviewBtn = adm.page.getByRole('button', { name: 'Review', exact: true }).first();
+if (await reviewBtn.count()) {
+  await reviewBtn.click();
+  await adm.page.getByLabel(/What you checked/).fill('E2E check: shared office network, no issue');
+  await adm.page.getByRole('button', { name: 'Save review' }).click();
+  await adm.page.getByRole('tab', { name: /Reviewed/ }).click();
+  ok(await adm.page.getByText(/No issue found by/).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'fraud signal can be reviewed');
+} else console.log('  · no open fraud signal to review');
+await visit(adm, '/admin/compliance', /Credentials expired or expiring/, 'compliance');
+for (const pth of ['/admin/executive-dashboard', '/admin/members', '/admin/fraud-monitoring', '/admin/marketplace']) {
+  await adm.page.setViewportSize({ width: 390, height: 844 });
+  await adm.page.goto(`${BASE}${pth}`); await adm.page.waitForLoadState('networkidle');
+  const ov = await adm.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(ov <= 1, `no horizontal overflow on mobile ${pth} (${ov}px)`);
+}
+await adm.page.setViewportSize({ width: 1280, height: 800 });
+ok(adm.errors.length === 0, `no console errors (super admin pages): ${adm.errors.slice(0, 2).join(' | ')}`);
+{
+  const sup = await session('support@hnw-demo.example');
+  await visit(sup, '/admin', /Support desk|support/i, 'support agent lands on the support desk');
+  await sup.page.goto(`${BASE}/admin/payments`);
+  ok(await sup.page.getByText(/can’t open this page/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'support agent cannot open payments');
+  ok((await sup.page.request.get(`${BASE}/api/admin/executive`)).status() === 403, 'support agent gets 403 from the executive API');
+  ok((await sup.page.request.get(`${BASE}/api/admin/members`)).status() === 200, 'support agent can look up members');
+  await sup.ctx.close();
+  const sa = await session('superadmin@hnw-demo.example');
+  await visit(sa, '/admin/permissions', /Permission matrix/, 'super admin opens permissions');
+  ok(await sa.page.getByRole('button', { name: 'Change role' }).count() > 0, 'super admin sees role change controls');
+  await sa.ctx.close();
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

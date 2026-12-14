@@ -321,8 +321,8 @@ export class MembershipService {
    */
   /** Finds the membership behind a card token: the member's own card or an active family card. */
   private async cardByToken(db: Tx | PrismaService, token: string) {
-    // A deactivated account's cards (its own and its family cards) don't work until the holder signs in again.
-    const active = async (userId: string) => !(await db.user.findUnique({ where: { id: userId }, select: { deactivatedAt: true } }))?.deactivatedAt;
+    // Cards of a deactivated, disabled or deleted account (its own and its family cards) don't work.
+    const active = async (userId: string) => { const h = await db.user.findUnique({ where: { id: userId }, select: { deactivatedAt: true, disabledAt: true, deletedAt: true } }); return !!h && !h.deactivatedAt && !h.disabledAt && !h.deletedAt; };
     const own = await db.membership.findUnique({ where: { verifyToken: token }, include: membershipInclude });
     if (own) return (await active(own.userId)) ? { m: own, family: null as null | { cardId: string; name: string; relation: string; cardNumber: string } } : null;
     const fc = await db.familyCard.findUnique({ where: { verifyToken: token }, include: { familyMember: true, membership: { include: membershipInclude } } });

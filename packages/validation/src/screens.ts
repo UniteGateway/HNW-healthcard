@@ -228,7 +228,18 @@ const OVERRIDES: Record<string, Partial<ScreenDef>> = {
   'M17-011': { route: '/portal/doctor/shared-records', status: 'PARTIAL', api: ['GET /api/records/shared-with-me', 'GET /api/records/shared/:shareId/:recordId'], db: ['RecordShare', 'RecordAccess'], tests: 'api+e2e' },
   'M26-001': { route: '/login', status: 'IMPLEMENTED', api: ['POST /api/auth/login'], db: ['User'], tests: 'api' },
   'M26-005': { route: '/admin/marketplace/verifications', status: 'IMPLEMENTED', api: ['GET /api/admin/verifications', 'POST /api/admin/orgs/:id/review'], db: ['Organization', 'Credential'], tests: 'api' },
-  'M26-022': { route: '/admin/marketplace/verifications', status: 'PARTIAL', api: ['GET /api/admin/verifications'], db: ['Credential', 'AuditEvent'], tests: 'api' },
+  'M26-022': { route: '/admin/compliance', status: 'IMPLEMENTED', api: ['GET /api/admin/compliance'], db: ['Credential', 'Organization', 'SupportTicket', 'DeletionRequest', 'RecordAccess', 'ConsentRecord'], tests: 'api+e2e' },
+  'M26-002': { status: 'IMPLEMENTED', api: ['GET /api/admin/executive'], db: ['User', 'Membership', 'Organization', 'MembershipOrder', 'TeleConsult', 'LabBooking', 'Payment', 'Refund'], tests: 'api+e2e' },
+  'M26-003': { status: 'IMPLEMENTED', api: ['GET /api/admin/members', 'GET /api/admin/members/:id', 'POST /api/admin/members/:id/disable', 'POST /api/admin/members/:id/enable', 'POST /api/admin/members/:id/sessions/revoke'], db: ['User', 'Session', 'ConsentRecord', 'AuditEvent'], tests: 'api+e2e' },
+  'M26-006': { status: 'IMPLEMENTED', api: ['GET /api/admin/providers/hospitals', 'POST /api/admin/providers/:id/action'], db: ['Organization', 'Credential'], tests: 'api+e2e' },
+  'M26-007': { status: 'IMPLEMENTED', api: ['GET /api/admin/doctors', 'POST /api/admin/doctors/:id/action'], db: ['Professional', 'Credential', 'TeleProvider'], tests: 'api+e2e' },
+  'M26-008': { status: 'IMPLEMENTED', api: ['GET /api/admin/providers/labs', 'POST /api/admin/providers/:id/action'], db: ['Organization', 'Credential', 'LabTest'], tests: 'api+e2e' },
+  'M26-015': { status: 'IMPLEMENTED', api: ['GET /api/admin/activity'], db: ['Appointment', 'TeleConsult', 'LabBooking'], tests: 'api+e2e' },
+  'M26-016': { status: 'PARTIAL', api: ['GET /api/admin/orders'], db: ['MembershipOrder'], tests: 'api+e2e' },
+  'M26-017': { status: 'IMPLEMENTED', api: ['GET /api/admin/payments'], db: ['MembershipOrder', 'TeleConsult', 'LabBooking', 'Payment', 'Refund'], tests: 'api+e2e' },
+  'M26-019': { status: 'IMPLEMENTED', api: ['GET /api/admin/fraud', 'POST /api/admin/fraud/review'], db: ['FraudReview', 'AuditEvent'], tests: 'api+e2e' },
+  'M26-023': { status: 'IMPLEMENTED', api: ['GET /api/admin/permissions', 'GET /api/admin/staff', 'POST /api/admin/members/:id/role'], db: ['User', 'Session', 'AuditEvent'], tests: 'api+e2e' },
+  'M26-024': { status: 'IMPLEMENTED', api: ['GET /api/admin/platform-analytics'], db: ['User', 'MembershipOrder', 'Appointment', 'TeleConsult', 'LabBooking'], tests: 'api+e2e' },
 };
 
 /** Module 29 — HNW Healthcare Infrastructure & Resource Rental Marketplace. */
