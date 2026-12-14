@@ -88,3 +88,9 @@ A rule crosses its threshold → the signal appears under Fraud monitoring → a
 
 ## Deactivation
 Settings → Deactivate → open items listed must be finished → password → signed out everywhere, cards stop working, only security notices → signing in again reactivates.
+
+## Website enquiry
+Visitor fills a form and agrees to the privacy notice → reference HNW-EN-… shown → support agent opens it from Website enquiries (audited), takes it, replies by email and closes it with a note → deleted after a year. Event registrations reserve a seat; jobs collect a CV link.
+
+## Website content
+Admin writes a draft → publishes → it appears on the site at a fixed address → unpublish or archive at any time. Events can't be published after they start.

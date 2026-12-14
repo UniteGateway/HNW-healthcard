@@ -232,8 +232,26 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** payments, SMS and email remain in test mode; fraud rules are fixed thresholds, not tuned models; there is no admin data export yet.
 
+## 3j. Milestone report — Module 01 Public Website
+**Completed screens (18 newly working, 202 of 469 total now implemented, 15 partial):** About HNW, How HNW Works, Health Solutions, Wealth Solutions, Membership Benefits, Membership Comparison, Hospital Network, Doctor Network, Diagnostic Network, HNWmart Preview, Corporate Membership, Partner Categories, Health Camp & Events (with event pages and registration), Success Stories, News & Blog, Contact Us, FAQ, Careers (with job pages and applications). *Partial:* Gift a Card (a notify-me form until gifting is built) and Legal & Privacy (draft text awaiting legal review; Grievance Officer to be appointed). Homepage and Become a Partner were already done. Two admin screens were added: Website content and Website enquiries.
+
+**Functional APIs:** public `GET /site/content`, `/site/content/:slug`, `/site/network`, `/site/doctors`, `POST /site/enquiries` (5 a minute per address); admin `GET/POST/PATCH /admin/content`, `POST /admin/content/:id/status`, `GET /admin/enquiries[/:id]`, `POST /admin/enquiries/:id/status`.
+
+**Database changes:** migration `public_website` adds SiteContent (articles, stories, events, jobs) and Enquiry.
+
+**Rules enforced:**
+* Network pages list only verified hospitals, labs and doctors, with public fields only. Membership pages read plans and benefits from the database, so proposed benefits stay off and prices are labelled indicative.
+* Stories must be marked illustrative or carry a written-consent reference. All seeded content is marked Sample.
+* Events can't be published once started; registration stops when full or started, and two people can't take the last seat at once (database lock). One registration per email per event.
+* Enquiry contact details and messages are encrypted; the inbox shows names only until a staff member opens one, which is audited. Enquiries are deleted after a year. A hidden honeypot field and a rate limit stop bots, and the form tells anyone describing an emergency to call 112 or 108.
+* Support agents handle enquiries; only platform and super administrators edit website content.
+
+**Tests:** 125 API integration tests (7 new), 85 domain unit tests (11 new), 279/279 E2E checks. The browser checks open all 20 public pages, send a contact message, register for an event, confirm a honeypot submission is refused, publish an article as admin and see it on News & Blog, and check five public pages on a phone screen.
+
+**Known gaps:** no email confirmation to visitors until an email provider is chosen; the Grievance Officer, contact email and phone line are placeholders; the legal text needs review.
+
 ## 4. Next implementation tasks
-1. Module 01 Public Website, then the remaining hospital (M16) and doctor (M17) dashboard screens, to finish Phase 1. Then Phase 2: pharmacy, HNWmart, sellers, referrals and corporate.
+1. The remaining hospital (M16) and doctor (M17) dashboard screens, to finish Phase 1. Then Phase 2: pharmacy, HNWmart, sellers, referrals and corporate.
 2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -241,4 +259,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, and the shared foundation are implemented and verified; 272 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, and the shared foundation are implemented and verified; 252 screens are still planned.

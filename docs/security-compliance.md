@@ -48,3 +48,9 @@
 * CSRF tokens for cookie-authenticated writes (currently mitigated by SameSite=Lax and JSON-only bodies).
 * WAF, a central log pipeline with alerting, a backup/restore drill, and a penetration test.
 * Redis-backed distributed rate limiting for multi-instance deployments.
+
+## Public website
+* Enquiry contact details and messages are encrypted at rest; staff see names only until opening an enquiry, which is audited. Enquiries are deleted after 365 days.
+* Enquiry forms need explicit consent, have a honeypot field, and are limited to 5 submissions a minute per address. Messages that sound like emergencies show 112 / 108.
+* Public network listings show verified partners only and never personal contact details of professionals.
+* Website text is rendered as plain text (no HTML), so admin-entered content can't inject scripts.

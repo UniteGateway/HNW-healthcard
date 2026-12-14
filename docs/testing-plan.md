@@ -43,3 +43,4 @@
 
 ## Not yet covered (next)
 Automated accessibility (axe) scan, visual regression, payment-adapter contract tests against a real sandbox, load tests on search and approval, migration up/down tests in CI, and UI-driven E2E of the full booking flow (today the flow is covered at the API level and the E2E test checks that each page renders).
+* **Public website (M01):** 7 API tests (content permissions and drafts, slug stability, story consent, started events, encrypted and audited enquiries, concurrent event capacity and duplicates, job applications, corporate validation, retention purge, verified-only network) and E2E checks of all 20 public pages, contact and event forms, the honeypot, publishing an article, the enquiry inbox for support agents and five phone layouts.

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
-  Activity, BarChart3, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
+  Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
   LineChart, Receipt, ScrollText, ShieldAlert, ShieldCheck, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
@@ -41,6 +41,10 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
   { title: 'Membership', items: [
     { href: '/admin/marketplace/membership', label: 'Plans & agreements', icon: CreditCard, perm: 'members.view' },
     { href: '/admin/marketplace/card-deliveries', label: 'Printed cards', icon: Truck, perm: 'members.view' },
+  ] },
+  { title: 'Website', items: [
+    { href: '/admin/content', label: 'Website content', icon: Newspaper, perm: 'content.manage' },
+    { href: '/admin/enquiries', label: 'Website enquiries', icon: Inbox, perm: 'enquiries.handle' },
   ] },
   { title: 'Trust & safety', items: [
     { href: '/admin/fraud-monitoring', label: 'Fraud monitoring', icon: ShieldAlert, perm: 'fraud.review' },

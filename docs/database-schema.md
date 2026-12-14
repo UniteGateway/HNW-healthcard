@@ -98,3 +98,7 @@ Ledger accounts added: `REVENUE:MEMBERSHIP_FEES`, `LIABILITY:GST_OUTPUT_ON_MEMBE
 * **DataExport**: a stored, encrypted JSON file for one member; status READY / EXPIRED; expires after 7 days.
 * **DeletionRequest**: REQUESTED → COMPLETED or CANCELLED; `scheduledFor` 14 days after the request.
 * **User** two-factor fields: `totpCipher` (encrypted secret), `totpEnabledAt`, `totpLastStep` (stops a code being reused), `totpBackupHashes` (hashed single-use codes); `deletedAt` for anonymised accounts.
+
+## Public website
+* **SiteContent**: kind ARTICLE / STORY / EVENT / JOB; unique `slug` (kept once published); title, summary, plain-text body, image key, category, city; event fields `startsAt`, `endsAt`, `location`, `capacity`; job fields `employment`, `department`; `illustrative` and `consentRef` for stories; status DRAFT → PUBLISHED → ARCHIVED; `publishedAt`; `isDemo`.
+* **Enquiry**: unique `code` (HNW-EN-…); kind CONTACT / CORPORATE / EVENT / CAREERS / GIFTING; topic, city, organisation, employee band; optional `contentId` (event or job); `contactCipher` (encrypted name, email, phone, message, link); `emailHash` (duplicate check); status NEW → IN_PROGRESS → CLOSED; assignee, note, `closedAt`. Deleted after 365 days.

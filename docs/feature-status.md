@@ -117,5 +117,17 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Compliance | ✅ | Credentials, licences, grievance deadlines, deletions, tele training |
 | Pharmacies, blood banks, sellers, financial partners, corporates/schools, kiosks, rewards, campaigns | ⬜ | With their modules |
 
+## Module 01 — Public Website
+| Feature | Status | Notes |
+|---|---|---|
+| About, how it works, health and wealth solutions, partner categories, HNWmart preview | ✅ | Unbuilt services are labelled "coming soon" |
+| Membership benefits and comparison | ✅ | From the database; prices indicative |
+| Hospital, doctor and diagnostic networks | ✅ | Verified partners only, public fields |
+| News & blog, success stories, events, careers | ✅ | Admin-managed; stories need consent or an illustrative label |
+| Event registration and job applications | ✅ | Capacity enforced under a lock |
+| Contact and corporate enquiries, admin inbox | ✅ | Encrypted, audited, deleted after a year |
+| Gift a card | 🟡 | Notify-me form until gifting is built |
+| Legal & privacy | 🟡 | Draft for legal review |
+
 ## Modules 01–28
-Besides the Phase 1 membership screens above, only the homepage, partner sign-up and admin partner approval are implemented; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the modules above, only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

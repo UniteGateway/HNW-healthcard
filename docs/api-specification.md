@@ -138,3 +138,6 @@ Base path `/api`. Interactive OpenAPI: **`/api/docs`** (Swagger UI) when the API
 
 ## Real-time
 socket.io at path `/api/ws`, authenticated by the same cookie or token. Rooms: `user:<id>`, `org:<id>` (members only), and `resource:<id>` (public availability). Events: `booking.updated`, `availability.changed` `tele.updated` and `support.updated` (support agents also join a `support` room). Payloads carry ids only; clients refetch through REST, so authorisation always applies.
+
+## Public website
+Public: `GET /site/content?kind=&category=&when=upcoming|past&page=`, `GET /site/content/:slug`, `GET /site/network`, `GET /site/doctors`, `POST /site/enquiries` (rate-limited, honeypot field `website` must be empty, `consent: true` required). Admin (`content.manage`): `GET/POST /admin/content`, `PATCH /admin/content/:id`, `POST /admin/content/:id/status`. Admin (`enquiries.handle`): `GET /admin/enquiries`, `GET /admin/enquiries/:id` (audited), `POST /admin/enquiries/:id/status`.

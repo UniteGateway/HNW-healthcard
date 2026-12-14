@@ -38,8 +38,8 @@ const MENUS: Array<{ label: string; href?: string; items?: NavItem[] }> = [
       { label: 'Membership plans', href: '/membership', desc: 'Oxygen, Silver, Gold, Platinum', live: true },
       { label: 'Compare cards', href: '/membership/card-comparison', live: true },
       { label: 'My digital card', href: '/membership/digital-card', live: true },
-      { label: 'Gift a card', href: '/gift-a-card' },
-      { label: 'Corporate membership', href: '/corporate-membership' },
+      { label: 'Gift a card', href: '/gift-a-card', live: true },
+      { label: 'Corporate membership', href: '/corporate-membership', live: true },
     ],
   },
   {
@@ -47,7 +47,7 @@ const MENUS: Array<{ label: string; href?: string; items?: NavItem[] }> = [
     items: [
       { label: 'Become a partner', href: '/partner/register', desc: 'Hospitals, labs, doctors, agencies, equipment', live: true },
       { label: 'Provider portal', href: '/partner', desc: 'Manage listings, requests and settlements', live: true },
-      { label: 'Partner categories', href: '/partner-categories' },
+      { label: 'Partner categories', href: '/partner-categories', live: true },
     ],
   },
 ];
@@ -200,10 +200,10 @@ export function SiteHeader() {
 }
 
 const FOOT = [
-  { h: 'Health', l: [['Infrastructure Marketplace', '/marketplace'], ['Hospitals & OPD', '/hospitals'], ['Telemedicine', '/telemedicine'], ['Labs & Diagnostics', '/diagnostics'], ['Pharmacy', '/pharmacy']] },
-  { h: 'Wealth & Lifestyle', l: [['Wealth & Finance', '/wealth'], ['HNWmart', '/mart'], ['Rewards', '/rewards'], ['Wellness', '/wellness'], ['BSquare Children', '/bsquare']] },
-  { h: 'Membership', l: [['Plans', '/membership'], ['Compare cards', '/membership/card-comparison'], ['Gift a card', '/gift-a-card'], ['Corporate', '/corporate-membership']] },
-  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Become a partner', '/partner/register'], ['Careers', '/careers'], ['Help centre', '/support'], ['Grievances', '/support/grievance-tracker'], ['Emergency numbers', '/support/emergency-directory'], ['Roadmap', '/roadmap']] },
+  { h: 'Health', l: [['Health solutions', '/health-solutions'], ['Infrastructure Marketplace', '/marketplace'], ['Hospital network', '/hospital-network'], ['Doctor network', '/doctor-network'], ['Diagnostic network', '/diagnostic-network'], ['Telemedicine', '/telemedicine'], ['Health camps & events', '/health-camp-and-events']] },
+  { h: 'Wealth & Lifestyle', l: [['Wealth solutions', '/wealth-solutions'], ['HNWmart preview', '/hnwmart-preview'], ['Rewards', '/rewards'], ['Wellness', '/wellness'], ['BSquare Children', '/bsquare'], ['News & blog', '/news-and-blog']] },
+  { h: 'Membership', l: [['How HNW works', '/how-hnw-works'], ['Plans', '/membership'], ['Benefits', '/membership-benefits'], ['Compare cards', '/membership-comparison'], ['Gift a card', '/gift-a-card'], ['Corporate', '/corporate-membership'], ['Success stories', '/success-stories']] },
+  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Partner categories', '/partner-categories'], ['Become a partner', '/partner/register'], ['Careers', '/careers'], ['Contact us', '/contact-us'], ['FAQ', '/faq'], ['Help centre', '/support'], ['Grievances', '/support/grievance-tracker'], ['Emergency numbers', '/support/emergency-directory'], ['Legal & privacy', '/legal-and-privacy'], ['Roadmap', '/roadmap']] },
 ];
 
 export function SiteFooter() {

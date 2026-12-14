@@ -543,6 +543,82 @@ ok(adm.errors.length === 0, `no console errors (super admin pages): ${adm.errors
   await sa.ctx.close();
 }
 
+console.log('Public website (M01)');
+{
+  const pub = await session(null);
+  const pages = [
+    ['/about-hnw', /One card/i], ['/how-hnw-works', /How HNW works/i], ['/health-solutions', /Health solutions/i],
+    ['/wealth-solutions', /Wealth solutions/i], ['/membership-benefits', /benefit/i], ['/membership-comparison', /Compare/i],
+    ['/hospital-network', /Hospital network/i], ['/doctor-network', /Doctor network/i], ['/diagnostic-network', /Diagnostic network/i],
+    ['/hnwmart-preview', /HNWmart/i], ['/corporate-membership', /Request a quote/i], ['/gift-a-card', /Gift/i],
+    ['/partner-categories', /Partner categories/i], ['/health-camp-and-events', /Health camp/i], ['/success-stories', /Success stories/i],
+    ['/news-and-blog', /News/i], ['/contact-us', /Contact/i], ['/faq', /Frequently asked/i], ['/legal-and-privacy', /Privacy/i], ['/careers', /Careers/i],
+  ];
+  for (const [pth, txt] of pages) await visit(pub, pth, txt, `website ${pth}`);
+  ok(await pub.page.getByText('Sample', { exact: true }).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'careers listings are marked as sample data');
+  // Contact form
+  await pub.page.goto(`${BASE}/contact-us`);
+  const stamp = Date.now();
+  await pub.page.getByLabel('Full name').fill('E2E Visitor');
+  await pub.page.getByLabel('Email').fill(`e2e-${stamp}@example.com`);
+  await pub.page.getByLabel('Topic').selectOption({ index: 1 });
+  await pub.page.getByLabel('Message', { exact: false }).last().fill('Please tell me about membership plans for my parents.');
+  await pub.page.getByRole('checkbox').last().check();
+  await pub.page.getByRole('button', { name: 'Send' }).click();
+  ok(await pub.page.getByText(/HNW-EN-\d{6}/).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'contact form returns an HNW-EN reference');
+  // Emergency hint
+  await pub.page.goto(`${BASE}/contact-us`);
+  await pub.page.getByLabel('Message', { exact: false }).last().fill('My father has chest pain and cannot breathe');
+  ok(await pub.page.getByText(/112/).first().isVisible(), 'contact form points emergencies to 112');
+  // Event registration
+  await pub.page.goto(`${BASE}/health-camp-and-events`);
+  await pub.page.locator('a[href^="/health-camp-and-events/"]').first().click();
+  await pub.page.getByRole('button', { name: 'Register' }).waitFor({ timeout: 15000 });
+  await pub.page.getByLabel('Full name').fill('E2E Attendee');
+  await pub.page.getByLabel('Email').fill(`e2e-ev-${stamp}@example.com`);
+  await pub.page.getByLabel('Mobile number').fill('+919800000001');
+  await pub.page.getByRole('checkbox').last().check();
+  await pub.page.getByRole('button', { name: 'Register' }).click();
+  ok(await pub.page.getByText(/HNW-EN-\d{6}/).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'event registration returns a reference');
+  // Honeypot / anonymous API checks
+  const anon = await playwright.request.newContext();
+  const bad = await anon.post(`${BASE}/api/site/enquiries`, { data: { kind: 'CONTACT', name: 'Bot', email: 'bot@example.com', topic: 'MEMBERSHIP', message: 'spam spam spam spam', consent: true, website: 'http://spam' } });
+  ok(bad.status() === 400, `honeypot-filled enquiry is refused (${bad.status()})`);
+  ok((await anon.get(`${BASE}/api/admin/enquiries`)).status() === 401, 'enquiry inbox needs sign-in');
+  await anon.dispose();
+  for (const pth of ['/about-hnw', '/membership-comparison', '/contact-us', '/health-camp-and-events', '/doctor-network']) {
+    await pub.page.setViewportSize({ width: 390, height: 844 });
+    await pub.page.goto(`${BASE}${pth}`); await pub.page.waitForLoadState('networkidle');
+    const ov = await pub.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(ov <= 1, `no horizontal overflow on mobile ${pth} (${ov}px)`);
+  }
+  ok(pub.errors.length === 0, `no console errors (public website): ${pub.errors.slice(0, 2).join(' | ')}`);
+  await pub.ctx.close();
+  // Admin publishes an article; it appears on the site
+  const adm2 = await session('admin@hnw-demo.example');
+  await adm2.page.goto(`${BASE}/admin/content/new`);
+  const title = `E2E health note ${stamp}`;
+  await adm2.page.getByLabel('Title').fill(title);
+  await adm2.page.getByLabel('Summary').fill('A short note created by the automated browser test.');
+  await adm2.page.getByLabel('Body').fill('This article was written by the end-to-end test.\n\nIt is sample data.');
+  await adm2.page.getByLabel('Category').selectOption({ index: 1 });
+  await adm2.page.getByRole('button', { name: 'Save draft' }).click();
+  await adm2.page.waitForURL((u) => /\/admin\/content\/(?!new)/.test(u.pathname), { timeout: 15000 });
+  const newId = new URL(adm2.page.url()).pathname.split('/').pop();
+  await adm2.page.getByRole('button', { name: 'Publish' }).click();
+  await adm2.page.getByRole('button', { name: /Unpublish/ }).waitFor({ timeout: 10000 }).catch(() => {});
+  await adm2.page.goto(`${BASE}/news-and-blog`);
+  ok(await adm2.page.getByText(title).first().waitFor({ timeout: 15000 }).then(() => true, () => false), 'published article appears on News & Blog');
+  ok((await adm2.page.request.post(`${BASE}/api/admin/content/${newId}/status`, { data: { status: 'ARCHIVED' } })).ok(), 'test article is archived again');
+  await visit(adm2, '/admin/enquiries', /HNW-EN-/, 'admin enquiry inbox');
+  ok(adm2.errors.length === 0, `no console errors (website admin): ${adm2.errors.slice(0, 2).join(' | ')}`);
+  await adm2.ctx.close();
+  const sup2 = await session('support@hnw-demo.example');
+  await visit(sup2, '/admin/enquiries', /HNW-EN-/, 'support agent opens the enquiry inbox');
+  ok((await sup2.page.request.get(`${BASE}/api/admin/content`)).status() === 403, 'support agent cannot manage website content');
+  await sup2.ctx.close();
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

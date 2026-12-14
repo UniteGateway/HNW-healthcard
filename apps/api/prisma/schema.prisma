@@ -1873,3 +1873,89 @@ model FraudReview {
 
   @@index([fingerprint, createdAt])
 }
+
+/* ------------------------------ Public website (Module 01) ------------------------------ */
+enum ContentKind {
+  ARTICLE
+  STORY
+  EVENT
+  JOB
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnquiryKind {
+  CONTACT
+  CORPORATE
+  EVENT
+  CAREERS
+  GIFTING
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
+/// News, success stories, health camps and job openings shown on the public website.
+model SiteContent {
+  id           String        @id @default(cuid())
+  kind         ContentKind
+  slug         String        @unique
+  title        String
+  summary      String
+  body         String
+  category     String?
+  city         String?
+  image        String?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  location     String?
+  capacity     Int?
+  employment   String?
+  department   String?
+  /// A story written to illustrate the service rather than a real person's account.
+  illustrative Boolean       @default(false)
+  /// Reference to the person's written consent when a story is about a real person.
+  consentRef   String?
+  status       ContentStatus @default(DRAFT)
+  publishedAt  DateTime?
+  authorId     String?
+  isDemo       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  enquiries    Enquiry[]
+
+  @@index([kind, status, publishedAt])
+}
+
+/// A message from the public website. Contact details and message are encrypted; deleted after a year.
+model Enquiry {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  kind         EnquiryKind
+  topic        String?
+  city         String?
+  organisation String?
+  employees    String?
+  contentId    String?
+  content      SiteContent?  @relation(fields: [contentId], references: [id], onDelete: SetNull)
+  /// name, email, phone, message, link
+  contactCipher String
+  /// sha256 of the lower-cased email, to stop duplicate registrations without storing the email in clear.
+  emailHash    String
+  status       EnquiryStatus @default(NEW)
+  assigneeId   String?
+  note         String?
+  closedAt     DateTime?
+  isDemo       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+
+  @@index([kind, status, createdAt])
+  @@index([contentId, emailHash])
+}
