@@ -54,7 +54,7 @@ export function AddressBook({ selected, onSelect }: { selected?: string; onSelec
                   <p className="font-semibold text-navy">{a.label} {a.isDefault && <Badge tone="success">Main</Badge>}</p>
                   <p className="text-slate-600">{a.line1}{a.line2 ? `, ${a.line2}` : ''}</p>
                   <p className="text-slate-600">{a.city}, {a.state} {a.pincode}</p>
-                  {a.landmark && <p className="text-xs text-slate-500">Near {a.landmark}</p>}
+                  {a.landmark && <p className="text-xs text-slate-500">{a.landmark}</p>}
                 </div>
                 {!onSelect && <div className="flex gap-1">
                   <Button variant="ghost" size="sm" aria-label={`Edit ${a.label} address`} onClick={() => setEdit(a)}><Pencil className="h-4 w-4" /></Button>

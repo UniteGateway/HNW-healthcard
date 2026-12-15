@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Pill, Receipt, Send, ShieldCheck, Star, Stethoscope, Users } from 'lucide-react';
+import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Pill, Receipt, Send, ShieldCheck, ShoppingBag, Star, Stethoscope, Users } from 'lucide-react';
 import { ErrorState, LoadingBlock, Notice, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, isStaff, type Me } from '@/lib/session';
@@ -29,7 +29,13 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   const base = `/partner/${orgId}`;
   const lists = org.type === 'DOCTOR_PRACTICE' ? 'My availability' : org.type === 'STAFFING_AGENCY' ? 'Staff listings' : org.type === 'HOSPITAL' ? 'OTs, beds & services' : org.type === 'DIAGNOSTIC_LAB' ? 'Tests & equipment' : 'Equipment';
   const pharmacy = org.type === 'PHARMACY';
-  const nav = pharmacy ? [
+  const seller = org.type === 'SELLER';
+  const nav = seller ? [
+    { href: `${base}/seller`, label: 'Seller dashboard', icon: ShoppingBag },
+    { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },
+    { href: `${base}/profile`, label: 'Business profile', icon: Building2 },
+    ...(ctx.canAdmin || isStaff(me) ? [{ href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck }] : []),
+  ] : pharmacy ? [
     { href: `${base}/pharmacy`, label: 'Pharmacy dashboard', icon: Pill },
     { href: `${base}/professionals`, label: 'Pharmacists', icon: Users },
     { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },

@@ -301,7 +301,7 @@ export const martCouponSchema = z
 export type MartCouponInput = z.infer<typeof martCouponSchema>;
 
 export const martCartAddSchema = z.object({ productId: z.string().min(1), qty: z.coerce.number().int().min(1).max(MART_MAX_QTY), subscribe: z.boolean().optional() });
-export const martCartQtySchema = z.object({ qty: z.coerce.number().int().min(0).max(MART_MAX_QTY) });
+export const martCartQtySchema = z.object({ qty: z.coerce.number().int().min(0).max(MART_MAX_QTY), subscribe: z.boolean().optional() });
 export const martCheckoutSchema = z.object({
   addressId: z.string().min(1, 'Choose a delivery address'),
   couponCode: z.string().trim().toUpperCase().max(16).optional().nullable(),

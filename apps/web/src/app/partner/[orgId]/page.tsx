@@ -55,9 +55,9 @@ function greeting() {
 export default function Dashboard() {
   const { org } = useOrg();
   const router = useRouter();
-  const pharmacy = org.type === 'PHARMACY';
-  useEffect(() => { if (pharmacy) router.replace(`/partner/${org.id}/pharmacy`); }, [pharmacy, org.id, router]);
-  if (pharmacy) return <LoadingBlock rows={6} />;
+  const home = org.type === 'PHARMACY' ? 'pharmacy' : org.type === 'SELLER' ? 'seller' : null;
+  useEffect(() => { if (home) router.replace(`/partner/${org.id}/${home}`); }, [home, org.id, router]);
+  if (home) return <LoadingBlock rows={6} />;
   return <MarketplaceDashboard />;
 }
 

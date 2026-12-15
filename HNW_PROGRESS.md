@@ -292,8 +292,31 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** no separate delivery-rider app (the pharmacy enters its own rider's name and phone); real payments, payment splitting and payouts wait for Razorpay; no SMS for the hand-over code; no medicine images; the sample catalogue (43 medicines) is fictional, and a real catalogue should come from a licensed drug database; membership pharmacy discounts stay off until a pharmacy agreement is signed. Each E2E run leaves one delivered sample order.
 
+## 3m. Milestone report — HNWmart (Module 10), seller dashboard (Module 21) and admin Sellers (M26)
+**Completed screens (40 newly working, 280 of 469 total now implemented, 13 partial):** all 24 HNWmart member screens (home, categories, search, listings, product details, seller storefront, comparison, reviews, wishlist, cart, coupons, checkout, shipping, payments, confirmation, tracking, orders, returns, subscribe & save, help, recommendations, and the organic, nutrition and fitness stores), all 14 seller screens (registration, verification, overview, catalogue, add/edit product with photo upload, inventory, orders, shipping, returns, promotions, payouts, analytics, reviews, help, plus store settings), the admin Sellers screen (settings, commission per seller, product moderation, HNW-funded coupons, settle-due) and an HNWmart tab on admin Orders. The public HNWmart page and site menu now link to the live store.
+
+**Functional APIs:** public `GET /mart/home`, `/categories`, `/products`, `/products/:id`, `/products/:id/reviews`, `/compare`, `/sellers/:orgId`, `/coupons`, `/settings`, `/images/:productId`; member cart, wishlist, checkout (`POST /mart/checkout`, idempotent), checkouts, orders, cancel, received, returns, reviews, subscriptions, recommendations, payments; seller workspace (`/orgs/:orgId/mart/overview|profile|products|images|orders|returns|coupons|settlements|analytics|reviews`, `/mart/seller/products/:id/stock|moves`, `/mart/seller/orders/:id/accept|pack|ship|delivered|reject`, `/mart/seller/returns/:id/decide`, `/mart/seller/reviews/:id/reply`); admin `GET/PUT /admin/mart/settings`, `GET /admin/sellers`, `PATCH /admin/sellers/:orgId/commission`, `GET /admin/mart/products`, `POST .../takedown|restore`, `POST /admin/mart/reviews/:id/hide`, `GET /admin/mart/orders`, `POST /admin/mart/settle-due`, `GET/POST/PUT /admin/mart/coupons`.
+
+**Database changes:** migrations `mart` and `mart_item_shares` (additive) add SellerProfile, MartProduct, MartStockMove, MartCartItem, MartWishlist, MartCoupon, MartCouponUse, MartCheckout, MartOrder, MartOrderItem, MartOrderEvent, MartReturn, MartReview and MartSubscription, the MartOrderStatus enum, organisation type SELLER and the FSSAI licence credential. Three ledger accounts were added: GST TCS payable, TDS (194-O) payable and platform promotion expense.
+
+**Demo data:** 20 fictional sellers (one pending verification, one shipping only to three states), 200 products, 4 coupons, 48 delivered and settled orders with reviews, and sample orders, a subscription and a wishlist for the demo member. Sign in as `seller@hnw-demo.example` (Green Basket Organics).
+
+**Rules enforced:**
+* A seller goes live only with verified business and GST registration; food and nutrition products also need a verified FSSAI licence. A pending or lapsed seller's products disappear from the store.
+* Listings are checked for health claims ("cures", "treats", "lose 10 kg", "no side effects", "replaces medicine" and similar) and for prohibited products (medicines, tobacco, alcohol, vapes). Prices can't exceed MRP; food has a shelf life and can be returned only if damaged, wrong or expired.
+* One payment can cover several sellers. Stock is reserved inside the payment transaction with a guarded update, so two members can't buy the last unit; any failure refunds the payment.
+* Coupons show who funds them, the minimum order and the end date; one coupon per order; per-member and total-use limits; HNW-funded discounts are booked as HNW's promotion expense and never reduce the seller's earnings.
+* Members can cancel free until shipping. Returns follow each product's published window. Approved returns refund the member automatically and adjust the seller's payout.
+* HNW holds the money until delivery and the return window close, then the ledger pays the seller after commission (10% default, admin-editable per seller with a reason), 18% GST on commission, GST TCS (0.5%) and TDS (0.1%). Orders keep the rates they were placed with.
+* Sellers see a member's delivery details only for their own orders; HNW staff see city and progress only. Reviews come only from members who received the item; sellers can reply once; HNW can hide reviews and take products down (removing them from carts).
+* Subscribe & save is a reminder, never an automatic charge. Recommendations use only HNWmart wishlist, cart and orders, never health records.
+
+**Tests:** 172 API integration tests (17 new), 111 domain unit tests (12 new) and E2E checks including a member buying in the browser, the seller accepting, packing, shipping and delivering the order, a health-claim listing refused, admin seeing the order, a support agent refused on settings, and the HNWmart home on a phone.
+
+**Known gaps:** product photos are gradient tiles until sellers upload real photos; payouts to sellers' banks, payment splitting and refunds to cards wait for Razorpay (Route); settle-due runs from an admin button, not a schedule; no courier integration (sellers enter tracking numbers); TCS and TDS rates need a chartered accountant's confirmation; cashback campaigns are not built (Module 11). Each E2E run leaves one delivered sample order.
+
 ## 4. Next implementation tasks
-1. HNWmart (Module 10) and the seller dashboard (Module 21), then referrals and corporate (Phase 2).
+1. Referral & Cashback (Module 11) and the Corporate dashboard (Module 23) to finish Phase 2.
 2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -301,4 +324,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, and the shared foundation are implemented and verified; 215 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, and the shared foundation are implemented and verified; 176 screens are still planned.

@@ -66,3 +66,11 @@
 * Prescriptions, delivery details, hand-over codes and pharmacist questions are encrypted. A pharmacy can open a prescription file only for an order that uses it (logged in its patient access log); HNW support sees order progress only.
 * Members consent to share a prescription with the chosen pharmacy at checkout. Sale of medicines can be paused platform-wide by an HNW admin.
 * Needs legal confirmation before launch: e-pharmacy rules in force at the time, prescription retention periods, and whether uploaded prescriptions from outside doctors need extra checks in each state.
+
+## HNWmart
+* Sellers go live only with verified business and GST registration; food and nutrition listings also need a verified FSSAI licence. Lapsed documents hide the seller's products.
+* Every listing is checked for health claims (cure, treat, prevent disease, guaranteed results, weight-loss promises, "no side effects", replacing medicines) and for prohibited products (medicines, tobacco, alcohol, vapes). HNW can take a product down, which removes it from carts and blocks republishing until restored; every takedown is audited and the seller is told why.
+* Delivery details are encrypted; a seller sees them only for its own orders, and HNW staff see city and order progress only. Seller order views are audited.
+* Coupons publish who funds them, minimum order, end date and usage limits. Subscribe & save never charges automatically. Product recommendations use only HNWmart activity, never health records.
+* GST TCS (section 52) and income-tax TDS (section 194-O) are withheld at settlement into separate liability accounts. Rates (0.5% and 0.1%) and filing must be confirmed by a chartered accountant before launch.
+* Legal review before launch: Consumer Protection (E-Commerce) Rules 2020 seller disclosures, FSSAI labelling and e-commerce guidelines for food sellers, and return/refund policy wording.

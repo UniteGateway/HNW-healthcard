@@ -19,6 +19,7 @@ const TYPES = [
   ['STAFFING_AGENCY', 'Healthcare staffing agency'],
   ['DOCTOR_PRACTICE', 'Individual doctor (independent practice)'],
   ['PHARMACY', 'Retail pharmacy / chemist — sell medicines to HNW members'],
+  ['SELLER', 'HNWmart seller — organic food, nutrition, fitness and everyday products'],
 ] as const;
 
 function RegisterForm() {
@@ -66,6 +67,7 @@ function RegisterForm() {
         <Card className="p-5">
           <h3 className="font-semibold text-navy">Mandatory documents</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">{ORG_REQUIRED_CREDENTIALS[type as keyof typeof ORG_REQUIRED_CREDENTIALS]?.map((c) => <li key={c}>{CREDENTIAL_LABELS[c]}</li>)}</ul>
+          {type === 'SELLER' && <p className="mt-2 text-sm text-slate-700">Then upload your business registration and GST certificate under Verification. Food and nutrition sellers also add an FSSAI licence. Medicines are sold only through HNW Pharmacy.</p>}
           {type === 'PHARMACY' && <p className="mt-2 text-sm text-slate-700">Then add your registered pharmacist (State Pharmacy Council registration). Only they can approve prescriptions. Any existing licensed pharmacy can join.</p>}
           <p className="mt-2 text-xs text-slate-500">Further documents are required per listing (e.g. AERB for radiation equipment, registrations for each professional).</p>
         </Card>

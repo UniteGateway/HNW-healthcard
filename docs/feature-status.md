@@ -156,5 +156,18 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Admin pharmacies, commission, settings, medicine catalogue | ✅ | Commission editable with a reason |
 | Delivery-rider app, SMS hand-over code, real payment split | ⏳ | Waiting on Razorpay and SMS provider |
 
+## Modules 10 and 21 — HNWmart and seller dashboard
+| Feature | Status | Notes |
+|---|---|---|
+| Home, categories, search, listings, organic/nutrition/fitness stores | ✅ | 20 fictional sellers, 200 products; filters in the URL |
+| Product details, seller storefront, comparison, reviews, wishlist | ✅ | Reviews only from buyers who received the item |
+| Multi-seller cart, coupons, checkout, test-mode payment | ✅ | One payment, one parcel per seller; idempotent; stock race-safe |
+| Tracking, orders, cancel, returns, payments, help | ✅ | Free cancel until shipped; refunds booked in the ledger |
+| Subscribe & save, recommendations | ✅ | Reminders only, never auto-charge; shopping signals only |
+| Seller catalogue, photos, inventory, orders, shipping, returns | ✅ | Health-claim and prohibited-product checks; FSSAI for food |
+| Seller promotions, payouts, analytics, reviews, settings | ✅ | Commission + GST + TCS + TDS shown per order |
+| Admin sellers, commission, moderation, HNW coupons, orders | ✅ | Commission editable with a reason; settle-due button |
+| Bank payouts, payment split, courier integration, scheduled settlement | ⏳ | Waiting on Razorpay Route and a courier partner |
+
 ## Modules 01–28
-Besides the modules above (including Pharmacy, M08 and M19), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the modules above (including Pharmacy, M08 and M19, and HNWmart, M10 and M21), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

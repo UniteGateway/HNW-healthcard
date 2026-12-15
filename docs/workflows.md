@@ -106,3 +106,9 @@ Search → add from one pharmacy → (prescription medicines) attach an HNW e-pr
 
 ## Pharmacy onboarding
 Any licensed pharmacy registers from the partner portal → uploads drug licence and GST → adds its pharmacist (linked to their HNW account) with council registration → HNW verifies → pharmacy adds medicines from the master catalogue, sets prices and receives stock by batch.
+
+## HNWmart order
+Browse or search → add items from one or more sellers (optionally subscribe & save) → apply one coupon → choose an address → one test-mode payment → stock reserved and one order per seller created in a single transaction (any failure refunds) → seller accepts → packs → ships with courier and tracking number → delivered (seller confirms from the courier record, or the member confirms receipt) → return window → HNW settles: ledger pays the seller net of commission, GST on commission, TCS and TDS. Member can cancel free until shipped; returns follow the product's window, and approved returns refund the member and reduce the seller's payout.
+
+## HNWmart seller onboarding
+Register as an HNWmart seller from the partner portal → upload business registration and GST (and FSSAI for food) → HNW verifies → set store profile, dispatch time and shipping states → add products (claims checked) with photos and stock → create coupons → fulfil orders → payouts after the return window.

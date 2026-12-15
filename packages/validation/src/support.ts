@@ -6,7 +6,7 @@ export const TICKET_KINDS = ['TICKET', 'CHAT', 'GRIEVANCE'] as const;
 export type TicketKind = (typeof TICKET_KINDS)[number];
 export const TICKET_KIND_LABEL: Record<TicketKind, string> = { TICKET: 'Support request', CHAT: 'Live chat', GRIEVANCE: 'Grievance' };
 
-export const TICKET_CATEGORIES = ['ACCOUNT', 'MEMBERSHIP', 'PAYMENT_REFUND', 'BOOKING', 'TELEMEDICINE', 'LAB_REPORT', 'PRIVACY', 'PROVIDER_CONDUCT', 'TECHNICAL', 'OTHER'] as const;
+export const TICKET_CATEGORIES = ['ACCOUNT', 'MEMBERSHIP', 'PAYMENT_REFUND', 'BOOKING', 'TELEMEDICINE', 'LAB_REPORT', 'PRIVACY', 'PROVIDER_CONDUCT', 'SHOP_ORDER', 'TECHNICAL', 'OTHER'] as const;
 export type TicketCategory = (typeof TICKET_CATEGORIES)[number];
 export const TICKET_CATEGORY_LABEL: Record<TicketCategory, string> = {
   ACCOUNT: 'Account and sign-in',
@@ -17,6 +17,7 @@ export const TICKET_CATEGORY_LABEL: Record<TicketCategory, string> = {
   LAB_REPORT: 'Lab test or report',
   PRIVACY: 'Privacy and my data',
   PROVIDER_CONDUCT: 'A provider’s conduct',
+  SHOP_ORDER: 'An HNWmart or pharmacy order',
   TECHNICAL: 'Something is not working',
   OTHER: 'Something else',
 };
