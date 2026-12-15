@@ -25,11 +25,12 @@ import { ACCOUNTS } from '../finance/ledger.service';
 
 interface TestOrderBody { patientName: string; items: Array<{ name: string; category: string; modality?: string | null }>; clinicalReason?: string; instructions?: string }
 
-const COLLECT_KINDS = ['COLLECTION', 'LAB_FEE_COLLECTED', 'TELE_FEE_COLLECTED', 'PHARMACY_COLLECTED'];
-const REFUND_KINDS = ['REFUND', 'TELE_FEE_REFUNDED', 'PHARMACY_REFUNDED'];
-const SETTLE_KINDS = ['SETTLEMENT', 'LAB_SETTLED', 'TELE_SETTLED', 'PHARMACY_SETTLED'];
-const SERVICE_OF: Record<string, 'marketplace' | 'labs' | 'telemedicine' | 'pharmacy'> = {
+const COLLECT_KINDS = ['COLLECTION', 'LAB_FEE_COLLECTED', 'TELE_FEE_COLLECTED', 'PHARMACY_COLLECTED', 'MART_COLLECTED'];
+const REFUND_KINDS = ['REFUND', 'TELE_FEE_REFUNDED', 'PHARMACY_REFUNDED', 'MART_REFUNDED', 'MART_RETURN_REFUNDED'];
+const SETTLE_KINDS = ['SETTLEMENT', 'LAB_SETTLED', 'TELE_SETTLED', 'PHARMACY_SETTLED', 'MART_SETTLED'];
+const SERVICE_OF: Record<string, 'marketplace' | 'labs' | 'telemedicine' | 'pharmacy' | 'hnwmart'> = {
   PHARMACY_COLLECTED: 'pharmacy', PHARMACY_REFUNDED: 'pharmacy', PHARMACY_SETTLED: 'pharmacy', PHARMACY_RETURN_REFUNDED: 'pharmacy',
+  MART_COLLECTED: 'hnwmart', MART_REFUNDED: 'hnwmart', MART_SETTLED: 'hnwmart', MART_RETURN_REFUNDED: 'hnwmart',
   COLLECTION: 'marketplace', REFUND: 'marketplace', SETTLEMENT: 'marketplace', PAYOUT: 'marketplace',
   LAB_FEE_COLLECTED: 'labs', LAB_SETTLED: 'labs', TELE_FEE_COLLECTED: 'telemedicine', TELE_FEE_REFUNDED: 'telemedicine', TELE_SETTLED: 'telemedicine',
 };
@@ -193,7 +194,7 @@ export class PracticeService {
     });
     const blank = () => ({ collected: 0, refunded: 0, settledGross: 0, earned: 0, commission: 0, paidOut: 0 });
     const byMonth = new Map(keys.map((k) => [k, blank()]));
-    const byService = { marketplace: blank(), labs: blank(), telemedicine: blank(), pharmacy: blank() };
+    const byService = { marketplace: blank(), labs: blank(), telemedicine: blank(), pharmacy: blank(), hnwmart: blank() };
     let payable = 0;
     let held = 0;
     for (const e of entries) {

@@ -12,7 +12,7 @@ import { PrismaService, Tx } from '../common/prisma.service';
 import { AuditService } from '../common/audit.service';
 import type { AuthUser } from '../common/auth.decorators';
 import { requireOrgRole } from '../common/access';
-import { PHARMACY_DEFAULTS, slugify } from '@hnw/validation';
+import { PHARMACY_DEFAULTS, MART_DEFAULTS, slugify } from '@hnw/validation';
 import { ComplianceService } from './compliance.service';
 import { NotificationsService } from '../common/notifications.service';
 
@@ -31,14 +31,21 @@ export class ProvidersService {
     for (let i = 2; await this.prisma.organization.findUnique({ where: { slug } }); i++) slug = `${base}-${i}`;
     const org = await this.prisma.$transaction(async (tx) => {
       // Pharmacies start on the admin-set default commission; HNW staff can change it per pharmacy later.
-      const pharmacyFee = input.type === 'PHARMACY' ? await this.pharmacyDefaultFee(tx) : undefined;
+      const pharmacyFee = input.type === 'PHARMACY' ? await this.pharmacyDefaultFee(tx) : input.type === 'SELLER' ? await this.martDefaultFee(tx) : undefined;
       const o = await tx.organization.create({ data: { ...input, slug, verificationStatus: 'DRAFT', ...(pharmacyFee !== undefined ? { platformFeeBps: pharmacyFee } : {}) } });
       if (o.type === 'PHARMACY') await tx.pharmacyProfile.create({ data: { orgId: o.id, servicePincodes: [o.pincode] } });
+      if (o.type === 'SELLER') await tx.sellerProfile.create({ data: { orgId: o.id } });
       await tx.orgMembership.create({ data: { userId: user.id, orgId: o.id, role: 'OWNER' } });
       await this.audit.log({ actorUserId: user.id, action: 'provider.register', entityType: 'Organization', entityId: o.id, orgId: o.id, metadata: { type: o.type } }, tx);
       return o;
     });
     return org;
+  }
+
+  private async martDefaultFee(tx: Tx) {
+    const row = await tx.platformSetting.findUnique({ where: { key: 'mart' } });
+    const v = (row?.value as { defaultCommissionBps?: number } | null)?.defaultCommissionBps;
+    return typeof v === 'number' ? v : MART_DEFAULTS.defaultCommissionBps;
   }
 
   private async pharmacyDefaultFee(tx: Tx) {

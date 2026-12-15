@@ -35,6 +35,7 @@ enum OrgType {
   STAFFING_AGENCY
   DOCTOR_PRACTICE
   PHARMACY
+  SELLER
   HNW
 }
 
@@ -79,7 +80,7 @@ model User {
 
   sessions          Session[]
   memberships       OrgMembership[]
-  bookings          Booking[]         @relation("RequesterUser")
+  bookings          Booking[]          @relation("RequesterUser")
   notifications     Notification[]
   professional      Professional?
   hnwMemberships    Membership[]
@@ -94,11 +95,17 @@ model User {
   pharmacyOrders    PharmacyOrder[]
   pharmacistQueries PharmacistQuery[]
   refillReminders   RefillReminder[]
+  martCart          MartCartItem[]
+  martWishlist      MartWishlist[]
+  martCheckouts     MartCheckout[]
+  martOrders        MartOrder[]
+  martReviews       MartReview[]
+  martSubscriptions MartSubscription[]
   medicalRecords    MedicalRecord[]
   recordShares      RecordShare[]
   storedFiles       StoredFile[]
-  tickets           SupportTicket[]   @relation("TicketOwner")
-  ticketsAssigned   SupportTicket[]   @relation("TicketAssignee")
+  tickets           SupportTicket[]    @relation("TicketOwner")
+  ticketsAssigned   SupportTicket[]    @relation("TicketAssignee")
   ticketMessages    SupportMessage[]
   dataExports       DataExport[]
   deletionRequests  DeletionRequest[]
@@ -175,6 +182,10 @@ model Organization {
   pharmacyOrders    PharmacyOrder[]
   discountRules     PharmacyDiscount[]
   pharmacistQueries PharmacistQuery[]
+  sellerProfile     SellerProfile?
+  martProducts      MartProduct[]
+  martOrders        MartOrder[]
+  martCoupons       MartCoupon[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -216,6 +227,7 @@ enum CredentialType {
   OT_STERILITY_REPORT
   DRUG_LICENCE_RETAIL
   PHARMACIST_REGISTRATION
+  FSSAI_LICENCE
 }
 
 enum StaffRole {
@@ -2337,4 +2349,313 @@ model PlatformSetting {
   value       Json
   updatedById String?
   updatedAt   DateTime @updatedAt
+}
+
+/**
+ * ============================== HNWmart (Modules 10, 21) ==============================
+ */
+
+enum MartOrderStatus {
+  PLACED
+  ACCEPTED
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REJECTED
+}
+
+/// A seller's storefront settings.
+model SellerProfile {
+  id            String       @id @default(cuid())
+  orgId         String       @unique
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  tagline       String?
+  about         String?
+  dispatchDays  Int          @default(2)
+  shipsTo       String       @default("ALL_INDIA") // ALL_INDIA | LISTED_STATES
+  states        String[]     @default([])
+  returnAddress String?
+  updatedAt     DateTime     @updatedAt
+}
+
+model MartProduct {
+  id              String             @id @default(cuid())
+  orgId           String
+  org             Organization       @relation(fields: [orgId], references: [id])
+  slug            String             @unique
+  name            String
+  brand           String
+  category        String
+  store           String
+  food            Boolean            @default(false)
+  description     String
+  highlights      String[]           @default([])
+  attributes      Json               @default("[]")
+  unit            String
+  mrpPaise        Int
+  pricePaise      Int
+  gstRateBps      Int
+  hsnCode         String
+  returnDays      Int                @default(0)
+  subscribeBps    Int                @default(0)
+  stock           Int                @default(0)
+  shelfLifeMonths Int?
+  imageFileId     String?
+  imageKey        String?
+  active          Boolean            @default(true)
+  takenDownAt     DateTime?
+  takedownReason  String?
+  ratingAvg       Float              @default(0)
+  ratingCount     Int                @default(0)
+  soldCount       Int                @default(0)
+  isDemo          Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  stockMoves      MartStockMove[]
+  cartItems       MartCartItem[]
+  wishlist        MartWishlist[]
+  reviews         MartReview[]
+  subscriptions   MartSubscription[]
+
+  @@index([orgId])
+  @@index([store, category])
+}
+
+model MartStockMove {
+  id          String      @id @default(cuid())
+  productId   String
+  product     MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  delta       Int
+  reason      String
+  orderId     String?
+  actorUserId String?
+  at          DateTime    @default(now())
+
+  @@index([productId, at])
+}
+
+model MartCartItem {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty       Int
+  subscribe Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, productId])
+}
+
+model MartWishlist {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, productId])
+}
+
+/// orgId null = an HNW coupon (paid for by HNW); otherwise a seller's own promotion.
+model MartCoupon {
+  id               String         @id @default(cuid())
+  code             String         @unique
+  orgId            String?
+  org              Organization?  @relation(fields: [orgId], references: [id])
+  title            String
+  kind             String // PERCENT | FLAT
+  value            Int
+  minOrderPaise    Int            @default(0)
+  maxDiscountPaise Int?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  usageLimit       Int?
+  perUserLimit     Int            @default(1)
+  usedCount        Int            @default(0)
+  active           Boolean        @default(true)
+  createdById      String?
+  isDemo           Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  checkouts        MartCheckout[]
+}
+
+/// One payment for a cart; it creates one order per seller.
+model MartCheckout {
+  id             String      @id @default(cuid())
+  code           String      @unique
+  userId         String
+  user           User        @relation(fields: [userId], references: [id])
+  totalPaise     Int
+  couponId       String?
+  coupon         MartCoupon? @relation(fields: [couponId], references: [id])
+  couponPaise    Int         @default(0)
+  gateway        String?
+  gatewayRef     String?
+  paidAt         DateTime?
+  idempotencyKey String
+  isDemo         Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  orders         MartOrder[]
+
+  @@unique([userId, idempotencyKey])
+}
+
+model MartOrder {
+  id                  String           @id @default(cuid())
+  code                String           @unique
+  checkoutId          String
+  checkout            MartCheckout     @relation(fields: [checkoutId], references: [id])
+  userId              String
+  user                User             @relation(fields: [userId], references: [id])
+  orgId               String
+  org                 Organization     @relation(fields: [orgId], references: [id])
+  status              MartOrderStatus  @default(PLACED)
+  /// Encrypted: name, phone, address lines.
+  deliveryCipher      String
+  city                String?
+  state               String?
+  pincode             String?
+  goodsPaise          Int
+  sellerCouponPaise   Int              @default(0)
+  platformCouponPaise Int              @default(0)
+  shippingPaise       Int              @default(0)
+  totalPaise          Int
+  taxablePaise        Int
+  commissionBps       Int
+  tcsBps              Int
+  tdsBps              Int
+  courier             String?
+  trackingNo          String?
+  expectedOn          DateTime?
+  acceptedAt          DateTime?
+  packedAt            DateTime?
+  shippedAt           DateTime?
+  deliveredAt         DateTime?
+  cancelledAt         DateTime?
+  cancelReason        String?
+  refundedPaise       Int              @default(0)
+  settleAfter         DateTime?
+  settledAt           DateTime?
+  sellerNetPaise      Int?
+  isDemo              Boolean          @default(false)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  items               MartOrderItem[]
+  events              MartOrderEvent[]
+  returns             MartReturn[]
+
+  @@index([orgId, status])
+  @@index([userId, createdAt])
+}
+
+model MartOrderItem {
+  id                       String       @id @default(cuid())
+  orderId                  String
+  order                    MartOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId                String
+  name                     String
+  brand                    String
+  unit                     String
+  category                 String
+  food                     Boolean
+  qty                      Int
+  unitPricePaise           Int
+  mrpPaise                 Int
+  subscribeDiscountPaise   Int          @default(0)
+  lineTotalPaise           Int
+  /// This item's share of the seller's coupon and of an HNW coupon, so returns refund exactly what was paid.
+  sellerCouponSharePaise   Int          @default(0)
+  platformCouponSharePaise Int          @default(0)
+  gstRateBps               Int
+  hsnCode                  String
+  returnDays               Int
+  returnedQty              Int          @default(0)
+  review                   MartReview?
+  returns                  MartReturn[]
+}
+
+model MartOrderEvent {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       MartOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  label       String
+  note        String?
+  actorUserId String?
+  at          DateTime  @default(now())
+}
+
+model MartReturn {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  orderId      String
+  order        MartOrder     @relation(fields: [orderId], references: [id])
+  itemId       String
+  item         MartOrderItem @relation(fields: [itemId], references: [id])
+  userId       String
+  qty          Int
+  reason       String
+  details      String?
+  status       String        @default("REQUESTED") // REQUESTED | APPROVED | REJECTED
+  amountPaise  Int
+  restocked    Boolean       @default(false)
+  decisionNote String?
+  decidedById  String?
+  decidedAt    DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([orderId])
+}
+
+/// Only buyers of a delivered item can review it, once per item.
+model MartReview {
+  id           String        @id @default(cuid())
+  productId    String
+  product      MartProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orgId        String
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  itemId       String        @unique
+  item         MartOrderItem @relation(fields: [itemId], references: [id])
+  rating       Int
+  title        String
+  body         String
+  sellerReply  String?
+  repliedAt    DateTime?
+  hidden       Boolean       @default(false)
+  hiddenReason String?
+  isDemo       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+
+  @@index([productId, createdAt])
+  @@index([orgId])
+}
+
+/// Subscribe & save: a reminder with a saved discount. Nothing is charged automatically.
+model MartSubscription {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String
+  product       MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty           Int
+  everyDays     Int
+  nextOn        DateTime
+  status        String      @default("ACTIVE") // ACTIVE | PAUSED | CANCELLED
+  lastOrderedAt DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, productId])
+}
+
+model MartCouponUse {
+  id         String   @id @default(cuid())
+  couponId   String
+  userId     String
+  checkoutId String
+  createdAt  DateTime @default(now())
+
+  @@index([couponId, userId])
 }

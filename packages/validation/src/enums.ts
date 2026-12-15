@@ -10,6 +10,7 @@ export const OrgType = {
   STAFFING_AGENCY: 'STAFFING_AGENCY',
   DOCTOR_PRACTICE: 'DOCTOR_PRACTICE',
   PHARMACY: 'PHARMACY',
+  SELLER: 'SELLER',
   HNW: 'HNW',
 } as const;
 export type OrgType = (typeof OrgType)[keyof typeof OrgType];
@@ -75,6 +76,7 @@ export const ORG_ALLOWED_KINDS: Record<OrgType, ResourceKind[]> = {
   STAFFING_AGENCY: ['STAFF_PROFESSIONAL'],
   DOCTOR_PRACTICE: ['STAFF_PROFESSIONAL'],
   PHARMACY: [],
+  SELLER: [],
   HNW: [],
 };
 
@@ -192,6 +194,7 @@ export const CredentialType = {
   OT_STERILITY_REPORT: 'OT_STERILITY_REPORT',
   DRUG_LICENCE_RETAIL: 'DRUG_LICENCE_RETAIL',
   PHARMACIST_REGISTRATION: 'PHARMACIST_REGISTRATION',
+  FSSAI_LICENCE: 'FSSAI_LICENCE',
 } as const;
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType];
 
@@ -215,6 +218,7 @@ export const CREDENTIAL_LABELS: Record<CredentialType, string> = {
   OT_STERILITY_REPORT: 'OT sterility / microbiological surveillance report',
   DRUG_LICENCE_RETAIL: 'Retail drug licence (Form 20/21)',
   PHARMACIST_REGISTRATION: 'Pharmacist registration (State Pharmacy Council)',
+  FSSAI_LICENCE: 'FSSAI food licence or registration',
 };
 
 export const PaymentPurpose = { ADVANCE: 'ADVANCE', BALANCE: 'BALANCE' } as const;
