@@ -311,7 +311,7 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 * Sellers see a member's delivery details only for their own orders; HNW staff see city and progress only. Reviews come only from members who received the item; sellers can reply once; HNW can hide reviews and take products down (removing them from carts).
 * Subscribe & save is a reminder, never an automatic charge. Recommendations use only HNWmart wishlist, cart and orders, never health records.
 
-**Tests:** 172 API integration tests (17 new), 111 domain unit tests (12 new) and E2E checks including a member buying in the browser, the seller accepting, packing, shipping and delivering the order, a health-claim listing refused, admin seeing the order, a support agent refused on settings, and the HNWmart home on a phone.
+**Tests:** 172 API integration tests (17 new), 111 domain unit tests (12 new) and 377/377 E2E checks, including a member buying in the browser, the seller accepting, packing, shipping and delivering the order, a health-claim listing refused, admin seeing the order, a support agent refused on settings, and the HNWmart home on a phone.
 
 **Known gaps:** product photos are gradient tiles until sellers upload real photos; payouts to sellers' banks, payment splitting and refunds to cards wait for Razorpay (Route); settle-due runs from an admin button, not a schedule; no courier integration (sellers enter tracking numbers); TCS and TDS rates need a chartered accountant's confirmation; cashback campaigns are not built (Module 11). Each E2E run leaves one delivered sample order.
 
