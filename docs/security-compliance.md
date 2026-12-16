@@ -88,3 +88,10 @@
 * Activation and gift codes are random, shown once, and stored only as a SHA-256 hash with the last 4 characters; re-issuing, recalling, redeeming or expiry invalidates them. Unknown, used and expired codes return the same answer, and checks are rate-limited, so codes can't be guessed or probed.
 * Gift recipients' phone numbers are encrypted and shown masked. A company must have verified business and GST registration before it can buy.
 * Vouchers are prepaid memberships for a fixed plan, not stored value: they can't be spent on anything else, transferred for cash or topped up. Money is held as a liability until activation and recognised as revenue on activation or expiry; GST timing and SAC 999799 need a chartered accountant's confirmation.
+
+## Blood bank
+* Only centres with a verified blood centre licence (Form 28C/28E, Drugs and Cosmetics Rules) and bio-medical waste authorisation are listed or can accept requests; an expired licence hides the centre automatically.
+* Blood is never sold through HNW (NBTC guidelines): centres show processing charges paid at the centre, no payment passes through HNW, and families are never asked for replacement donors. Donation is voluntary and unpaid; badges carry no money or discounts.
+* Patient details on requests are encrypted and shown only to the requester and the blood centre; each view by the centre is logged, and support staff see neither patients nor the donors who offered to help. Donor alerts are anonymous.
+* Donor screening answers and test results are encrypted. Results are visible only to the testing centre's staff (never support or HNW admins) and each view is logged. A reactive result discards the units, defers the donor and sends only a confidential "please contact the centre" notice.
+* Donor registration records a BLOOD_DONOR consent; donors can switch off alerts at any time.

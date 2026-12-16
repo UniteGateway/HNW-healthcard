@@ -55,7 +55,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 /* ---------- providers ---------- */
 export const providerRegistrationSchema = z.object({
-  type: z.enum(['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'PHARMACY', 'SELLER', 'CORPORATE']),
+  type: z.enum(['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'PHARMACY', 'SELLER', 'CORPORATE', 'BLOOD_BANK']),
   legalName: z.string().trim().min(3).max(200),
   displayName: z.string().trim().min(2).max(120),
   gstin: z

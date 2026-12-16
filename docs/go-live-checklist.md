@@ -48,6 +48,8 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 | Reward campaigns | Admin → Campaigns | Sample campaigns only; end them and create real ones with approved budgets and terms |
 | Reward release | Admin → Rewards → "Process due rewards" | Manual button (also runs when a member opens Rewards); schedule it daily |
 | Reward withdrawals | Admin → Rewards → Withdrawals | Sent through the payout adapter; connect Razorpay payouts first |
+| Blood unit and request expiry | Admin → Blood banks → "Run expiry sweep" | Runs on read and by button; schedule it hourly |
+| Blood centre processing charges | Each centre's Licensing & profile page | Sample values; must stay within the state's NBTC limits |
 | Grievance officer | `docs/security-compliance.md`, Help centre | Placeholder name and email; must be a real, named person |
 
 ## 4. Legal and compliance before launch
@@ -59,6 +61,8 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 - Confirm or replace the indicative corporate volume discounts (5% from 10 cards, 10% from 50, 15% from 200) and decide the refund policy for unused vouchers (not built yet).
 - Once an email or SMS provider is chosen, send activation and gift codes by email or SMS instead of only showing them to copy.
 - Lawyer review of referral and cashback campaign terms (single level, HNW-funded, capped) under consumer-protection and anti-money-circulation rules.
+- Lawyer review of the blood bank flows against NBTC guidelines and the Drugs and Cosmetics Rules; confirm each centre's processing charges against state limits; optionally link stock with the national e-RaktKosh network.
+- Once an SMS provider is chosen, send donor alerts and blood request updates by SMS as well as in the app.
 - Signed agreements with every hospital, lab and doctor whose benefits are shown.
 - Security: penetration test, backup-restore drill, incident response runbook.
 

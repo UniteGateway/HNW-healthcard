@@ -19,3 +19,4 @@ export * from './pharmacy';
 export * from './mart';
 export * from './rewards';
 export * from './corporate';
+export * from './blood';

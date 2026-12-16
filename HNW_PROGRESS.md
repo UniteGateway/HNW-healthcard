@@ -353,8 +353,27 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** refunds of unused vouchers aren't built; codes are shown on screen to copy, not sent by email or SMS; voucher expiry runs when a page loads or an admin presses a button, not on a schedule; GST timing on vouchers and SAC 999799 need a chartered accountant's review; the schools tab waits for Module 24. Each E2E run adds one sample voucher order, employee and member account.
 
+## 3p. Milestone report — Blood bank (Module 09), blood centre dashboard (Module 20) and admin Blood banks (M26)
+**Completed screens (23 newly working, 335 of 469 total now implemented, 13 partial):** all 12 Module 09 member screens (home, availability search, directory, request form, request tracking, donor registration, eligibility screening, patients near you, donation booking, donation history with a printable certificate, blood drives, donor recognition), all 10 Module 20 blood centre screens (entry, overview, licensing and profile, inventory, groups and expiry, requests, donors with walk-ins, donor calendar, testing records, blood drives) and admin Blood banks (M26-010).
+
+**Functional APIs:** public `GET /blood/banks`, `/blood/banks/:id`, `/blood/banks/:id/slots`, `/blood/availability`, `/blood/drives`; donor `GET/PUT /blood/donor`, `POST /blood/donor/screening`, `POST /blood/appointments`, `DELETE /blood/appointments/:id`, `GET /blood/matching`, `POST /blood/matching/:id`; requests `POST/GET /blood/requests`, `GET /blood/requests/:code`, `POST …/cancel`; blood centre `/blood-bank/:orgId/overview|profile|units|units/:id/discard|expiry|requests|requests/:code|calendar|walk-in|appointments/:id/record|donors|tests|tests/:id|drives|drives/:id/status`; admin `GET /admin/blood-banks`, `POST /admin/blood-banks/expire-due`.
+
+**Database changes:** migration `blood_bank` (additive) adds organisation type BLOOD_BANK, the blood centre licence credential, BloodBankProfile, BloodDonor, BloodDrive, BloodAppointment, BloodDonation, BloodUnit, BloodRequest and BloodDonorResponse.
+
+**Demo data:** five sample blood centres (Pune ×2, Mumbai with a licence expiring in 20 days, Hyderabad, and a pending Bengaluru centre), 191 units roughly following India's blood group mix, 25 sample donors (the demo member is an O+ donor with 4 donations), bookings today and tomorrow, two donations awaiting tests, three drives and three requests.
+
+**Rules enforced:**
+* Only verified centres with a current blood centre licence and bio-medical waste authorisation appear or accept requests. Blood is never sold: centres show processing charges paid at the centre, and HNW charges nothing. Every page says availability is not guaranteed and points to 112 and 108.
+* Units are created in quarantine and become available only after grouping and all five mandatory infection tests are clear; expired units leave stock automatically. Accepting a request reserves compatible units, same group first and earliest expiry first, with row locks so two requests can't take the last unit.
+* Patient details are encrypted and visible only to the requester and the centre; opening a request is logged; support staff see neither patients nor willing donors. Donors answering alerts stay anonymous to families; up to 25 eligible donors are alerted per request.
+* Donor eligibility follows national rules (age 18–65, weight, 90/120-day gaps, temporary and permanent deferrals); online screening is guidance and the centre decides on the day. A reactive test discards the units, defers the donor and sends only a confidential "please contact the centre" notice. Badges carry no rewards.
+
+**Tests:** 214 API integration tests (14 new), 131 domain unit tests (8 new) and 53 new E2E checks: a new member registers as a donor, screens, books and cancels; requests blood for a patient; the centre accepts and reserves; the member cancels; the centre records a walk-in donation and clear tests that release three components; privacy refusals for support and other providers; the admin page and five phone layouts.
+
+**Known gaps:** expiry runs on read or by an admin button, not on a schedule; no SMS alerts to donors until an SMS provider is chosen; no link to the national e-RaktKosh stock network yet; processing charges must be checked against state limits; legal review against NBTC guidelines and the Drugs and Cosmetics Rules. Each E2E run adds one sample donor and a tested bag (three units) at the Pune centre.
+
 ## 4. Next implementation tasks
-1. Phase 3: Blood bank (Modules 09 and 20), then BSquare children and the school dashboard (14 and 24), wellness (13), community (15), wealth and financial partners (12 and 22) and health kiosks (25).
+1. Phase 3: BSquare children and the school dashboard (14 and 24), wellness (13), community (15), wealth and financial partners (12 and 22) and health kiosks (25).
 2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -362,4 +381,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, and the shared foundation are implemented and verified; 144 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, and the shared foundation are implemented and verified; 121 screens are still planned.

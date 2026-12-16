@@ -228,7 +228,7 @@ export class InsightsService {
 
   /* ------------------------------ partner directory ------------------------------ */
   async directory(q: { type?: string; city?: string; q?: string }) {
-    const types = ['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'PHARMACY', 'SELLER'];
+    const types = ['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'PHARMACY', 'SELLER', 'BLOOD_BANK'];
     const where = {
       verificationStatus: 'VERIFIED' as const,
       type: q.type && types.includes(q.type) ? (q.type as 'HOSPITAL') : { in: types as 'HOSPITAL'[] },

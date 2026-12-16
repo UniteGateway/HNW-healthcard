@@ -197,5 +197,19 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Admin companies, voucher orders, withdraw a voucher, expire overdue | ✅ | `corporates.manage` |
 | Refunds of unused vouchers, emailing codes, schools tab | ⏳ | Not built; email provider; Module 24 |
 
+## Modules 09 and 20 — Blood bank and blood centre dashboard (with admin Blood banks, M26)
+| Feature | Status | Notes |
+|---|---|---|
+| Directory and live availability search | ✅ | Verified, licensed centres only; compatible groups by component |
+| Blood request with requisition details and tracking | ✅ | Encrypted patient details; not guaranteed; max 3 open per member |
+| Anonymous donor alerts and "patients near you" | ✅ | Up to 25 eligible donors per request; families never see donors |
+| Donor registration, eligibility screening, booking and drives | ✅ | National eligibility rules; screening valid 30 days |
+| Donation history, certificate and badges | ✅ | Badges carry no rewards |
+| Centre: requests (accept/decline/issue), inventory, expiry, discards | ✅ | Earliest-expiry-first reservation with row locks |
+| Centre: calendar, walk-ins, donation recording, testing records | ✅ | Quarantine until tests clear; reactive results confidential |
+| Centre: drives with camp approval reference; licensing and profile | ✅ | Publishing needs a verified centre |
+| Admin blood banks, suspend/reinstate, expiry sweep | ✅ | |
+| SMS donor alerts, e-RaktKosh link, scheduled expiry | ⏳ | SMS provider; optional national integration; worker |
+
 ## Modules 01–28
 Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, and Referral & cashback, M11), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

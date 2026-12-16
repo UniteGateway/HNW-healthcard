@@ -31,7 +31,13 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   const pharmacy = org.type === 'PHARMACY';
   const seller = org.type === 'SELLER';
   const corporate = org.type === 'CORPORATE';
-  const nav = corporate ? [
+  const blood = org.type === 'BLOOD_BANK';
+  const nav = blood ? [
+    { href: '/portal/blood-bank/overview', label: 'Blood centre dashboard', icon: Gauge },
+    { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },
+    { href: `${base}/profile`, label: 'Profile', icon: Building2 },
+    ...(ctx.canAdmin || isStaff(me) ? [{ href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck }, { href: `${base}/patient-access`, label: 'Access log', icon: Eye }] : []),
+  ] : corporate ? [
     { href: '/portal/corporate/dashboard', label: 'Corporate dashboard', icon: Gauge },
     { href: `${base}/verification`, label: 'Verification & documents', icon: FileCheck2 },
     { href: `${base}/staff`, label: 'Team access', icon: ShieldCheck },

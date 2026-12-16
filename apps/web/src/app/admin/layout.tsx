@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
   Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
-  Building2, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
+  Building2, Droplet, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
 import { ROLE_LABEL, can, type AdminPermission } from '@hnw/validation';
@@ -31,6 +31,7 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
     { href: '/admin/pharmacies', label: 'Pharmacies', icon: Pill, perm: 'providers.view' },
     { href: '/admin/medicines', label: 'Medicine catalogue', icon: Package, perm: 'providers.view' },
     { href: '/admin/sellers', label: 'HNWmart sellers', icon: ShoppingBag, perm: 'providers.view' },
+    { href: '/admin/blood-banks', label: 'Blood banks', icon: Droplet, perm: 'providers.view' },
     { href: '/admin/marketplace/listings', label: 'Listing approval', icon: LayoutGrid, perm: 'providers.view' },
   ] },
   { title: 'Activity & money', items: [

@@ -57,11 +57,13 @@ export default function Dashboard() {
   const router = useRouter();
   const home = org.type === 'PHARMACY' ? 'pharmacy' : org.type === 'SELLER' ? 'seller' : null;
   const corporate = org.type === 'CORPORATE';
+  const blood = org.type === 'BLOOD_BANK';
   useEffect(() => {
     if (corporate) { localStorage.setItem('hnw-corp-org', org.id); router.replace('/portal/corporate/dashboard'); }
+    else if (blood) { localStorage.setItem('hnw-bb-org', org.id); router.replace('/portal/blood-bank/overview'); }
     else if (home) router.replace(`/partner/${org.id}/${home}`);
-  }, [home, corporate, org.id, router]);
-  if (home || corporate) return <LoadingBlock rows={6} />;
+  }, [home, corporate, blood, org.id, router]);
+  if (home || corporate || blood) return <LoadingBlock rows={6} />;
   return <MarketplaceDashboard />;
 }
 

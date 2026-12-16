@@ -23,3 +23,5 @@ All photographs are from [Pexels](https://www.pexels.com) and used under the [Pe
 | `wellness.webp` | Woman practising yoga at home | https://www.pexels.com/photo/4056513/ |
 | `children.webp` | Indian school girls smiling | https://www.pexels.com/photo/40582294/ |
 | `community.webp` | Volunteers assisting an elderly person | https://www.pexels.com/photo/6646917/ |
+| `blood-donation.webp` | Woman having blood drawn by a clinician | https://www.pexels.com/photo/6285370/ |
+| `donor-check.webp` | Clinician checking a person's blood pressure | https://www.pexels.com/photo/7659564/ |

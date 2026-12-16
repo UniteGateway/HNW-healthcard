@@ -124,3 +124,9 @@ Member opens Rewards (code created) → shares the invite link → friend signs 
 
 ## Cashback
 HNWmart order delivered during a cashback campaign → cashback worked out on eligible items after coupons and refunds, limited by the member's cap and the budget → PENDING until the order's return window ends (waits while a return is open) → released, reduced or reversed to match returns. Referral-unlock: member joins (cap reserved) → orders in the window earn cashback that stays PENDING → if enough friends qualify by the deadline the target is MET and cashback releases; otherwise it is reversed and the reservation returns to the budget.
+
+## Blood request
+Member (or hospital staff) finds compatible stock → sends a request with requisition details (encrypted), optionally alerting nearby donors → centre accepts (compatible units reserved, same group and earliest expiry first) or declines with a reason → family brings the signed form and sample → centre cross-matches and marks ISSUED. Requests can be cancelled (units released) and expire a day after their needed-by time.
+
+## Blood donation
+Member registers as a donor (consent) → answers screening questions (guidance, valid 30 days) → books a centre slot or a drive → centre checks the donor on the day and records DONATED (bag in quarantine), DEFERRED or NO_SHOW (walk-ins are added from the Donors page) → centre records grouping and infection tests → clear: units AVAILABLE and the donor's group confirmed; reactive: units discarded, donor deferred and asked privately to contact the centre.

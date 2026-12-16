@@ -23,6 +23,8 @@ export const IMG = {
   wellness: '/images/wellness.webp',
   children: '/images/children.webp',
   community: '/images/community.webp',
+  bloodDonation: '/images/blood-donation.webp',
+  donorCheck: '/images/donor-check.webp',
 } as const;
 
 export const VERTICAL_IMAGE: Record<string, string> = {
@@ -47,6 +49,7 @@ export const ORG_IMAGE: Record<string, string> = {
   EQUIPMENT_OWNER: IMG.ct,
   STAFFING_AGENCY: IMG.nursing,
   DOCTOR_PRACTICE: IMG.doctorClinic,
+  BLOOD_BANK: IMG.bloodDonation,
   HNW: IMG.familyGenerations,
 };
 

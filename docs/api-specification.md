@@ -176,3 +176,14 @@ Company (organisation members; buying and profile need ADMIN, assigning needs ST
 Member: `GET /gifts/quote`, `POST /gifts` (up to 5; verified mobile), `GET /gifts/orders`, `POST /gifts/orders/:id/pay`, `POST /gifts/:id/send|reissue|recall`; `POST /vouchers/check` (404 for unknown, used or expired codes alike) and `POST /vouchers/redeem` (employee codes need `sponsorAcknowledged`), both limited to 10 a minute.
 
 Admin (`corporates.manage`): `GET /admin/corporates`, `GET /admin/corporates/orders`, `GET /admin/corporates/:orgId/vouchers`, `POST /admin/corporates/vouchers/:id/revoke`, `POST /admin/corporates/expire-due`.
+
+## Blood bank (M09, M20)
+Public: `GET /blood/banks?city&category&open24x7&q`, `GET /blood/banks/:id`, `GET /blood/banks/:id/slots?date` (India time; slots under an hour away hidden), `GET /blood/availability?group&component&city` (400 without a group), `GET /blood/drives?city`.
+
+Donor: `GET/PUT /blood/donor` (registration needs `consent: true`; a confirmed group can't be changed), `POST /blood/donor/screening` (guidance; valid 30 days), `POST /blood/appointments` (centre slot or drive; one upcoming at a time; 409 when full), `DELETE /blood/appointments/:id`, `GET /blood/matching`, `POST /blood/matching/:id` (`willing`).
+
+Requests: `POST /blood/requests` (20 a minute; up to 3 open; needed within 14 days; optional `onBehalfOfOrgId` for a hospital member; `askDonors` alerts up to 25 donors), `GET /blood/requests`, `GET /blood/requests/:code`, `POST /blood/requests/:code/cancel`.
+
+Blood centre (organisation members; VIEWER reads, STAFF operates, ADMIN edits profile and drives): `GET /blood-bank/:orgId/overview`, `GET/PUT …/profile`, `GET …/units?status&group&component&search`, `POST …/units/:id/discard`, `GET …/expiry`, `GET …/requests?status=open|closed|SUBMITTED|ACCEPTED`, `GET …/requests/:code` (logged), `POST …/requests/:code` (`ACCEPT` with optional units, `DECLINE` with a reason, `ISSUE`), `GET …/calendar?from&days`, `POST …/walk-in`, `POST …/appointments/:id/record` (`DONATED` with bag, volume and components; `DEFERRED`; `NO_SHOW`), `GET …/donors?search`, `GET …/tests?status=PENDING|done`, `GET …/tests/:id` (staff only, logged), `POST …/tests/:id`, `GET/POST …/drives`, `POST …/drives/:id/status`. Outsiders get 404.
+
+Admin: `GET /admin/blood-banks` (`providers.view`), `POST /admin/blood-banks/expire-due` (`providers.manage`).

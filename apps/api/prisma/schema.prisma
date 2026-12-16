@@ -37,6 +37,7 @@ enum OrgType {
   PHARMACY
   SELLER
   CORPORATE
+  BLOOD_BANK
   HNW
 }
 
@@ -122,6 +123,8 @@ model User {
   voucherOrders     VoucherOrder[]      @relation("VoucherBuyer")
   giftVouchers      MembershipVoucher[] @relation("VoucherPurchaser")
   redeemedVouchers  MembershipVoucher[] @relation("VoucherRedeemer")
+  bloodDonor        BloodDonor?
+  bloodRequests     BloodRequest[]
 }
 
 model Session {
@@ -195,6 +198,13 @@ model Organization {
   corporateEmployees CorporateEmployee[]
   voucherOrders      VoucherOrder[]
   vouchers           MembershipVoucher[]
+  bloodBankProfile   BloodBankProfile?
+  bloodUnits         BloodUnit[]
+  bloodDonations     BloodDonation[]
+  bloodAppointments  BloodAppointment[]
+  bloodDrives        BloodDrive[]
+  bloodRequests      BloodRequest[]      @relation("BloodRequestBank")
+  bloodRequestsMade  BloodRequest[]      @relation("BloodRequestHospital")
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -237,6 +247,7 @@ enum CredentialType {
   DRUG_LICENCE_RETAIL
   PHARMACIST_REGISTRATION
   FSSAI_LICENCE
+  BLOOD_CENTRE_LICENCE
 }
 
 enum StaffRole {
@@ -2947,4 +2958,273 @@ model MembershipVoucher {
   @@index([orgId, status])
   @@index([purchaserUserId])
   @@index([employeeId])
+}
+
+/**
+ * ================================================================== Blood bank (M09, M20)
+ */
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum BloodComponent {
+  WHOLE_BLOOD
+  PRBC
+  FFP
+  PLATELETS
+  CRYO
+}
+
+enum BloodUnitStatus {
+  QUARANTINE
+  AVAILABLE
+  RESERVED
+  ISSUED
+  DISCARDED
+  EXPIRED
+}
+
+enum BloodRequestStatus {
+  SUBMITTED
+  ACCEPTED
+  ISSUED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum BloodAppointmentStatus {
+  BOOKED
+  CANCELLED
+  DONATED
+  DEFERRED
+  NO_SHOW
+}
+
+enum DonationKind {
+  WHOLE_BLOOD
+  APHERESIS
+}
+
+enum DonationTestStatus {
+  PENDING
+  CLEAR
+  REACTIVE
+}
+
+enum BloodDriveStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+/// Public profile and settings of a licensed blood centre.
+model BloodBankProfile {
+  orgId                  String       @id
+  org                    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  category               String       @default("PRIVATE")
+  open24x7               Boolean      @default(false)
+  hours                  String?
+  helpline               String?
+  componentSeparation    Boolean      @default(true)
+  apheresis              Boolean      @default(false)
+  slotMinutes            Int          @default(30)
+  donorsPerSlot          Int          @default(4)
+  openHour               Int          @default(9)
+  closeHour              Int          @default(17)
+  /// Processing charge per unit by component, in paise (set by the blood centre within NBTC limits; paid at the centre).
+  processingChargesPaise Json         @default("{}")
+  stockUpdatedAt         DateTime?
+  updatedAt              DateTime     @updatedAt
+}
+
+/// A member registered as a voluntary donor. Deferral reasons are confidential.
+model BloodDonor {
+  id                  String               @id @default(cuid())
+  userId              String               @unique
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  donorCode           String               @unique
+  bloodGroup          BloodGroup?
+  groupConfirmedAt    DateTime?
+  weightKg            Int
+  city                String
+  availableForAlerts  Boolean              @default(true)
+  consentAt           DateTime
+  screenedAt          DateTime?
+  screeningOutcome    String?
+  screeningUntil      DateTime?
+  screeningCipher     String?
+  deferredUntil       DateTime?
+  deferredPermanently Boolean              @default(false)
+  /// Encrypted; written by the blood centre only.
+  deferralCipher      String?
+  isDemo              Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  appointments        BloodAppointment[]
+  donations           BloodDonation[]
+  responses           BloodDonorResponse[]
+
+  @@index([city, bloodGroup])
+}
+
+model BloodDrive {
+  id              String             @id @default(cuid())
+  orgId           String
+  org             Organization       @relation(fields: [orgId], references: [id])
+  title           String
+  venue           String
+  city            String
+  organiser       String?
+  startsAt        DateTime
+  endsAt          DateTime
+  capacity        Int
+  campApprovalRef String
+  status          BloodDriveStatus   @default(DRAFT)
+  isDemo          Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  appointments    BloodAppointment[]
+  donations       BloodDonation[]
+
+  @@index([status, startsAt])
+}
+
+model BloodAppointment {
+  id          String                 @id @default(cuid())
+  code        String                 @unique
+  donorId     String
+  donor       BloodDonor             @relation(fields: [donorId], references: [id])
+  orgId       String
+  org         Organization           @relation(fields: [orgId], references: [id])
+  driveId     String?
+  drive       BloodDrive?            @relation(fields: [driveId], references: [id])
+  requestId   String?
+  request     BloodRequest?          @relation(fields: [requestId], references: [id])
+  startsAt    DateTime
+  kind        DonationKind           @default(WHOLE_BLOOD)
+  status      BloodAppointmentStatus @default(BOOKED)
+  cancelledAt DateTime?
+  isDemo      Boolean                @default(false)
+  createdAt   DateTime               @default(now())
+  donation    BloodDonation?
+
+  @@index([orgId, startsAt])
+  @@index([donorId, status])
+}
+
+/// One donation (bag). Test results are encrypted and visible only to the blood centre.
+model BloodDonation {
+  id             String             @id @default(cuid())
+  orgId          String
+  org            Organization       @relation(fields: [orgId], references: [id])
+  donorId        String
+  donor          BloodDonor         @relation(fields: [donorId], references: [id])
+  appointmentId  String?            @unique
+  appointment    BloodAppointment?  @relation(fields: [appointmentId], references: [id])
+  driveId        String?
+  drive          BloodDrive?        @relation(fields: [driveId], references: [id])
+  bagNumber      String
+  kind           DonationKind       @default(WHOLE_BLOOD)
+  volumeMl       Int
+  donatedAt      DateTime
+  testStatus     DonationTestStatus @default(PENDING)
+  testedAt       DateTime?
+  testsCipher    String?
+  testedByUserId String?
+  confirmedGroup BloodGroup?
+  isDemo         Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  units          BloodUnit[]
+
+  @@unique([orgId, bagNumber])
+  @@index([orgId, testStatus])
+}
+
+model BloodUnit {
+  id            String          @id @default(cuid())
+  orgId         String
+  org           Organization    @relation(fields: [orgId], references: [id])
+  donationId    String?
+  donation      BloodDonation?  @relation(fields: [donationId], references: [id])
+  unitNumber    String
+  bloodGroup    BloodGroup?
+  component     BloodComponent
+  volumeMl      Int
+  collectedAt   DateTime
+  expiresAt     DateTime
+  status        BloodUnitStatus @default(QUARANTINE)
+  requestId     String?
+  request       BloodRequest?   @relation(fields: [requestId], references: [id])
+  reservedAt    DateTime?
+  issuedAt      DateTime?
+  discardedAt   DateTime?
+  discardReason String?
+  isDemo        Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([orgId, unitNumber])
+  @@index([orgId, status, bloodGroup, component, expiresAt])
+}
+
+/// A request for blood for a named patient, sent to one blood centre. Patient details are encrypted.
+model BloodRequest {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  requesterId     String
+  requester       User                 @relation(fields: [requesterId], references: [id])
+  hospitalOrgId   String?
+  hospitalOrg     Organization?        @relation("BloodRequestHospital", fields: [hospitalOrgId], references: [id])
+  orgId           String
+  org             Organization         @relation("BloodRequestBank", fields: [orgId], references: [id])
+  patientCipher   String
+  patientInitials String
+  bloodGroup      BloodGroup
+  component       BloodComponent
+  units           Int
+  unitsReserved   Int                  @default(0)
+  city            String
+  neededBy        DateTime
+  urgency         String               @default("ROUTINE")
+  askDonors       Boolean              @default(false)
+  donorsAlerted   Int                  @default(0)
+  status          BloodRequestStatus   @default(SUBMITTED)
+  decisionNote    String?
+  acceptedAt      DateTime?
+  issuedAt        DateTime?
+  closedAt        DateTime?
+  isDemo          Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  reservedUnits   BloodUnit[]
+  responses       BloodDonorResponse[]
+  appointments    BloodAppointment[]
+
+  @@index([orgId, status])
+  @@index([requesterId, status])
+  @@index([city, status, bloodGroup])
+}
+
+/// A donor's answer to a request alert. Only the blood centre sees who offered.
+model BloodDonorResponse {
+  id          String       @id @default(cuid())
+  requestId   String
+  request     BloodRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  donorId     String
+  donor       BloodDonor   @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  willing     Boolean
+  alertedAt   DateTime?
+  respondedAt DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@unique([requestId, donorId])
 }
