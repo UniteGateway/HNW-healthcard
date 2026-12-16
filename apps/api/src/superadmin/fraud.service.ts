@@ -75,6 +75,16 @@ export class FraudService {
     for (const s of sess) { const n = nets.get(s.ipHash!) ?? { users: new Set(), last: s.createdAt }; n.users.add(s.userId); if (s.createdAt > n.last) n.last = s.createdAt; nets.set(s.ipHash!, n); }
     for (const [ip, n] of nets) if (n.users.size >= R.SHARED_DEVICE.threshold) raw.push({ key: `net:${ip.slice(0, 16)}`, rule: 'SHARED_DEVICE', subject: { type: 'NETWORK', id: null, label: `Network ${ip.slice(0, 8)}`, href: null }, count: n.users.size, lastAt: n.last.toISOString(), evidence: `${n.users.size} member accounts signed in from one network in 7 days (can be a family, office or clinic)` });
 
+    // 7. Many sign-ups on one referral code (fake accounts farming referral rewards).
+    const burst = await this.prisma.rewardReferral.groupBy({ by: ['referrerId'], where: { createdAt: { gte: this.since('REFERRAL_BURST') } }, _count: { _all: true }, _max: { createdAt: true } });
+    for (const b of burst.filter((x) => x._count._all >= R.REFERRAL_BURST.threshold)) raw.push({ key: `user:${b.referrerId}`, rule: 'REFERRAL_BURST', subject: { type: 'USER', id: b.referrerId, label: '', href: `/admin/members/${b.referrerId}` }, count: b._count._all, lastAt: b._max.createdAt!.toISOString(), evidence: `${b._count._all} sign-ups on this member’s referral code in 24 hours; new ones are held in Rewards` });
+
+    // 8. One bank account or UPI ID receiving rewards for several members.
+    const dest = await this.prisma.rewardPayout.findMany({ where: { createdAt: { gte: this.since('SHARED_PAYOUT') } }, select: { accountHash: true, userId: true, createdAt: true } });
+    const accts = new Map<string, { users: Set<string>; last: Date }>();
+    for (const d of dest) { const a = accts.get(d.accountHash) ?? { users: new Set(), last: d.createdAt }; a.users.add(d.userId); if (d.createdAt > a.last) a.last = d.createdAt; accts.set(d.accountHash, a); }
+    for (const [h, a] of accts) if (a.users.size >= R.SHARED_PAYOUT.threshold) raw.push({ key: `payout:${h.slice(0, 16)}`, rule: 'SHARED_PAYOUT', subject: { type: 'NETWORK', id: null, label: `Payout account ${h.slice(0, 8)}`, href: '/admin/rewards' }, count: a.users.size, lastAt: a.last.toISOString(), evidence: `${a.users.size} members asked for reward withdrawals to the same account in 90 days` });
+
     // Labels and review state.
     const userIds = raw.filter((r) => r.subject.type === 'USER' && r.subject.id).map((r) => r.subject.id!);
     const orgIds = raw.filter((r) => r.subject.type === 'ORG' && r.subject.id).map((r) => r.subject.id!);

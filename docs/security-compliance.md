@@ -74,3 +74,11 @@
 * Coupons publish who funds them, minimum order, end date and usage limits. Subscribe & save never charges automatically. Product recommendations use only HNWmart activity, never health records.
 * GST TCS (section 52) and income-tax TDS (section 194-O) are withheld at settlement into separate liability accounts. Rates (0.5% and 0.1%) and filing must be confirmed by a chartered accountant before launch.
 * Legal review before launch: Consumer Protection (E-Commerce) Rules 2020 seller disclosures, FSSAI labelling and e-commerce guidelines for food sellers, and return/refund policy wording.
+
+## Referral & cashback
+* Single level only: members are rewarded for people they invite directly, never for people those people invite. Joining is free and rewards are paid from HNW's campaign budget, never from the referred person's payment — this keeps the programme clear of the Prize Chits and Money Circulation Schemes (Banning) Act, 1978.
+* A referral counts only after the referred person buys a paid membership. Self-referral and a shared mobile number are rejected; more than 10 sign-ups on one code in 24 hours are held for a person to check, and the fraud monitor flags bursts and payout accounts shared between members.
+* Every campaign publishes its budget, cap per member, dates and full terms; a campaign can't launch without them, and live terms can't be changed. When the budget is used up, rewards stop and the page says so. Referral-unlock campaigns reserve each member's cap when they join, so a promised reward can't run out.
+* Rewards are held until refunds and returns are no longer possible and reversed if they happen. The balance is withdrawal-only to the member's own bank account or UPI ID (needs a verified mobile) — not a stored-value wallet or prepaid instrument under RBI rules.
+* Payout destinations are encrypted; members and staff see a masked label, and the full destination is shown to an administrator only on request and logged.
+* Before real payouts: TDS on rewards (section 194R, or 194-H if treated as commission) and GST must be confirmed by a chartered accountant, and campaign wording reviewed under the Consumer Protection Act 2019 and the CCPA guidelines on misleading advertisements.

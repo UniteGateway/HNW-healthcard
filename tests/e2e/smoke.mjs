@@ -847,6 +847,78 @@ console.log('HNWmart (M10, M21)');
   await mm.close();
 }
 
+console.log('Referral & cashback (M11)');
+{
+  const mem = await session('member@hnw-demo.example');
+  await visit(mem, '/rewards', 'Running campaigns', 'rewards dashboard');
+  await visit(mem, '/rewards/referral-program', 'What doesn’t count', 'rewards referral program');
+  await visit(mem, '/rewards/referral-code', 'HNWAARAV', 'rewards referral code');
+  await visit(mem, '/rewards/share-link', 'Your invite link', 'rewards share link');
+  await visit(mem, '/rewards/referral-network', 'people you invited', 'rewards network');
+  await visit(mem, '/rewards/conversion-status', 'Each friend', 'rewards conversion');
+  await visit(mem, '/rewards/cashback-products', '5% back on organic staples', 'rewards cashback products');
+  await visit(mem, '/rewards/campaign-details', 'Refer a friend (sample)', 'rewards campaigns');
+  await visit(mem, '/rewards/campaign-details?id=HNW-RC-S0003', 'Full terms', 'rewards campaign terms');
+  ok(await mem.page.locator('p:visible', { hasText: 'never from the money your friends pay' }).first().waitFor({ timeout: 8000 }).then(() => true, () => false), 'campaign terms say rewards are HNW-funded and single level');
+  await visit(mem, '/rewards/progress-meter', 'Progress meter', 'rewards progress meter');
+  await visit(mem, '/rewards/qualifying-referrals', 'qualified', 'rewards qualified');
+  await visit(mem, '/rewards/reward-calculation', 'How rewards are worked out', 'rewards calculation');
+  await visit(mem, '/rewards/transaction-history', 'Reward history', 'rewards history');
+  await visit(mem, '/rewards/payout-details', 'HNW-WD-S0001', 'rewards payouts');
+  await visit(mem, '/rewards/disputes', 'Your disputes', 'rewards disputes');
+  await visit(mem, '/rewards/reward-wallet', 'This isn’t a wallet', 'rewards balance');
+  const before = (await (await mem.page.request.get(`${BASE}/api/rewards/payouts`)).json()).balances.availablePaise;
+  ok(before >= 10000, 'demo member has at least ₹100 ready to withdraw');
+  await visit(mem, '/rewards/withdrawal', 'Request withdrawal', 'rewards withdrawal');
+  await mem.page.getByLabel('Amount (₹)').fill('100');
+  await mem.page.getByLabel('Account holder’s name').fill('Aarav Sharma');
+  await mem.page.getByRole('textbox', { name: 'UPI ID' }).fill('aarav.e2e@okhdfc');
+  await mem.page.getByRole('button', { name: 'Request withdrawal' }).click();
+  await mem.page.waitForURL(/payout-details\?requested=1/, { timeout: 15000 });
+  ok(await mem.page.getByText('Withdrawal requested').first().isVisible(), 'member requests a ₹100 withdrawal to UPI');
+  const after = (await (await mem.page.request.get(`${BASE}/api/rewards/payouts`)).json());
+  ok(after.balances.availablePaise === before - 10000 && after.balances.inProcessPaise >= 10000, 'withdrawal is taken out of the available balance while processed');
+  const req = after.payouts.find((x) => x.status === 'REQUESTED');
+  ok(!JSON.stringify(after).includes('aarav.e2e@okhdfc'), 'member’s own API response masks the UPI ID');
+
+  const sup = await session('support@hnw-demo.example');
+  ok((await sup.page.request.get(`${BASE}/api/admin/campaigns`)).status() === 403, 'support agents can’t manage campaigns');
+  ok((await sup.page.request.post(`${BASE}/api/admin/rewards/payouts/${req.id}`, { data: { action: 'PAY' } })).status() === 403, 'support agents can’t send reward payouts');
+
+  const adm = await session('superadmin@hnw-demo.example');
+  await visit(adm, '/admin/rewards', 'Rewards & withdrawals', 'admin rewards');
+  ok(await adm.page.getByText(req.code).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'admin sees the withdrawal to process');
+  await adm.page.locator('tr', { hasText: req.code }).getByRole('button', { name: 'Reject' }).click();
+  await adm.page.getByLabel('Reason for the member').fill('E2E check: rejected so the sample balance stays the same');
+  await adm.page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+  await adm.page.getByText(req.code).first().waitFor({ state: 'detached', timeout: 10000 }).catch(() => undefined);
+  const back = (await (await mem.page.request.get(`${BASE}/api/rewards/payouts`)).json()).balances.availablePaise;
+  ok(back === before, 'rejected withdrawal returns the amount to the member');
+  await adm.page.getByRole('button', { name: 'Process due rewards' }).click();
+  ok(await adm.page.getByText(/^Done: /).first().waitFor({ timeout: 15000 }).then(() => true, () => false), 'admin processes due rewards');
+  await adm.page.getByRole('tab', { name: /Referrals/ }).click();
+  ok(await adm.page.getByText('Held for a check').first().isVisible(), 'admin sees referrals held for a check');
+  await visit(adm, '/admin/campaigns', 'Campaigns', 'admin campaigns');
+  ok(await adm.page.getByText('Refer a friend (sample)').first().waitFor({ timeout: 8000 }).then(() => true, () => false), 'live sample campaign listed with its budget');
+  await adm.page.getByRole('tab', { name: /Draft/ }).click();
+  ok(await adm.page.getByText('Festive fitness cashback (draft sample)').first().isVisible(), 'draft campaign waits for launch');
+
+  const pub = await session();
+  await visit(pub, '/register?ref=HNWAARAV', 'Invited by Aarav S.', 'register with referral code');
+  ok(await pub.page.getByLabel('Referral code (optional)').inputValue() === 'HNWAARAV', 'invite link fills in the referral code');
+
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mctx.addCookies(await mem.ctx.cookies());
+  const mp = await mctx.newPage();
+  for (const path of ['/rewards', '/rewards/share-link', '/rewards/campaign-details?id=HNW-RC-S0003', '/rewards/withdrawal', '/rewards/transaction-history']) {
+    await mp.goto(`${BASE}${path}`); await mp.waitForLoadState('networkidle');
+    const w = await mp.evaluate(() => document.documentElement.scrollWidth);
+    ok(w <= 392, `rewards ${path} fits a phone screen (${w}px)`);
+  }
+  for (const s of [mem, sup, adm, pub]) { ok(s.errors.length === 0, `no browser errors (${s.errors.slice(0, 2).join(' | ') || 'none'})`); await s.ctx.close(); }
+  await mctx.close();
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

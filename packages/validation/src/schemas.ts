@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { referralCodeField } from './rewards';
 import {
   BedType,
   CredentialType,
@@ -41,6 +42,8 @@ export const registerSchema = z.object({
     .regex(/\d/, 'Include a number'),
   acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Accept the terms and privacy notice to continue' }) }),
   marketing: z.boolean().optional(),
+  /** Optional referral code from a friend's share link (single level only). */
+  referralCode: z.union([referralCodeField, z.literal('')]).optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -52,7 +55,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 /* ---------- providers ---------- */
 export const providerRegistrationSchema = z.object({
-  type: z.enum(['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'PHARMACY', 'SELLER']),
+  type: z.enum(['HOSPITAL', 'DIAGNOSTIC_LAB', 'EQUIPMENT_OWNER', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE', 'PHARMACY', 'SELLER', 'CORPORATE']),
   legalName: z.string().trim().min(3).max(200),
   displayName: z.string().trim().min(2).max(120),
   gstin: z

@@ -26,6 +26,8 @@ export const ADMIN_PERMISSIONS = {
   'enquiries.handle': { label: 'Read and answer website enquiries', roles: ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'] },
   'mart.manage': { label: 'Set HNWmart commission, shipping and tax settings, take down products and settle sellers', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
   'pharmacy.manage': { label: 'Set pharmacy commission and delivery fees, and edit the medicine catalogue', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
+  'rewards.manage': { label: 'Run referral and cashback campaigns, approve reward withdrawals and settle reward disputes', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
+  'corporates.manage': { label: 'Review corporate accounts and their membership purchases, and withdraw vouchers', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
   'roles.manage': { label: 'Give or remove staff roles', roles: ['SUPER_ADMIN'] },
 } as const satisfies Record<string, { label: string; roles: readonly (typeof STAFF_ROLES)[number][] }>;
 export type AdminPermission = keyof typeof ADMIN_PERMISSIONS;
@@ -74,6 +76,8 @@ export const FRAUD_RULES = {
   UNKNOWN_CARDS: { key: 'unknown-cards', title: 'A partner scanned many unknown card codes', threshold: 5, windowHours: 24, severity: 'high' },
   BENEFIT_VELOCITY: { key: 'benefit-velocity', title: 'Many benefits used on one membership in a day', threshold: 4, windowHours: 24, severity: 'high' },
   REFUND_PATTERN: { key: 'refund-pattern', title: 'Frequent refunds on one account', threshold: 3, windowHours: 24 * 30, severity: 'medium' },
+  REFERRAL_BURST: { key: 'referral-burst', title: 'Many sign-ups on one referral code', threshold: 10, windowHours: 24, severity: 'high' },
+  SHARED_PAYOUT: { key: 'shared-payout', title: 'One bank account or UPI ID used by several members for reward withdrawals', threshold: 2, windowHours: 24 * 90, severity: 'high' },
   SHARED_DEVICE: { key: 'shared-device', title: 'Several accounts signed in from one network', threshold: 4, windowHours: 24 * 7, severity: 'low' },
 } as const;
 export type FraudRuleCode = keyof typeof FRAUD_RULES;

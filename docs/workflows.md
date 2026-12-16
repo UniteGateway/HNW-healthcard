@@ -112,3 +112,9 @@ Browse or search → add items from one or more sellers (optionally subscribe & 
 
 ## HNWmart seller onboarding
 Register as an HNWmart seller from the partner portal → upload business registration and GST (and FSSAI for food) → HNW verifies → set store profile, dispatch time and shipping states → add products (claims checked) with photos and stock → create coupons → fulfil orders → payouts after the return window.
+
+## Referral reward
+Member opens Rewards (code created) → shares the invite link → friend signs up with the code (JOINED; HELD if the code had a burst) → friend buys a paid membership → referral QUALIFIED and, while a referral campaign has budget, bonuses for both are added as PENDING → after the hold (14 days by default) the reward is released to AVAILABLE and booked in the ledger → member withdraws to UPI or bank → administrator sends it through the payout adapter (or rejects it with a reason, returning the amount).
+
+## Cashback
+HNWmart order delivered during a cashback campaign → cashback worked out on eligible items after coupons and refunds, limited by the member's cap and the budget → PENDING until the order's return window ends (waits while a return is open) → released, reduced or reversed to match returns. Referral-unlock: member joins (cap reserved) → orders in the window earn cashback that stays PENDING → if enough friends qualify by the deadline the target is MET and cashback releases; otherwise it is reversed and the reservation returns to the budget.

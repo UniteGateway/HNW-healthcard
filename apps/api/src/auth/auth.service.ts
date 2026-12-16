@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { CONSENT_VERSION, normalizeIndianMobile, type LoginInput, type RegisterInput } from '@hnw/validation';
 import { PrismaService } from '../common/prisma.service';
+import { RewardsService } from '../rewards/rewards.service';
 import { AuditService } from '../common/audit.service';
 import type { AuthUser } from '../common/auth.decorators';
 import { hashIp } from '../common/crypto';
@@ -18,6 +19,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly audit: AuditService,
+    private readonly rewards: RewardsService,
   ) {}
 
   async register(input: RegisterInput, meta: { ip?: string; ua?: string }) {
@@ -39,6 +41,8 @@ export class AuthService {
       return u;
     });
     await this.audit.log({ actorUserId: user.id, action: 'auth.register', entityType: 'User', entityId: user.id, ipHash: hashIp(meta.ip) });
+    // Single-level referral: recorded once the account exists; a bad code never blocks sign-up.
+    if (input.referralCode) await this.rewards.onRegistered(user.id, input.referralCode);
     return this.issueSession(user.id, meta);
   }
 

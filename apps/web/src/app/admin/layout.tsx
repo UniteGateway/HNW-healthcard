@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
-  Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
-  LineChart, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
+  Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
+  LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
 import { ROLE_LABEL, can, type AdminPermission } from '@hnw/validation';
@@ -44,6 +44,10 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
   { title: 'Membership', items: [
     { href: '/admin/marketplace/membership', label: 'Plans & agreements', icon: CreditCard, perm: 'members.view' },
     { href: '/admin/marketplace/card-deliveries', label: 'Printed cards', icon: Truck, perm: 'members.view' },
+  ] },
+  { title: 'Rewards', items: [
+    { href: '/admin/rewards', label: 'Rewards & withdrawals', icon: Gift, perm: 'rewards.manage' },
+    { href: '/admin/campaigns', label: 'Campaigns', icon: Megaphone, perm: 'rewards.manage' },
   ] },
   { title: 'Website', items: [
     { href: '/admin/content', label: 'Website content', icon: Newspaper, perm: 'content.manage' },

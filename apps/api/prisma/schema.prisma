@@ -36,6 +36,7 @@ enum OrgType {
   DOCTOR_PRACTICE
   PHARMACY
   SELLER
+  CORPORATE
   HNW
 }
 
@@ -75,12 +76,14 @@ model User {
   prefs            Json         @default("{}")
   /// Member-initiated pause. Signing in again reactivates the account.
   deactivatedAt    DateTime?
+  /// The member's own referral code (Module 11), created the first time they open Rewards.
+  referralCode     String?      @unique
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
   sessions          Session[]
   memberships       OrgMembership[]
-  bookings          Booking[]          @relation("RequesterUser")
+  bookings          Booking[]           @relation("RequesterUser")
   notifications     Notification[]
   professional      Professional?
   hnwMemberships    Membership[]
@@ -104,8 +107,8 @@ model User {
   medicalRecords    MedicalRecord[]
   recordShares      RecordShare[]
   storedFiles       StoredFile[]
-  tickets           SupportTicket[]    @relation("TicketOwner")
-  ticketsAssigned   SupportTicket[]    @relation("TicketAssignee")
+  tickets           SupportTicket[]     @relation("TicketOwner")
+  ticketsAssigned   SupportTicket[]     @relation("TicketAssignee")
   ticketMessages    SupportMessage[]
   dataExports       DataExport[]
   deletionRequests  DeletionRequest[]
@@ -116,6 +119,9 @@ model User {
   passkeys          Passkey[]
   savedServices     SavedService[]
   identityChecks    IdentityCheck[]
+  voucherOrders     VoucherOrder[]      @relation("VoucherBuyer")
+  giftVouchers      MembershipVoucher[] @relation("VoucherPurchaser")
+  redeemedVouchers  MembershipVoucher[] @relation("VoucherRedeemer")
 }
 
 model Session {
@@ -159,33 +165,36 @@ model Organization {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
-  members           OrgMembership[]
-  professionals     Professional[]
-  credentials       Credential[]
-  resources         Resource[]
-  providerBookings  Booking[]          @relation("ProviderOrg")
-  requesterBookings Booking[]          @relation("RequesterOrg")
-  settlements       Settlement[]
-  agreements        PartnerAgreement[]
-  departments       Department[]
-  opdSessions       OpdSession[]
-  appointments      Appointment[]
-  teleProviders     TeleProvider[]
-  teleConsults      TeleConsult[]
-  referralsFrom     Referral[]         @relation("ReferralFrom")
-  labTests          LabTest[]
-  labSlots          LabSlot[]
-  labBookings       LabBooking[]
-  testOrders        TestOrder[]
-  pharmacyProfile   PharmacyProfile?
-  pharmacyProducts  PharmacyProduct[]
-  pharmacyOrders    PharmacyOrder[]
-  discountRules     PharmacyDiscount[]
-  pharmacistQueries PharmacistQuery[]
-  sellerProfile     SellerProfile?
-  martProducts      MartProduct[]
-  martOrders        MartOrder[]
-  martCoupons       MartCoupon[]
+  members            OrgMembership[]
+  professionals      Professional[]
+  credentials        Credential[]
+  resources          Resource[]
+  providerBookings   Booking[]           @relation("ProviderOrg")
+  requesterBookings  Booking[]           @relation("RequesterOrg")
+  settlements        Settlement[]
+  agreements         PartnerAgreement[]
+  departments        Department[]
+  opdSessions        OpdSession[]
+  appointments       Appointment[]
+  teleProviders      TeleProvider[]
+  teleConsults       TeleConsult[]
+  referralsFrom      Referral[]          @relation("ReferralFrom")
+  labTests           LabTest[]
+  labSlots           LabSlot[]
+  labBookings        LabBooking[]
+  testOrders         TestOrder[]
+  pharmacyProfile    PharmacyProfile?
+  pharmacyProducts   PharmacyProduct[]
+  pharmacyOrders     PharmacyOrder[]
+  discountRules      PharmacyDiscount[]
+  pharmacistQueries  PharmacistQuery[]
+  sellerProfile      SellerProfile?
+  martProducts       MartProduct[]
+  martOrders         MartOrder[]
+  martCoupons        MartCoupon[]
+  corporateEmployees CorporateEmployee[]
+  voucherOrders      VoucherOrder[]
+  vouchers           MembershipVoucher[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -873,9 +882,11 @@ model MembershipPlan {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
-  benefits    PlanBenefit[]
-  memberships Membership[]
-  orders      MembershipOrder[]
+  benefits      PlanBenefit[]
+  memberships   Membership[]
+  orders        MembershipOrder[]
+  voucherOrders VoucherOrder[]
+  vouchers      MembershipVoucher[]
 }
 
 /// A signed commercial agreement with a partner. Benefits are shown to members only while one is ACTIVE and in force.
@@ -951,6 +962,9 @@ model Membership {
   orders      MembershipOrder[]
   usages      BenefitUsage[]
   familyCards FamilyCard[]
+  /// Set when an employer or a gift paid for this membership through a voucher.
+  sponsorName String?
+  voucher     MembershipVoucher?
   deliveries  CardDelivery[]
 
   @@index([userId])
@@ -2658,4 +2672,279 @@ model MartCouponUse {
   createdAt  DateTime @default(now())
 
   @@index([couponId, userId])
+}
+
+/**
+ * ============================== Referral & cashback (Module 11) ==============================
+ */
+
+/// A funded reward campaign. Rewards stop when committedPaise reaches budgetPaise.
+model RewardCampaign {
+  id                 String             @id @default(cuid())
+  code               String             @unique
+  name               String
+  kind               String // REFERRAL_BONUS | CASHBACK | REFERRAL_UNLOCK
+  status             String             @default("DRAFT") // DRAFT | ACTIVE | PAUSED | ENDED
+  summary            String
+  termsText          String
+  startsAt           DateTime
+  endsAt             DateTime
+  budgetPaise        Int
+  /// Rewards granted (pending or available) plus unlock reservations. Never above budgetPaise.
+  committedPaise     Int                @default(0)
+  perMemberCapPaise  Int
+  referrerBonusPaise Int?
+  refereeBonusPaise  Int?
+  cashbackBps        Int?
+  requiredReferrals  Int?
+  windowDays         Int?
+  holdDays           Int                @default(14)
+  /// Optional HNWmart category the cashback is limited to.
+  category           String?
+  isDemo             Boolean            @default(false)
+  createdById        String?
+  launchedAt         DateTime?
+  endedAt            DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  entries            RewardEntry[]
+  enrollments        RewardEnrollment[]
+
+  @@index([status, kind])
+}
+
+/// One sign-up that used a referral code. Single level: only the direct referrer can be rewarded.
+model RewardReferral {
+  id                String    @id @default(cuid())
+  code              String
+  referrerId        String
+  refereeId         String    @unique
+  status            String    @default("JOINED") // JOINED | QUALIFIED | HELD | REJECTED
+  reason            String?
+  membershipOrderId String?
+  qualifiedAt       DateTime?
+  reviewedById      String?
+  reviewNote        String?
+  reviewedAt        DateTime?
+  isDemo            Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+
+  @@index([referrerId, createdAt])
+  @@index([status])
+}
+
+/// A member taking part in a referral-unlock campaign. Their maximum cashback is reserved from the budget.
+model RewardEnrollment {
+  id            String         @id @default(cuid())
+  campaignId    String
+  campaign      RewardCampaign @relation(fields: [campaignId], references: [id])
+  userId        String
+  status        String         @default("ACTIVE") // ACTIVE | MET | EXPIRED
+  reservedPaise Int
+  deadline      DateTime
+  metAt         DateTime?
+  closedAt      DateTime?
+  createdAt     DateTime       @default(now())
+  entries       RewardEntry[]
+
+  @@unique([campaignId, userId])
+  @@index([status, deadline])
+}
+
+/// A reward line. PENDING while a refund or return is still possible; AVAILABLE once it can be withdrawn.
+model RewardEntry {
+  id            String            @id @default(cuid())
+  code          String            @unique
+  userId        String
+  campaignId    String?
+  campaign      RewardCampaign?   @relation(fields: [campaignId], references: [id])
+  enrollmentId  String?
+  enrollment    RewardEnrollment? @relation(fields: [enrollmentId], references: [id])
+  kind          String // REFERRAL_BONUS | WELCOME_BONUS | CASHBACK | UNLOCK_CASHBACK | ADJUSTMENT
+  status        String            @default("PENDING") // PENDING | AVAILABLE | REVERSED
+  amountPaise   Int
+  /// What earned it, e.g. cashback:<campaign>:<order>. Unique so a reward is never granted twice.
+  sourceKey     String?           @unique
+  description   String
+  /// How the amount was worked out, shown on the reward-calculation screen.
+  calculation   Json              @default("{}")
+  referralId    String?
+  martOrderId   String?
+  releaseAt     DateTime?
+  releasedAt    DateTime?
+  reversedAt    DateTime?
+  reverseReason String?
+  createdById   String?
+  isDemo        Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+
+  @@index([userId, status])
+  @@index([status, releaseAt])
+}
+
+/// A withdrawal of available rewards to the member's own bank account or UPI ID.
+model RewardPayout {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  userId        String
+  amountPaise   Int
+  method        String // UPI | BANK
+  /// Encrypted: holder name, UPI ID or account number and IFSC.
+  detailsCipher String
+  maskedTo      String
+  /// SHA-256 of the normalised destination, to spot one account used by several members.
+  accountHash   String
+  status        String    @default("REQUESTED") // REQUESTED | PAID | REJECTED
+  riskNote      String?
+  gateway       String?
+  gatewayRef    String?
+  decidedById   String?
+  decisionNote  String?
+  decidedAt     DateTime?
+  isDemo        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, status])
+  @@index([accountHash])
+}
+
+model RewardDispute {
+  id                String    @id @default(cuid())
+  code              String    @unique
+  userId            String
+  topic             String
+  reference         String?
+  details           String
+  status            String    @default("OPEN") // OPEN | RESOLVED | REJECTED
+  resolutionNote    String?
+  adjustmentEntryId String?
+  decidedById       String?
+  decidedAt         DateTime?
+  isDemo            Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+/**
+ * ------------------------------------------------------------------ Corporate memberships & gifting (M23, M03)
+ */
+
+enum VoucherStatus {
+  AVAILABLE
+  ASSIGNED
+  REDEEMED
+  REVOKED
+  EXPIRED
+}
+
+enum VoucherPurpose {
+  EMPLOYEE
+  GIFT
+}
+
+enum CorporateEmployeeStatus {
+  ACTIVE
+  LEFT
+}
+
+/// An employee on a company's HNW roster. HR data only: never linked to health records.
+model CorporateEmployee {
+  id           String                  @id @default(cuid())
+  orgId        String
+  org          Organization            @relation(fields: [orgId], references: [id])
+  employeeCode String
+  name         String
+  workEmail    String
+  department   String?
+  status       CorporateEmployeeStatus @default(ACTIVE)
+  leftAt       DateTime?
+  isDemo       Boolean                 @default(false)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  vouchers MembershipVoucher[]
+
+  @@unique([orgId, employeeCode])
+  @@unique([orgId, workEmail])
+}
+
+/// A purchase of plan-specific membership vouchers, by a company (bulk) or a member (gift).
+model VoucherOrder {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  buyerOrgId     String?
+  buyerOrg       Organization?  @relation(fields: [buyerOrgId], references: [id])
+  buyerUserId    String
+  buyerUser      User           @relation("VoucherBuyer", fields: [buyerUserId], references: [id])
+  planId         String
+  plan           MembershipPlan @relation(fields: [planId], references: [id])
+  quantity       Int
+  unitPaise      Int
+  discountBps    Int            @default(0)
+  discountPaise  Int            @default(0)
+  basePaise      Int
+  gstRateBps     Int
+  gstPaise       Int
+  totalPaise     Int
+  /// Buyer GSTIN and PO captured at purchase for the tax invoice.
+  buyerGstin     String?
+  poNumber       String?
+  invoiceNumber  String?        @unique
+  status         PaymentStatus  @default(CREATED)
+  gateway        String?
+  gatewayRef     String?
+  failureReason  String?
+  idempotencyKey String         @unique
+  paidAt         DateTime?
+  isDemo         Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+
+  vouchers MembershipVoucher[]
+
+  @@index([buyerOrgId])
+  @@index([buyerUserId])
+}
+
+/// One prepaid membership. The redemption code is stored only as a hash.
+model MembershipVoucher {
+  id                    String             @id @default(cuid())
+  reference             String             @unique
+  orderId               String
+  order                 VoucherOrder       @relation(fields: [orderId], references: [id])
+  orgId                 String?
+  org                   Organization?      @relation(fields: [orgId], references: [id])
+  purchaserUserId       String?
+  purchaser             User?              @relation("VoucherPurchaser", fields: [purchaserUserId], references: [id])
+  planId                String
+  plan                  MembershipPlan     @relation(fields: [planId], references: [id])
+  purpose               VoucherPurpose
+  status                VoucherStatus      @default(AVAILABLE)
+  basePaise             Int
+  codeHash              String?            @unique
+  codeLast4             String?
+  codeIssuedAt          DateTime?
+  employeeId            String?
+  employee              CorporateEmployee? @relation(fields: [employeeId], references: [id])
+  recipientName         String?
+  recipientPhoneCipher  String?
+  recipientMasked       String?
+  message               String?
+  expiresAt             DateTime
+  redeemedById          String?
+  redeemedBy            User?              @relation("VoucherRedeemer", fields: [redeemedById], references: [id])
+  redeemedAt            DateTime?
+  membershipId          String?            @unique
+  membership            Membership?        @relation(fields: [membershipId], references: [id])
+  sponsorAcknowledgedAt DateTime?
+  revokedAt             DateTime?
+  revokeReason          String?
+  isDemo                Boolean            @default(false)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([orgId, status])
+  @@index([purchaserUserId])
+  @@index([employeeId])
 }

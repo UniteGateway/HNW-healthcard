@@ -11,6 +11,7 @@ export const OrgType = {
   DOCTOR_PRACTICE: 'DOCTOR_PRACTICE',
   PHARMACY: 'PHARMACY',
   SELLER: 'SELLER',
+  CORPORATE: 'CORPORATE',
   HNW: 'HNW',
 } as const;
 export type OrgType = (typeof OrgType)[keyof typeof OrgType];
@@ -77,6 +78,7 @@ export const ORG_ALLOWED_KINDS: Record<OrgType, ResourceKind[]> = {
   DOCTOR_PRACTICE: ['STAFF_PROFESSIONAL'],
   PHARMACY: [],
   SELLER: [],
+  CORPORATE: [],
   HNW: [],
 };
 

@@ -11,6 +11,8 @@ export const ACCOUNTS = {
   GST_TCS_PAYABLE: 'LIABILITY:GST_TCS_PAYABLE', // tax collected at source from sellers (GST s.52)
   TDS_PAYABLE: 'LIABILITY:TDS_194O_PAYABLE', // income-tax TDS on sellers (s.194-O)
   PROMOTION_EXPENSE: 'EXPENSE:PLATFORM_PROMOTIONS', // HNW-funded coupons
+  REWARD_EXPENSE: 'EXPENSE:REWARDS_CASHBACK', // referral bonuses and cashback, funded by campaign budgets
+  REWARDS_PAYABLE: 'LIABILITY:MEMBER_REWARDS_PAYABLE', // released rewards owed to members until withdrawn
 } as const;
 
 export interface EntryInput {

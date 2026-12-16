@@ -45,13 +45,17 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 | HNWmart delivery fee | Admin → HNWmart sellers → settings | Free (₹0 per seller parcel, no threshold) |
 | GST TCS and TDS on sellers | Admin → HNWmart sellers → settings | 0.5% TCS and 0.1% TDS (194-O); confirm with a chartered accountant |
 | HNWmart settlement | Admin → HNWmart sellers → "Settle due orders" | Manual button; schedule it daily once payouts are connected |
+| Reward campaigns | Admin → Campaigns | Sample campaigns only; end them and create real ones with approved budgets and terms |
+| Reward release | Admin → Rewards → "Process due rewards" | Manual button (also runs when a member opens Rewards); schedule it daily |
+| Reward withdrawals | Admin → Rewards → Withdrawals | Sent through the payout adapter; connect Razorpay payouts first |
 | Grievance officer | `docs/security-compliance.md`, Help centre | Placeholder name and email; must be a real, named person |
 
 ## 4. Legal and compliance before launch
 
 - Lawyer review of terms of use, privacy notice, consent wording, provider terms and the service agreement template.
 - DPDP Act: name a Data Protection Officer or contact, confirm retention periods, and test the export and deletion flows.
-- Chartered accountant review of GST handling and invoices.
+- Chartered accountant review of GST handling and invoices, and of TDS on referral rewards and cashback (section 194R).
+- Lawyer review of referral and cashback campaign terms (single level, HNW-funded, capped) under consumer-protection and anti-money-circulation rules.
 - Signed agreements with every hospital, lab and doctor whose benefits are shown.
 - Security: penetration test, backup-restore drill, incident response runbook.
 

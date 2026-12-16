@@ -169,5 +169,19 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Admin sellers, commission, moderation, HNW coupons, orders | ✅ | Commission editable with a reason; settle-due button |
 | Bank payouts, payment split, courier integration, scheduled settlement | ⏳ | Waiting on Razorpay Route and a courier partner |
 
+## Module 11 — Referral & cashback (with admin Rewards and Campaigns, M26)
+| Feature | Status | Notes |
+|---|---|---|
+| Referral code, invite link, WhatsApp/SMS/email sharing, sign-up with a code | ✅ | Single level only; code looked up on sign-up; a bad code never blocks sign-up |
+| People invited, sign-up-to-reward status, qualified referrals | ✅ | Short names only; qualifies only after the friend buys a paid membership |
+| Campaigns with budget, per-member cap, dates and full terms | ✅ | Referral bonus, HNWmart cashback, cashback unlocked by referrals; budget left always shown |
+| Cashback products, progress meter, reward calculation | ✅ | Every reward stores how it was worked out |
+| Rewards balance, history, withdrawals to bank or UPI, payout details | ✅ | Withdrawal only; not a wallet; test-mode payouts |
+| Disputes | ✅ | Admin can resolve with a positive or negative adjustment |
+| Admin withdrawals, held referrals, disputes, reward lines, process due | ✅ | Payout destination shown only on request and logged |
+| Admin campaigns: draft, launch checks, pause, end, budget increase | ✅ | Live terms locked; one referral bonus at a time |
+| Fraud signals: referral bursts and shared payout accounts | ✅ | Bursts are held for a person to check |
+| Scheduled release, real bank payouts, TDS (194R) | ⏳ | Button today; Razorpay payouts and CA confirmation needed |
+
 ## Modules 01–28
-Besides the modules above (including Pharmacy, M08 and M19, and HNWmart, M10 and M21), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, and Referral & cashback, M11), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

@@ -315,8 +315,27 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** product photos are gradient tiles until sellers upload real photos; payouts to sellers' banks, payment splitting and refunds to cards wait for Razorpay (Route); settle-due runs from an admin button, not a schedule; no courier integration (sellers enter tracking numbers); TCS and TDS rates need a chartered accountant's confirmation; cashback campaigns are not built (Module 11). Each E2E run leaves one delivered sample order.
 
+## 3n. Milestone report — Referral & cashback (Module 11), admin Rewards and Campaigns (M26)
+**Completed screens (18 newly working, 298 of 469 total now implemented, 13 partial):** all 16 Module 11 member screens (rewards dashboard, referral programme, referral code, share link, people invited, sign-up-to-reward status, cashback products, campaign details and terms, progress meter, qualified referrals, reward calculation, rewards balance, history, withdrawal, withdrawals, disputes), admin Rewards (M26-018: withdrawals, held referrals, disputes, reward lines, process due) and admin Campaigns (M26-020: draft, launch checks, pause, end, budget). The sign-up page now takes a referral code from an invite link.
+
+**Functional APIs:** public `GET /rewards/code/:code`, `/rewards/campaigns[/:code]`, `/rewards/cashback-products`; member `GET /rewards/summary`, `POST /rewards/campaigns/:code/join`, `GET /rewards/referrals`, `GET /rewards/entries[/:code]`, `GET/POST /rewards/payouts`, `GET/POST /rewards/disputes`; admin `/admin/rewards/overview|process-due|payouts|referrals|disputes|entries` and `/admin/campaigns`. Registration accepts `referralCode`; a paid membership qualifies the referral.
+
+**Database changes:** migration `rewards` (additive) adds User.referralCode and RewardCampaign, RewardReferral, RewardEnrollment, RewardEntry, RewardPayout and RewardDispute, plus two ledger accounts (reward expense, member rewards payable) and the `rewards.manage` staff permission. Two new fraud rules: referral bursts and shared payout accounts.
+
+**Demo data:** three running sample campaigns (₹200/₹100 referral bonus; 5% back on organic staples; 100% back up to ₹1,000 when 3 friends join in 30 days), a draft and an ended campaign; the demo member's code `HNWAARAV` with four sample referrals (two qualified), rewards at each stage, a sent withdrawal and an open dispute; one held referral for the admin queue.
+
+**Rules enforced:**
+* Single level only, free to join, funded by HNW's campaign budget, never by the friend's payment. A referral qualifies only when the friend buys a paid membership; self-referral and shared phones are rejected; bursts are held for a person to check.
+* Each campaign shows its budget left, cap per member, dates and full terms; it can't launch without them and its terms are locked once live. Grants lock the campaign row so the budget is never overspent; referral-unlock campaigns reserve each member's cap on joining.
+* Rewards are held until refunds and returns are no longer possible, then released into the ledger; returns reduce or cancel cashback, and a failed membership payment cancels the referral bonus.
+* Withdrawal-only balance (not a wallet): verified mobile, minimum ₹100, one request at a time (race-safe), encrypted destination, flagged if another member used the same account; an administrator sends or rejects it.
+
+**Tests:** 186 API integration tests (14 new), 118 domain unit tests (7 new) and 418 E2E checks, including a ₹100 UPI withdrawal requested in the browser and rejected by an administrator, support-agent refusals and five phone layouts.
+
+**Known gaps:** rewards are released by an admin button or when a member opens Rewards, not by a schedule; real bank and UPI payouts wait for Razorpay; TDS on rewards (section 194R) and campaign wording need a chartered accountant's and a lawyer's review; the sample campaigns must be ended before launch. Each E2E run leaves one rejected ₹100 sample withdrawal.
+
 ## 4. Next implementation tasks
-1. Referral & Cashback (Module 11) and the Corporate dashboard (Module 23) to finish Phase 2.
+1. Corporate dashboard (Module 23) and admin Corporates/Schools to finish Phase 2.
 2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -324,4 +343,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, and the shared foundation are implemented and verified; 176 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, and the shared foundation are implemented and verified; 158 screens are still planned.

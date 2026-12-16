@@ -16,6 +16,7 @@ import {
   type MembershipCheckoutInput,
 } from '@hnw/validation';
 import { PrismaService, Tx } from '../common/prisma.service';
+import { RewardsService } from '../rewards/rewards.service';
 import { AuditService } from '../common/audit.service';
 import { NotificationsService } from '../common/notifications.service';
 import { nextSequence } from '../common/counters';
@@ -56,6 +57,7 @@ export class MembershipService {
     private readonly notify: NotificationsService,
     private readonly ledger: LedgerService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    private readonly rewards: RewardsService,
   ) {}
 
   /* ------------------------------ public catalogue ------------------------------ */
@@ -291,6 +293,10 @@ export class MembershipService {
       await this.audit.log({ actorUserId: user.id, action: 'membership.paid', entityType: 'MembershipOrder', entityId: order.id, metadata: { kind: order.kind, totalPaise: order.totalPaise } }, tx);
       const msg = order.kind === 'NEW' ? 'Payment received. Activate your digital card to start using your benefits.' : order.kind === 'RENEWAL' ? 'Your membership has been renewed.' : `You are now on ${order.plan.name}.`;
       await this.notify.notifyUsers([user.id], `${order.plan.name} membership`, msg, order.kind === 'NEW' ? '/auth/digital-card-activation' : '/membership', tx);
+      return paid;
+    }).then(async (paid) => {
+      // A referred member's first paid membership qualifies their referral (idempotent).
+      await this.rewards.onMembershipPaid(user.id, order.id);
       return paid;
     });
   }

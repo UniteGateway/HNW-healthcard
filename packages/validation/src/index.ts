@@ -17,3 +17,5 @@ export * from './site';
 export * from './practice';
 export * from './pharmacy';
 export * from './mart';
+export * from './rewards';
+export * from './corporate';
