@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { BarChart3, Building2, Gift, HeartPulse, Lock, Users } from 'lucide-react';
 import { IMG, PageHero } from '@/components/visuals';
 import { EnquiryForm } from '@/components/site-ui';
+import { LinkButton } from '@/components/link-button';
 import { FeatureGrid, Section } from '@/components/site-blocks';
 
 export const metadata: Metadata = { title: 'Corporate membership — HNW' };
@@ -20,7 +21,8 @@ export default function CorporateMembership() {
           { icon: Building2, title: 'One invoice', text: 'Consolidated GST invoices for every purchase.' },
         ]} />
       </Section>
-      <Section tone="soft" eyebrow="Get a quote" title="Tell us about your organisation" description="The HR dashboard is being built. Leave your details and our team will contact you with pricing for your locations.">
+      <Section tone="soft" eyebrow="Get a quote" title="Tell us about your organisation" description="Ready to start? Register your company and buy memberships from the corporate dashboard. For large teams or custom pricing, leave your details and our team will contact you.">
+        <div className="mb-6 flex flex-wrap gap-3"><LinkButton href="/portal/corporate" variant="accent">Open HNW for companies</LinkButton></div>
         <div className="max-w-3xl rounded-3xl bg-white p-6 shadow-card ring-1 ring-navy-100/60 sm:p-8">
           <EnquiryForm kind="CORPORATE" submitLabel="Request a quote" messageLabel="Anything we should know? (locations, timelines)" />
         </div>

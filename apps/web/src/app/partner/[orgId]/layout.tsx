@@ -30,7 +30,12 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   const lists = org.type === 'DOCTOR_PRACTICE' ? 'My availability' : org.type === 'STAFFING_AGENCY' ? 'Staff listings' : org.type === 'HOSPITAL' ? 'OTs, beds & services' : org.type === 'DIAGNOSTIC_LAB' ? 'Tests & equipment' : 'Equipment';
   const pharmacy = org.type === 'PHARMACY';
   const seller = org.type === 'SELLER';
-  const nav = seller ? [
+  const corporate = org.type === 'CORPORATE';
+  const nav = corporate ? [
+    { href: '/portal/corporate/dashboard', label: 'Corporate dashboard', icon: Gauge },
+    { href: `${base}/verification`, label: 'Verification & documents', icon: FileCheck2 },
+    { href: `${base}/staff`, label: 'Team access', icon: ShieldCheck },
+  ] : seller ? [
     { href: `${base}/seller`, label: 'Seller dashboard', icon: ShoppingBag },
     { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },
     { href: `${base}/profile`, label: 'Business profile', icon: Building2 },

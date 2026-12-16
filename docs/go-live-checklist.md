@@ -55,6 +55,9 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 - Lawyer review of terms of use, privacy notice, consent wording, provider terms and the service agreement template.
 - DPDP Act: name a Data Protection Officer or contact, confirm retention periods, and test the export and deletion flows.
 - Chartered accountant review of GST handling and invoices, and of TDS on referral rewards and cashback (section 194R).
+- Chartered accountant review of GST timing on membership vouchers (sale vs activation) and SAC 999799 on corporate invoices; set `HNW_GSTIN` and `HNW_STATE` so invoices show HNW's real registration.
+- Confirm or replace the indicative corporate volume discounts (5% from 10 cards, 10% from 50, 15% from 200) and decide the refund policy for unused vouchers (not built yet).
+- Once an email or SMS provider is chosen, send activation and gift codes by email or SMS instead of only showing them to copy.
 - Lawyer review of referral and cashback campaign terms (single level, HNW-funded, capped) under consumer-protection and anti-money-circulation rules.
 - Signed agreements with every hospital, lab and doctor whose benefits are shown.
 - Security: penetration test, backup-restore drill, incident response runbook.

@@ -39,6 +39,8 @@ import { MartController } from './mart/mart.controller';
 import { MartService } from './mart/mart.service';
 import { RewardsController } from './rewards/rewards.controller';
 import { RewardsService } from './rewards/rewards.service';
+import { CorporateController } from './corporate/corporate.controller';
+import { CorporateService } from './corporate/corporate.service';
 import { SiteService } from './site/site.service';
 import { AdminController } from './admin/admin.controller';
 import { MembershipService } from './membership/membership.service';
@@ -98,7 +100,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     BookingsController,
     AnalyticsController,
     AdminController,
-    SuperAdminController, SiteController, PracticeController, PharmacyController, MartController, RewardsController,
+    SuperAdminController, SiteController, PracticeController, PharmacyController, MartController, RewardsController, CorporateController,
     MembershipController,
     OpdController,
     TeleController,
@@ -107,6 +109,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
   ],
   providers: [
     RewardsService,
+    CorporateService,
     PrismaService,
     AuditService,
     NotificationsService,

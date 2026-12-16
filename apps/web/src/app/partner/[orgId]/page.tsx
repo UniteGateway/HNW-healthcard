@@ -56,8 +56,12 @@ export default function Dashboard() {
   const { org } = useOrg();
   const router = useRouter();
   const home = org.type === 'PHARMACY' ? 'pharmacy' : org.type === 'SELLER' ? 'seller' : null;
-  useEffect(() => { if (home) router.replace(`/partner/${org.id}/${home}`); }, [home, org.id, router]);
-  if (home) return <LoadingBlock rows={6} />;
+  const corporate = org.type === 'CORPORATE';
+  useEffect(() => {
+    if (corporate) { localStorage.setItem('hnw-corp-org', org.id); router.replace('/portal/corporate/dashboard'); }
+    else if (home) router.replace(`/partner/${org.id}/${home}`);
+  }, [home, corporate, org.id, router]);
+  if (home || corporate) return <LoadingBlock rows={6} />;
   return <MarketplaceDashboard />;
 }
 

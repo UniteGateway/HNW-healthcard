@@ -323,10 +323,16 @@ console.log('Support, privacy & security');
     ok(en.ok(), 'member turns on two-factor sign-in');
     const m5b = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const p = await m5b.newPage();
-    await p.goto(`${BASE}/login`);
-    await p.getByLabel('Email').fill('member5@hnw-demo.example');
-    await p.getByLabel('Password').fill(PASSWORD);
-    await p.getByRole('button', { name: 'Sign in', exact: true }).click();
+    for (let attempt = 0; ; attempt++) {
+      await p.goto(`${BASE}/login`);
+      await p.getByLabel('Email').fill('member5@hnw-demo.example');
+      await p.getByLabel('Password').fill(PASSWORD);
+      const res = p.waitForResponse((r) => r.url().includes('/api/auth/login'));
+      await p.getByRole('button', { name: 'Sign in', exact: true }).click();
+      if ((await res).status() !== 429 || attempt >= 2) break;
+      console.log('  … sign-in rate limit reached, waiting 60 s');
+      await p.waitForTimeout(61000);
+    }
     ok(await p.getByLabel('Authenticator code').waitFor({ timeout: 10000 }).then(() => true, () => false), 'sign-in asks for the authenticator code');
     ok((await m5b.cookies()).every((c) => !/session|hnw/i.test(c.name)), 'no session cookie before the second step');
     // The code used to enable cannot be replayed; wait for the next 30-second step.
@@ -917,6 +923,91 @@ console.log('Referral & cashback (M11)');
   }
   for (const s of [mem, sup, adm, pub]) { ok(s.errors.length === 0, `no browser errors (${s.errors.slice(0, 2).join(' | ') || 'none'})`); await s.ctx.close(); }
   await mctx.close();
+}
+
+console.log('Corporate memberships & gifting (M23, M03)');
+{
+  const co = await session('corporate@hnw-demo.example');
+  await visit(co, '/portal/corporate', 'Health & Wealth memberships for your team', 'corporate entry');
+  await visit(co, '/portal/corporate/dashboard', 'Recently activated', 'corporate dashboard');
+  await visit(co, '/portal/corporate/employee-enrollment', 'Employee roster', 'corporate employees');
+  await visit(co, '/portal/corporate/card-allocation', 'Card allocation', 'corporate card allocation');
+  await visit(co, '/portal/corporate/gifting', 'Gifts sent', 'corporate gifting');
+  await visit(co, '/portal/corporate/billing', 'HNW-VO-S0001', 'corporate billing');
+  await visit(co, '/portal/corporate/benefit-utilization', 'By benefit type', 'corporate benefit use');
+  ok(await co.page.getByText('fewer than 5').first().isVisible(), 'small groups are hidden in the usage report');
+  await visit(co, '/portal/corporate/hr-reports', 'Activation by department', 'corporate HR report');
+  await visit(co, '/portal/corporate/profile', 'Registered details', 'corporate profile');
+  const orgId = await co.page.evaluate(() => localStorage.getItem('hnw-corp-org'));
+  const firstOrders = (await (await co.page.request.get(`${BASE}/api/me`)).json()).organizations.find((o) => o.type === 'CORPORATE').id;
+  // Buy one Gold card in test mode.
+  await visit(co, '/portal/corporate/bulk-purchase', 'Buy memberships in bulk', 'corporate bulk purchase');
+  await co.page.getByLabel('Number of cards').fill('1');
+  await co.page.getByTestId('quote-total').waitFor({ timeout: 10000 });
+  await co.page.getByRole('button', { name: 'Continue to payment' }).click();
+  await co.page.getByRole('button', { name: /^Pay .*test mode/ }).click();
+  ok(await co.page.getByText(/memberships are ready to assign/).waitFor({ timeout: 15000 }).then(() => true, () => false), 'company buys a membership in test mode and gets an invoice number');
+  // Add an employee and assign them a card.
+  const ts = Date.now();
+  await visit(co, '/portal/corporate/employee-enrollment', 'Employee roster', 'corporate employees (add)');
+  await co.page.getByLabel('Employee ID').fill(`E2E-${ts}`);
+  await co.page.getByLabel('Full name').fill(`E2E Employee ${ts}`);
+  await co.page.getByLabel('Work email').fill(`e2e${ts}@sahyadri.example`);
+  await co.page.getByRole('button', { name: 'Add employee' }).click();
+  ok(await co.page.getByText(/E2E Employee .* added\./).waitFor({ timeout: 10000 }).then(() => true, () => false), 'HR adds an employee');
+  await visit(co, '/portal/corporate/card-allocation', 'Card allocation', 'corporate allocation (assign)');
+  await co.page.getByRole('button', { name: 'Assign', exact: true }).first().click();
+  await co.page.locator('#emp').selectOption({ label: new RegExp(`E2E Employee ${ts}`) }).catch(async () => {
+    const opt = await co.page.locator('#emp option', { hasText: `E2E Employee ${ts}` }).getAttribute('value');
+    await co.page.locator('#emp').selectOption(opt);
+  });
+  await co.page.getByRole('button', { name: 'Assign and show code' }).click();
+  const code = (await co.page.getByTestId('issued-code').textContent({ timeout: 10000 }))?.trim();
+  ok(/^HNWG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code ?? ''), 'assigning a card shows a one-time activation code');
+  const listed = await (await co.page.request.get(`${BASE}/api/corporate/${firstOrders}/vouchers`)).text();
+  ok(!listed.includes(code), 'the code is never returned again by the API');
+  // A brand-new member activates it.
+  const emp = await session();
+  const reg = await emp.page.request.post(`${BASE}/api/auth/register`, { data: { name: `E2E Employee ${ts}`, email: `e2e-emp-${ts}@hnw-demo.example`, password: PASSWORD, acceptTerms: true } });
+  ok(reg.ok(), 'employee creates an HNW account');
+  await visit(emp, '/membership/corporate-activation', 'Activate your workplace membership', 'corporate activation');
+  await emp.page.getByLabel(/Activation code/).fill(code.toLowerCase());
+  await emp.page.getByRole('button', { name: 'Check' }).click();
+  ok(await emp.page.getByText('your employer').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'the code shows who is paying');
+  await emp.page.getByLabel(/Your city/).fill('Pune');
+  ok(await emp.page.getByRole('button', { name: 'Activate my membership' }).isDisabled(), 'activation waits for the employee to acknowledge what the employer sees');
+  await emp.page.getByRole('checkbox').check();
+  await emp.page.getByRole('button', { name: 'Activate my membership' }).click();
+  ok(await emp.page.getByText(/membership is active/).waitFor({ timeout: 15000 }).then(() => true, () => false), 'employee activates the membership');
+  const mine = await (await emp.page.request.get(`${BASE}/api/membership/me`)).json();
+  ok(mine?.status === 'ACTIVE' && mine?.sponsorName === 'Sahyadri Infotech (Sample)', 'the membership is active and shows the sponsor');
+  ok((await emp.page.request.get(`${BASE}/api/corporate/${firstOrders}/employees`)).status() === 404, 'members can’t read a company’s roster');
+  // Gifts and admin.
+  const mem = await session('member@hnw-demo.example');
+  await visit(mem, '/membership/gift-membership', 'Your gifts', 'member gift membership');
+  ok(await mem.page.getByText('Meera Sharma (Sample)').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'member sees the gift they sent');
+  await visit(mem, '/membership/gift-redemption', 'Redeem a gift membership', 'gift redemption');
+  await mem.page.getByLabel('Gift code').fill('HNWG-AAAA-BBBB-CCCC');
+  await mem.page.getByRole('button', { name: 'Check' }).click();
+  ok(await mem.page.getByText(/isn’t valid/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'an unknown gift code is refused without revealing anything');
+  await visit(mem, '/gift-a-card', 'Buy a gift membership', 'public gift a card');
+  const sup = await session('support@hnw-demo.example');
+  ok((await sup.page.request.get(`${BASE}/api/admin/corporates`)).status() === 403, 'support agents can’t manage corporate accounts');
+  const adm = await session('admin@hnw-demo.example');
+  await visit(adm, '/admin/corporates-schools', 'Sahyadri Infotech (Sample)', 'admin corporates & schools');
+  await adm.page.getByRole('tab', { name: /Voucher orders/ }).click();
+  ok(await adm.page.getByText('HNW-VO-S0001').first().waitFor({ timeout: 8000 }).then(() => true, () => false), 'admin sees voucher orders');
+  const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
+  const mp = await mob.newPage();
+  for (const c of await co.ctx.cookies()) await mob.addCookies([c]);
+  await mp.addInitScript((id) => localStorage.setItem('hnw-corp-org', id), orgId ?? firstOrders);
+  for (const path of ['/portal/corporate/dashboard', '/portal/corporate/card-allocation', '/portal/corporate/bulk-purchase', '/portal/corporate/hr-reports']) {
+    await mp.goto(`${BASE}${path}`); await mp.waitForTimeout(2500);
+    const o = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(o <= 1, `corporate ${path} fits a phone screen (${o}px)`);
+  }
+  await mob.close();
+  for (const s of [co, emp, mem, adm]) ok(s.errors.length === 0, `no browser errors (${s.errors.slice(0, 2).join(' | ') || 'none'})`);
 }
 
 console.log('Mobile viewport');

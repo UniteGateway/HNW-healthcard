@@ -27,7 +27,7 @@ function MyCard({ m }: { m: MyMembership }) {
         <div className="mt-5 flex items-center justify-between">
           <div>
             <p className="text-lg font-bold text-navy">{m.plan.name} member</p>
-            <p className="text-sm text-slate-500">{m.city}{m.endsAt && ` · valid until ${fmtDate(m.endsAt)}`}</p>
+            <p className="text-sm text-slate-500">{m.city}{m.endsAt && ` · valid until ${fmtDate(m.endsAt)}`}{m.sponsorName && ` · paid for by ${m.sponsorName}`}</p>
           </div>
           <StatusBadge status={m.status} />
         </div>

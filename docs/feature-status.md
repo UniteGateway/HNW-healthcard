@@ -183,5 +183,19 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Fraud signals: referral bursts and shared payout accounts | ✅ | Bursts are held for a person to check |
 | Scheduled release, real bank payouts, TDS (194R) | ⏳ | Button today; Razorpay payouts and CA confirmation needed |
 
+## Module 23 — Corporate dashboard (with gift memberships, M03, and admin Corporates, M26)
+| Feature | Status | Notes |
+|---|---|---|
+| Company registration and verification | ✅ | Business and GST registration required before buying |
+| Employee roster: add one, paste a list, mark as left | ✅ | Up to 500 per paste; duplicates skipped with a reason |
+| Bulk purchase with quote, test-mode payment and GST invoice | ✅ | Volume discounts indicative; CGST/SGST or IGST by state |
+| Card allocation: assign, new code, take back | ✅ | One card per employee; codes shown once, stored hashed |
+| Corporate gifting | ✅ | Recipient phone encrypted and masked |
+| Benefit utilisation and HR reports | ✅ | Totals only; groups under 5 hidden; HR report logged; CSV download |
+| Member gift memberships and gift redemption | ✅ | Up to 5; verified mobile |
+| Corporate activation with employer acknowledgement | ✅ | Active members can't activate a second membership |
+| Admin companies, voucher orders, withdraw a voucher, expire overdue | ✅ | `corporates.manage` |
+| Refunds of unused vouchers, emailing codes, schools tab | ⏳ | Not built; email provider; Module 24 |
+
 ## Modules 01–28
 Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, and Referral & cashback, M11), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

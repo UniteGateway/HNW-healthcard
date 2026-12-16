@@ -9,7 +9,7 @@ export interface Plan { id: string; tier: MembershipTier; name: string; tagline:
 export interface MyBenefit extends PublicBenefit { used: number; remaining: number | null; windowStart: string }
 export interface MyMembership {
   id: string; cardNumber: string; verifyToken?: string; status: 'PENDING_PAYMENT' | 'PAID' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED'; holderName: string; city: string;
-  activatedAt: string | null; startsAt: string | null; endsAt: string | null; isDemo: boolean; canRenew: boolean;
+  activatedAt: string | null; startsAt: string | null; endsAt: string | null; sponsorName?: string | null; isDemo: boolean; canRenew: boolean;
   plan: { id: string; tier: MembershipTier; name: string; pricePaise: number; gstRateBps: number; durationMonths: number; familySeats: number; priceApproved: boolean };
   benefits: MyBenefit[]; pendingBenefits: number;
 }

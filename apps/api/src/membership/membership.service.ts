@@ -152,6 +152,7 @@ export class MembershipService {
       activatedAt: m.activatedAt,
       startsAt: m.startsAt,
       endsAt: m.endsAt,
+      sponsorName: m.sponsorName,
       isDemo: m.isDemo,
       canRenew: (m.status === 'ACTIVE' || m.status === 'EXPIRED') && canRenew(m.endsAt),
       plan: { id: m.plan.id, tier: m.plan.tier, name: m.plan.name, pricePaise: m.plan.pricePaise, gstRateBps: m.plan.gstRateBps, durationMonths: m.plan.durationMonths, familySeats: m.plan.familySeats, priceApproved: m.plan.priceApproved },

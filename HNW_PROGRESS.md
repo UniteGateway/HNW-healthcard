@@ -334,13 +334,32 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** rewards are released by an admin button or when a member opens Rewards, not by a schedule; real bank and UPI payouts wait for Razorpay; TDS on rewards (section 194R) and campaign wording need a chartered accountant's and a lawyer's review; the sample campaigns must be ended before launch. Each E2E run leaves one rejected ₹100 sample withdrawal.
 
+## 3o. Milestone report — Corporate dashboard (Module 23), gift memberships (M03) and admin Corporates (M26)
+**Completed screens (14 newly working, 312 of 469 total now implemented, 13 partial):** all 10 Module 23 screens (entry and sign-in, profile, dashboard, employee enrolment, bulk purchase, card allocation, gifting, billing and invoices, benefit utilisation, HR reports); Module 03 gift membership, gift redemption and corporate activation; Module 01 Gift a Card now links to real buying and redeeming. Admin Corporates & schools (M26-013) is partial: the schools tab waits for Module 24.
+
+**Functional APIs:** company `GET /corporate/:orgId/dashboard`, `PATCH …/profile`, `GET/POST …/employees`, `POST …/employees/bulk`, `PATCH …/employees/:id`, `GET/POST …/orders`, `POST …/orders/:id/pay`, `GET …/orders/:id/invoice`, `GET …/vouchers`, `POST …/vouchers/:id/assign|gift|reissue|recall`, `GET …/utilization`, `GET …/hr-report`; `GET /corporate/quote`; member `GET /gifts/quote`, `POST /gifts`, `GET /gifts/orders`, `POST /gifts/orders/:id/pay`, `POST /gifts/:id/send|reissue|recall`; `POST /vouchers/check` and `/vouchers/redeem` (rate-limited); admin `/admin/corporates[/orders|/:orgId/vouchers|/vouchers/:id/revoke|/expire-due]`.
+
+**Database changes:** migration `corporate` (additive) adds organisation type CORPORATE, CorporateEmployee, VoucherOrder and MembershipVoucher, Membership.sponsorName, the `corporates.manage` staff permission and two ledger accounts (unredeemed membership vouchers; expired-voucher revenue).
+
+**Demo data:** three sample companies (two verified, one pending), 34 sample employees, four voucher orders (30 Gold and 6 Silver for Sahyadri, 10 Silver for Konkan, 2 Gold gifts from the demo member) with 16 sponsored memberships active and their benefit use.
+
+**Rules enforced:**
+* A company can buy only after its business and GST registration are verified; volume discounts are indicative. Payment failure creates no cards; each order gets a GST invoice number and a balanced ledger entry (money held as unredeemed vouchers until a card is activated).
+* Activation codes are shown once, stored only as a hash, and invalidated when re-issued, recalled, redeemed or expired. Unknown, used and expired codes give the same answer. One card per employee; an employee who leaves frees an unused card but keeps an active membership.
+* The employee must acknowledge what the employer will see before activating. Employers never see health records, appointments, prescriptions or results; usage reports show only totals, and any group or month under 5 people is hidden. Opening the HR report is logged.
+* Members can buy up to 5 gift memberships after verifying their mobile; recipient phone numbers are encrypted and masked. Someone with an active membership can't activate another.
+
+**Tests:** 200 API integration tests (14 new), 123 domain unit tests (5 new) and 458 E2E checks (40 new): a company buys a card in test mode, adds an employee, assigns the card, and a brand-new account activates it after the acknowledgement; gift pages, an invalid code refused, support-agent refusal, the admin page and four phone layouts.
+
+**Known gaps:** refunds of unused vouchers aren't built; codes are shown on screen to copy, not sent by email or SMS; voucher expiry runs when a page loads or an admin presses a button, not on a schedule; GST timing on vouchers and SAC 999799 need a chartered accountant's review; the schools tab waits for Module 24. Each E2E run adds one sample voucher order, employee and member account.
+
 ## 4. Next implementation tasks
-1. Corporate dashboard (Module 23) and admin Corporates/Schools to finish Phase 2.
-2. Membership GST invoice and cancellation refunds (Module 03), gifting and corporate activation.
+1. Phase 3: Blood bank (Modules 09 and 20), then BSquare children and the school dashboard (14 and 24), wellness (13), community (15), wealth and financial partners (12 and 22) and health kiosks (25).
+2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
 5. Malware scanning for uploads; hospital overview, admission requests and analytics.
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, and the shared foundation are implemented and verified; 158 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, and the shared foundation are implemented and verified; 144 screens are still planned.

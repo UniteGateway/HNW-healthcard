@@ -82,3 +82,9 @@
 * Rewards are held until refunds and returns are no longer possible and reversed if they happen. The balance is withdrawal-only to the member's own bank account or UPI ID (needs a verified mobile) — not a stored-value wallet or prepaid instrument under RBI rules.
 * Payout destinations are encrypted; members and staff see a masked label, and the full destination is shown to an administrator only on request and logged.
 * Before real payouts: TDS on rewards (section 194R, or 194-H if treated as commission) and GST must be confirmed by a chartered accountant, and campaign wording reviewed under the Consumer Protection Act 2019 and the CCPA guidelines on misleading advertisements.
+
+## Corporate memberships and gifts
+* Employers see only that a card was activated and when it ends. They never see health records, appointments, prescriptions or results; usage reports are totals only and hide any group or month with fewer than 5 people, so no employee can be singled out (DPDP purpose limitation). The employee acknowledges this before activating, and opening the HR report is logged.
+* Activation and gift codes are random, shown once, and stored only as a SHA-256 hash with the last 4 characters; re-issuing, recalling, redeeming or expiry invalidates them. Unknown, used and expired codes return the same answer, and checks are rate-limited, so codes can't be guessed or probed.
+* Gift recipients' phone numbers are encrypted and shown masked. A company must have verified business and GST registration before it can buy.
+* Vouchers are prepaid memberships for a fixed plan, not stored value: they can't be spent on anything else, transferred for cash or topped up. Money is held as a liability until activation and recognised as revenue on activation or expiry; GST timing and SAC 999799 need a chartered accountant's confirmation.

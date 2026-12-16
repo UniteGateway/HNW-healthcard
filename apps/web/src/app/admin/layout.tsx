@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
   Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
-  LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
+  Building2, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
 import { ROLE_LABEL, can, type AdminPermission } from '@hnw/validation';
@@ -48,6 +48,7 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
   { title: 'Rewards', items: [
     { href: '/admin/rewards', label: 'Rewards & withdrawals', icon: Gift, perm: 'rewards.manage' },
     { href: '/admin/campaigns', label: 'Campaigns', icon: Megaphone, perm: 'rewards.manage' },
+    { href: '/admin/corporates-schools', label: 'Corporates & schools', icon: Building2, perm: 'corporates.manage' },
   ] },
   { title: 'Website', items: [
     { href: '/admin/content', label: 'Website content', icon: Newspaper, perm: 'content.manage' },

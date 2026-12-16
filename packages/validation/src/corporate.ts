@@ -160,3 +160,12 @@ export type VoucherRedeemInput = z.infer<typeof voucherRedeemSchema>;
 export const voucherCheckSchema = z.object({
   code: z.string().trim().min(10).max(40).transform(normaliseVoucherCode).pipe(z.string().regex(VOUCHER_CODE_RE, 'Check the code: it looks like HNWG-ABCD-EFGH-JKLM')),
 });
+
+export const corporateProfileSchema = z.object({
+  displayName: z.string().trim().min(2).max(120).optional(),
+  contactEmail: z.string().trim().email().optional(),
+  contactPhone: z.string().trim().regex(/^[+\d][\d\s-]{7,18}$/, 'Enter a valid phone number').optional(),
+  description: z.string().trim().max(600).optional(),
+});
+
+export const voucherRevokeSchema = z.object({ reason: z.string().trim().min(5).max(300) });

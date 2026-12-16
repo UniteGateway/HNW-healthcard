@@ -113,6 +113,12 @@ Browse or search → add items from one or more sellers (optionally subscribe & 
 ## HNWmart seller onboarding
 Register as an HNWmart seller from the partner portal → upload business registration and GST (and FSSAI for food) → HNW verifies → set store profile, dispatch time and shipping states → add products (claims checked) with photos and stock → create coupons → fulfil orders → payouts after the return window.
 
+## Corporate membership
+Company registers and is verified (business and GST registration) → HR adds employees → buys cards (quote, test-mode payment, GST invoice; vouchers AVAILABLE) → assigns one to an employee (code shown once) or gifts one → employee signs up, enters the code, acknowledges what the employer sees and activates → ACTIVE membership showing the sponsor; the company sees totals only. An employee marked as left frees an unused card. Unused vouchers expire after 12 months (admin button or page load today).
+
+## Gift membership
+Member with a verified mobile buys up to 5 gifts → sends one with a message (recipient phone encrypted) → recipient redeems the code → membership active. The sender can issue a new code or take a gift back before it's used.
+
 ## Referral reward
 Member opens Rewards (code created) → shares the invite link → friend signs up with the code (JOINED; HELD if the code had a burst) → friend buys a paid membership → referral QUALIFIED and, while a referral campaign has budget, bonuses for both are added as PENDING → after the hold (14 days by default) the reward is released to AVAILABLE and booked in the ledger → member withdraws to UPI or bank → administrator sends it through the payout adapter (or rejects it with a reason, returning the amount).
 
