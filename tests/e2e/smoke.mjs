@@ -1125,6 +1125,129 @@ console.log('Blood bank (M09, M20)');
   for (const s of [pub, d, bb, adm]) ok(s.errors.length === 0, `no browser errors (${s.errors.slice(0, 2).join(' | ') || 'none'})`);
 }
 
+console.log('BSquare & schools (M14, M24)');
+{
+  const m = await session('member@hnw-demo.example');
+  const kids = await (await m.page.request.get(`${BASE}/api/bsq/children`)).json();
+  const vihaan = kids.children.find((c) => c.firstName === 'Vihaan');
+  ok(!!vihaan, 'demo member has a BSquare child');
+  const q = `?child=${vihaan.id}`;
+  await visit(m, `/bsquare`, 'Your child’s health, in your hands', 'bsquare home');
+  await visit(m, `/bsquare/health-dashboard${q}`, 'Recent screenings', 'bsquare health dashboard');
+  await visit(m, `/bsquare/parental-consent${q}`, 'Consent history', 'bsquare parental consent');
+  await visit(m, `/bsquare/child-card${q}`, vihaan.cardNumber, 'bsquare child card');
+  await visit(m, `/bsquare/growth-percentiles${q}`, 'Height by age', 'bsquare growth');
+  ok(await m.page.getByText(/Height: \d+th/).count() > 0, 'growth shows percentiles entered by a professional');
+  await m.page.getByLabel('Weight (kg)').fill('25.9');
+  await m.page.getByRole('button', { name: 'Save' }).click();
+  ok(await m.page.getByText(/^Saved\. BMI|^Saved\./).first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'parent adds a growth measurement');
+  const added = (await (await m.page.request.get(`${BASE}/api/bsq/children/${vihaan.id}/growth`)).json()).entries.filter((e) => e.source === 'PARENT' && e.weightKg === 25.9 && e.heightCm == null);
+  for (const e of added) await m.page.request.delete(`${BASE}/api/bsq/children/${vihaan.id}/growth/${e.id}`);
+  ok(added.length > 0, 'parent deletes their own test entry');
+  await visit(m, `/bsquare/pediatric-screening${q}`, 'What was observed', 'bsquare screening results');
+  ok(await m.page.getByText('Follow-up advised').count() > 0, 'released camp results are shown to the parent with plain outcomes');
+  await visit(m, `/bsquare/developmental-assessment${q}`, 'A conversation starter, not a test', 'bsquare development');
+  for (const g of await m.page.getByRole('radiogroup').all()) await g.getByRole('radio', { name: 'Yes' }).click();
+  await m.page.getByRole('button', { name: 'Save checklist' }).click();
+  ok(await m.page.getByText('Keep enjoying everyday play').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'checklist saves with follow-ups and no score');
+  await visit(m, `/bsquare/wellness-plan${q}`, '14-day average', 'bsquare wellness');
+  await m.page.getByLabel('Sleep (hours)').fill('9.5');
+  await m.page.getByLabel('Active (min)').fill('70');
+  await m.page.getByRole('button', { name: 'Save day' }).click();
+  ok(await m.page.getByText('Saved.').waitFor({ timeout: 10000 }).then(() => true, () => false), 'parent logs a wellness day');
+  await visit(m, `/bsquare/nutrition`, 'what helps', 'bsquare nutrition');
+  await visit(m, `/bsquare/cognitive-activities`, 'Play & learning activities', 'bsquare activities');
+  await visit(m, `/bsquare/parent-guidance`, 'When to see a doctor', 'bsquare guidance');
+  await visit(m, `/bsquare/safety-education`, 'Body safety', 'bsquare safety');
+  await visit(m, `/bsquare/school-calendar`, 'Hearing screening', 'bsquare school calendar');
+  await visit(m, `/bsquare/school-communications`, 'Anaya Sharma', 'bsquare school communications');
+  ok(await m.page.getByText('Sunrise Public School (Sample)').count() > 0, 'linked school and invitation are listed');
+  await visit(m, `/bsquare/reports${q}`, 'Screening results', 'bsquare report');
+  ok((await m.page.request.post(`${BASE}/api/bsq/children/${vihaan.id}/consents`, { data: { purposes: ['EXPERT_SHARING'], relationship: 'FATHER', declaration: true } })).ok(), 'parent consents to sharing with experts');
+  await visit(m, `/bsquare/expert-booking${q}`, 'Share records with a doctor', 'bsquare expert booking');
+  await m.page.getByRole('button', { name: 'Create share code' }).click();
+  const shareCode = await m.page.getByText('Share code — shown once').locator('..').locator('p.font-mono').innerText().then((t) => t.trim(), () => '');
+  ok(/^[0-9A-F]{10}$/.test(shareCode), 'parent creates a one-time share code');
+  ok((await m.page.request.get(`${BASE}/bsquare/school-calendar`)).ok(), 'calendar route responds');
+
+  // School portal: owner and teacher
+  const sch = await session('school@hnw-demo.example');
+  const sme = await (await sch.page.request.get(`${BASE}/api/me`)).json();
+  const sunrise = sme.organizations.find((o) => o.type === 'SCHOOL');
+  await visit(sch, '/portal/school/overview', 'Upcoming health camps', 'school overview');
+  await visit(sch, '/portal/school/student-enrollment', 'Student enrolment', 'school students');
+  await sch.page.getByRole('button', { name: 'Add students' }).first().click();
+  const ref = `E2E-${Date.now() % 1e7}`;
+  await sch.page.locator('#rows').fill(`${ref}, Test Student (Sample), 5-B, 9876512345`);
+  await sch.page.getByRole('button', { name: /Add 1 students/ }).click();
+  ok(await sch.page.getByText('1 added').waitFor({ timeout: 10000 }).then(() => true, () => false), 'school adds a student and gets an invitation code');
+  await sch.page.getByRole('button', { name: 'Done' }).click();
+  await visit(sch, '/portal/school/parental-consent', 'By class', 'school consent summary');
+  await visit(sch, '/portal/school/camp-scheduling', 'Annual eye, dental and growth camp', 'school camps');
+  await sch.page.getByRole('button', { name: 'Plan a camp' }).click();
+  await sch.page.locator('#cp').selectOption({ label: 'Sahyadri Sample Hospital (Sample)' });
+  await sch.page.getByText(/^5-B/).first().click();
+  await sch.page.locator('#ct').fill(`E2E camp ${ref}`);
+  await sch.page.getByRole('button', { name: 'Send request' }).click();
+  ok(await sch.page.getByText(`E2E camp ${ref}`).waitFor({ timeout: 10000 }).then(() => true, () => false), 'school requests a health camp');
+  await visit(sch, '/portal/school/attendance', 'with screening consent', 'school attendance');
+  ok(await sch.page.getByText('No consent').count() > 0 && await sch.page.getByText('Screening OK').count() > 0, 'attendance shows who has screening consent');
+  await visit(sch, '/portal/school/aggregate-reports', 'Screening outcomes', 'school aggregate reports');
+  ok(await sch.page.getByText(/Vihaan|Sharma/).count() === 0, 'aggregate report names no child');
+  await visit(sch, '/portal/school/expert-coordination', 'Camp providers', 'school experts and notices');
+  await sch.page.locator('#nt').fill(`E2E notice ${ref}`);
+  await sch.page.locator('#nb').fill('Please send water bottles on camp day.');
+  await sch.page.getByRole('button', { name: 'Send notice' }).click();
+  ok(await sch.page.getByText(/Sent to \d+ parent/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'school sends a notice to consenting parents');
+  await visit(sch, '/portal/school/safeguarding', 'SG-000001', 'school safeguarding');
+  await visit(sch, '/portal/school/profile', 'Recognition', 'school profile');
+  await visit(sch, '/portal/school', 'School health, with parents in control', 'school portal entry');
+
+  const tch = await session('teacher@hnw-demo.example');
+  await visit(tch, '/portal/school/safeguarding', 'Only school admins', 'teacher safeguarding view');
+  ok([403, 404].includes((await tch.page.request.get(`${BASE}/api/schools/${sunrise.id}/safeguarding`)).status()), 'teachers cannot list safeguarding concerns');
+
+  // Provider: hospital owner accepts, school cancels; doctor opens the share code
+  const hosp = await session('hospital@hnw-demo.example');
+  const hme = await (await hosp.page.request.get(`${BASE}/api/me`)).json();
+  const sahyadri = hme.organizations.find((o) => o.displayName.startsWith('Sahyadri'));
+  await visit(hosp, `/partner/${sahyadri.id}/camps`, `E2E camp ${ref}`, 'provider school camps');
+  const card = hosp.page.locator('div').filter({ hasText: `E2E camp ${ref}` }).filter({ has: hosp.page.getByRole('button', { name: 'Accept' }) }).last();
+  await card.getByRole('button', { name: 'Accept' }).click();
+  ok(await hosp.page.getByText(`E2E camp ${ref}`).locator('xpath=ancestor::div[contains(@class,"rounded")][1]').getByText('Confirmed').first().waitFor({ timeout: 10000 }).then(() => true, () => false) || await hosp.page.getByText('Confirmed').count() > 0, 'provider accepts the camp');
+  const camps = (await (await sch.page.request.get(`${BASE}/api/schools/${sunrise.id}/camps`)).json()).camps;
+  const mine = camps.find((c) => c.title === `E2E camp ${ref}`);
+  ok(mine?.status === 'CONFIRMED', 'school sees the camp confirmed');
+  ok((await sch.page.request.post(`${BASE}/api/schools/${sunrise.id}/camps/${mine.id}/cancel`)).ok(), 'school cancels the test camp');
+  const doc = await session('opd-doctor@hnw-demo.example');
+  await visit(doc, `/partner/${sahyadri.id}/camps`, 'Open a BSquare share code', 'doctor share code');
+  await doc.page.locator('#sc').fill(shareCode);
+  await doc.page.getByRole('button', { name: 'Open' }).click();
+  ok(await doc.page.getByText('Vihaan Sharma').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'verified doctor opens the child’s records with the share code');
+  await visit(m, `/bsquare/child-privacy${q}`, 'Who else looked', 'bsquare privacy');
+  ok(await m.page.getByText('Opened records with your share code').count() > 0, 'privacy page shows the doctor’s access');
+  ok((await m.page.request.delete(`${BASE}/api/bsq/children/${vihaan.id}/consents/EXPERT_SHARING`)).ok(), 'parent withdraws sharing consent again');
+
+  // Refusals
+  const sup = await session('support@hnw-demo.example');
+  ok([403, 404].includes((await sup.page.request.get(`${BASE}/api/bsq/children/${vihaan.id}`)).status()), 'support staff cannot open a child’s BSquare record');
+  ok([403, 404].includes((await hosp.page.request.get(`${BASE}/api/bsq/children/${vihaan.id}/screenings`)).status()), 'a provider cannot read a child’s results directly');
+  ok([403, 404].includes((await hosp.page.request.get(`${BASE}/api/schools/${sunrise.id}/overview`)).status()), 'other organisations cannot open the school portal');
+  const adm = await session('admin@hnw-demo.example');
+  await visit(adm, '/admin/corporates-schools?tab=schools', 'Sunrise Public School (Sample)', 'admin schools');
+  await visit(adm, '/admin/corporates-schools?tab=safeguarding', 'SG-000001', 'admin safeguarding');
+
+  const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
+  const mp = await mob.newPage();
+  for (const path of ['/bsquare', '/bsquare/nutrition', '/bsquare/safety-education', '/portal/school']) {
+    await mp.goto(`${BASE}${path}`); await mp.waitForTimeout(2500);
+    const o = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(o <= 1, `bsquare ${path} fits a phone screen (${o}px)`);
+  }
+  await mob.close();
+  for (const s of [m, sch, tch, hosp, doc, sup, adm]) ok(s.errors.length === 0, `no browser errors (${s.errors.slice(0, 2).join(' | ') || 'none'})`);
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

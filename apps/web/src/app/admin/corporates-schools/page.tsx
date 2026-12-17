@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, GraduationCap } from 'lucide-react';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Input, LoadingBlock, Modal, Notice, PageHeader, Stat, Table, Td, Tabs } from '@hnw/ui';
@@ -8,6 +8,50 @@ import { api, ApiError } from '@/lib/api';
 import { fmtDate, formatINR } from '@/lib/format';
 import type { Voucher, VoucherOrder } from '@/lib/corporate';
 import { VoucherBadge } from '@/components/corporate-ui';
+import { ConcernCard, ConcernUpdate } from '@/components/safeguarding-ui';
+import { useMe } from '@/lib/session';
+import type { Concern } from '@/lib/bsquare';
+
+interface SchoolRow { id: string; name: string; city: string; verificationStatus: string; isDemo: boolean; board: string | null; safeguardingLead: string | null; students: number; linked: number; camps: number; openConcerns: number; credentials: { ok: boolean; missing: string[]; expired: string[] } }
+
+function Schools() {
+  const q = useQuery({ queryKey: ['admin', 'schools'], queryFn: () => api<{ schools: SchoolRow[] }>('/admin/schools') });
+  if (q.isLoading) return <LoadingBlock rows={4} />;
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  return (
+    <Card><CardHeader title="Schools" description="Schools see attendance and totals only. Children’s results are never available here." /><CardBody>
+      {!q.data!.schools.length ? <EmptyState icon={<GraduationCap className="h-8 w-8" />} title="No schools yet" /> : (
+        <Table head={['School', 'Verification', 'Students (linked)', 'Camps', 'Safeguarding']}>
+          {q.data!.schools.map((s) => (
+            <tr key={s.id}>
+              <Td><p className="font-medium text-navy">{s.name}</p><p className="text-xs text-slate-500">{s.city}{s.board && ` · ${s.board}`}</p>{s.isDemo && <Badge tone="neutral">Sample</Badge>}</Td>
+              <Td><Badge tone={s.verificationStatus === 'VERIFIED' ? 'success' : s.verificationStatus === 'PENDING' ? 'warning' : 'neutral'}>{s.verificationStatus.toLowerCase()}</Badge>{!s.credentials.ok && <p className="text-xs text-amber-700">Recognition {s.credentials.missing.length ? 'missing' : 'expired'}</p>}{s.verificationStatus === 'PENDING' && <p><Link href="/admin/marketplace/verifications" className="text-xs font-semibold text-orange-600 hover:underline">Review</Link></p>}</Td>
+              <Td>{s.students} ({s.linked})</Td>
+              <Td>{s.camps}</Td>
+              <Td>{s.openConcerns ? <Badge tone="danger">{s.openConcerns} open</Badge> : <span className="text-slate-400">—</span>}<p className="text-xs text-slate-500">Lead: {s.safeguardingLead ?? 'not set'}</p></Td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </CardBody></Card>
+  );
+}
+
+function Safeguarding() {
+  const q = useQuery({ queryKey: ['admin', 'safeguarding'], queryFn: () => api<{ concerns: Concern[] }>('/admin/safeguarding') });
+  const [editing, setEditing] = useState<Concern | null>(null);
+  if (q.isLoading) return <LoadingBlock rows={4} />;
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  return (
+    <div className="space-y-4">
+      <Notice tone="warning">Details are encrypted and visible only to platform administrators and each school’s leads. Every opening is logged. Concerns of sexual abuse can’t be closed until referred to the police or SJPU (POCSO).</Notice>
+      {q.data!.concerns.length ? q.data!.concerns.map((c) => <ConcernCard key={c.id} c={c} onUpdate={() => setEditing(c)} />) : <EmptyState title="No concerns reported" />}
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing ? `Update ${editing.code}` : ''}>
+        {editing && <ConcernUpdate concern={editing} path={`/admin/safeguarding/${editing.id}`} invalidate={['admin', 'safeguarding']} onDone={() => setEditing(null)} />}
+      </Modal>
+    </div>
+  );
+}
 
 type Seats = { available: number; assigned: number; redeemed: number; expired: number; revoked: number };
 interface Company { id: string; displayName: string; legalName: string; city: string; state: string; gstin: string | null; verificationStatus: string; isDemo: boolean; createdAt: string; employees: number; seats: Seats; spendPaise: number }
@@ -51,7 +95,10 @@ function Vouchers({ company, onClose }: { company: Company | null; onClose: () =
 
 export default function CorporatesSchools() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'companies' | 'orders' | 'schools'>('companies');
+  const me = useMe();
+  const isAdmin = ['PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(me.data?.platformRole ?? '');
+  const [tab, setTab] = useState<'companies' | 'orders' | 'schools' | 'safeguarding'>('companies');
+  useEffect(() => { const t = new URLSearchParams(window.location.search).get('tab'); if (t === 'schools' || t === 'safeguarding' || t === 'orders') setTab(t); }, []);
   const q = useQuery({ queryKey: ['admin', 'corp', 'list'], queryFn: () => api<List>('/admin/corporates') });
   const orders = useQuery({ queryKey: ['admin', 'corp', 'orders'], queryFn: () => api<AdminOrder[]>('/admin/corporates/orders'), enabled: tab === 'orders' });
   const expire = useMutation({ mutationFn: () => api<{ expired: number }>('/admin/corporates/expire-due', { method: 'POST' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'corp'] }) });
@@ -59,7 +106,7 @@ export default function CorporatesSchools() {
   const totals = (q.data?.companies ?? []).reduce((a, c) => ({ seats: a.seats + c.seats.available + c.seats.assigned + c.seats.redeemed + c.seats.expired + c.seats.revoked, redeemed: a.redeemed + c.seats.redeemed, spend: a.spend + c.spendPaise }), { seats: 0, redeemed: 0, spend: 0 });
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Partners" title="Corporates & schools" description="Companies buying memberships for their people, and member gift purchases." actions={<Button variant="secondary" loading={expire.isPending} onClick={() => expire.mutate()}>Expire overdue vouchers</Button>} />
+      <PageHeader eyebrow="Partners" title="Corporates & schools" description="Companies buying memberships for their people, member gift purchases, and BSquare schools." actions={<Button variant="secondary" loading={expire.isPending} onClick={() => expire.mutate()}>Expire overdue vouchers</Button>} />
       {expire.data && <Notice tone="success">{expire.data.expired} voucher{expire.data.expired === 1 ? '' : 's'} expired.</Notice>}
       {q.isLoading ? <LoadingBlock rows={6} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <>
@@ -69,7 +116,7 @@ export default function CorporatesSchools() {
             <Stat label="Corporate sales" value={formatINR(totals.spend)} accent="green" hint="incl. GST" />
             <Stat label="Member gifts" value={q.data!.memberGifts.vouchers} accent="gold" hint={`${formatINR(q.data!.memberGifts.totalPaise)} · ${q.data!.memberGifts.byStatus.REDEEMED ?? 0} redeemed`} />
           </div>
-          <Tabs value={tab} onChange={setTab} items={[{ value: 'companies', label: 'Companies', count: q.data!.companies.length }, { value: 'orders', label: 'Voucher orders' }, { value: 'schools', label: 'Schools' }]} />
+          <Tabs value={tab} onChange={setTab} items={[{ value: 'companies', label: 'Companies', count: q.data!.companies.length }, { value: 'orders', label: 'Voucher orders' }, { value: 'schools', label: 'Schools' }, ...(isAdmin ? [{ value: 'safeguarding' as const, label: 'Safeguarding' }] : [])]} />
           {tab === 'companies' && (
             <Card><CardBody>
               {!q.data!.companies.length ? <EmptyState icon={<Building2 className="h-8 w-8" />} title="No companies yet" /> : (
@@ -105,11 +152,8 @@ export default function CorporatesSchools() {
               )}
             </CardBody></Card>
           )}
-          {tab === 'schools' && (
-            <Card><CardHeader title="Schools" /><CardBody>
-              <EmptyState icon={<GraduationCap className="h-8 w-8" />} title="School accounts come with BSquare (Modules 14 and 24)" description="Schools will enrol students with parental consent, schedule health camps and see aggregate reports only. Not built yet." />
-            </CardBody></Card>
-          )}
+          {tab === 'schools' && <Schools />}
+          {tab === 'safeguarding' && isAdmin && <Safeguarding />}
         </>
       )}
       <Vouchers company={open} onClose={() => setOpen(null)} />

@@ -38,6 +38,7 @@ enum OrgType {
   SELLER
   CORPORATE
   BLOOD_BANK
+  SCHOOL
   HNW
 }
 
@@ -125,6 +126,7 @@ model User {
   redeemedVouchers  MembershipVoucher[] @relation("VoucherRedeemer")
   bloodDonor        BloodDonor?
   bloodRequests     BloodRequest[]
+  bsqChildren       BsqChild[]
 }
 
 model Session {
@@ -172,8 +174,8 @@ model Organization {
   professionals      Professional[]
   credentials        Credential[]
   resources          Resource[]
-  providerBookings   Booking[]           @relation("ProviderOrg")
-  requesterBookings  Booking[]           @relation("RequesterOrg")
+  providerBookings   Booking[]             @relation("ProviderOrg")
+  requesterBookings  Booking[]             @relation("RequesterOrg")
   settlements        Settlement[]
   agreements         PartnerAgreement[]
   departments        Department[]
@@ -181,7 +183,7 @@ model Organization {
   appointments       Appointment[]
   teleProviders      TeleProvider[]
   teleConsults       TeleConsult[]
-  referralsFrom      Referral[]          @relation("ReferralFrom")
+  referralsFrom      Referral[]            @relation("ReferralFrom")
   labTests           LabTest[]
   labSlots           LabSlot[]
   labBookings        LabBooking[]
@@ -203,8 +205,15 @@ model Organization {
   bloodDonations     BloodDonation[]
   bloodAppointments  BloodAppointment[]
   bloodDrives        BloodDrive[]
-  bloodRequests      BloodRequest[]      @relation("BloodRequestBank")
-  bloodRequestsMade  BloodRequest[]      @relation("BloodRequestHospital")
+  bloodRequests      BloodRequest[]        @relation("BloodRequestBank")
+  bloodRequestsMade  BloodRequest[]        @relation("BloodRequestHospital")
+  schoolProfile      SchoolProfile?
+  schoolEnrolments   SchoolEnrolment[]
+  campsHosted        SchoolCamp[]          @relation("CampSchool")
+  campsProvided      SchoolCamp[]          @relation("CampProvider")
+  schoolNotices      SchoolNotice[]
+  safeguardingCases  SafeguardingConcern[]
+  bsqScreenings      BsqScreening[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -248,6 +257,7 @@ enum CredentialType {
   PHARMACIST_REGISTRATION
   FSSAI_LICENCE
   BLOOD_CENTRE_LICENCE
+  SCHOOL_RECOGNITION
 }
 
 enum StaffRole {
@@ -1783,6 +1793,7 @@ model FamilyMember {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   cards       FamilyCard[]
+  bsqChild    BsqChild?
 
   @@index([userId])
 }
@@ -3227,4 +3238,321 @@ model BloodDonorResponse {
   createdAt   DateTime     @default(now())
 
   @@unique([requestId, donorId])
+}
+
+/**
+ * ======================================================================
+ * BSquare — children's health with parental consent (Modules 14 and 24)
+ * No data without a guardian's consent; no automated diagnosis; schools see aggregates only.
+ * ====================================================================
+ */
+
+enum ChildConsentPurpose {
+  PROFILE
+  GROWTH_TRACKING
+  SCHOOL_SCREENING
+  SCHOOL_COMMUNICATIONS
+  EXPERT_SHARING
+}
+
+enum ChildScreeningKind {
+  GROWTH
+  VISION
+  HEARING
+  DENTAL
+  GENERAL
+}
+
+enum ChildScreeningOutcome {
+  NO_CONCERN
+  FOLLOW_UP_ADVISED
+  REFER_TO_SPECIALIST
+}
+
+enum GrowthSource {
+  PARENT
+  PROFESSIONAL
+  SCHOOL_CAMP
+}
+
+enum SchoolEnrolmentStatus {
+  INVITED
+  LINKED
+  DECLINED
+  WITHDRAWN
+}
+
+enum SchoolCampStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  DECLINED
+}
+
+enum CampAttendanceStatus {
+  PRESENT
+  ABSENT
+  EXCUSED
+}
+
+enum SafeguardingCategory {
+  PHYSICAL
+  EMOTIONAL
+  SEXUAL
+  NEGLECT
+  BULLYING
+  ONLINE
+  STAFF_CONDUCT
+  OTHER
+}
+
+enum SafeguardingStatus {
+  OPEN
+  ACKNOWLEDGED
+  REFERRED
+  CLOSED
+}
+
+/// A child's BSquare profile, held by a parent or lawful guardian. Identity lives on the family member entry.
+model BsqChild {
+  id             String       @id @default(cuid())
+  guardianUserId String
+  guardian       User         @relation(fields: [guardianUserId], references: [id], onDelete: Cascade)
+  familyMemberId String       @unique
+  familyMember   FamilyMember @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+  cardNumber     String       @unique
+  /// Rotating token in the child card's QR code, used for camp check-in. Never the child's details.
+  qrToken        String       @unique
+  relationship   String
+  closedAt       DateTime?
+  isDemo         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  consents   BsqConsent[]
+  growth     BsqGrowth[]
+  screenings BsqScreening[]
+  checklists BsqChecklist[]
+  wellness   BsqWellnessLog[]
+  enrolments SchoolEnrolment[]
+  shares     BsqShare[]
+
+  @@index([guardianUserId])
+}
+
+/// Verifiable parental consent, one row per purpose and grant. Withdrawal is a timestamp, never a delete.
+model BsqConsent {
+  id              String              @id @default(cuid())
+  childId         String
+  child           BsqChild            @relation(fields: [childId], references: [id], onDelete: Cascade)
+  purpose         ChildConsentPurpose
+  version         String
+  grantedByUserId String
+  relationship    String
+  grantedAt       DateTime            @default(now())
+  withdrawnAt     DateTime?
+
+  @@index([childId, purpose])
+}
+
+model BsqGrowth {
+  id               String       @id @default(cuid())
+  childId          String
+  child            BsqChild     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  measuredOn       DateTime
+  heightCm         Float?
+  weightKg         Float?
+  headCm           Float?
+  source           GrowthSource
+  recordedByUserId String
+  orgId            String?
+  screeningId      String?
+  /// Read by a qualified professional from IAP/WHO charts. HNW never computes percentiles.
+  heightPercentile Float?
+  weightPercentile Float?
+  bmiPercentile    Float?
+  percentileNote   String?
+  percentileById   String?
+  percentileAt     DateTime?
+  createdAt        DateTime     @default(now())
+
+  @@index([childId, measuredOn])
+}
+
+/// A screening recorded by a verified professional. Observations are encrypted; parents see it once released.
+model BsqScreening {
+  id               String                @id @default(cuid())
+  childId          String
+  child            BsqChild              @relation(fields: [childId], references: [id], onDelete: Cascade)
+  campId           String?
+  camp             SchoolCamp?           @relation(fields: [campId], references: [id])
+  orgId            String
+  org              Organization          @relation(fields: [orgId], references: [id])
+  professionalId   String?
+  kind             ChildScreeningKind
+  outcome          ChildScreeningOutcome
+  detailsEnc       String
+  recordedByUserId String
+  releasedAt       DateTime?
+  isDemo           Boolean               @default(false)
+  createdAt        DateTime              @default(now())
+
+  @@unique([campId, childId, kind])
+  @@index([childId])
+  @@index([orgId])
+}
+
+model BsqChecklist {
+  id          String   @id @default(cuid())
+  childId     String
+  child       BsqChild @relation(fields: [childId], references: [id], onDelete: Cascade)
+  band        String
+  answers     Json
+  completedAt DateTime @default(now())
+
+  @@index([childId])
+}
+
+model BsqWellnessLog {
+  id               String   @id @default(cuid())
+  childId          String
+  child            BsqChild @relation(fields: [childId], references: [id], onDelete: Cascade)
+  loggedOn         DateTime @db.Date
+  sleepHours       Float?
+  activeMinutes    Int?
+  screenMinutes    Int?
+  fruitVegServings Int?
+  updatedAt        DateTime @updatedAt
+
+  @@unique([childId, loggedOn])
+}
+
+model SchoolProfile {
+  orgId                 String       @id
+  org                   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  board                 String       @default("STATE")
+  udiseCode             String?
+  principalName         String       @default("")
+  safeguardingLeadName  String       @default("")
+  safeguardingLeadPhone String       @default("")
+  studentCount          Int?
+  updatedAt             DateTime     @updatedAt
+}
+
+/// A student on a school's roll, waiting for (or linked by) a parent. Guardian phone is kept as a hash and last 4 digits.
+model SchoolEnrolment {
+  id                 String                @id @default(cuid())
+  orgId              String
+  org                Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  studentRef         String
+  studentName        String
+  classSection       String
+  guardianPhoneHash  String
+  guardianPhoneLast4 String
+  inviteCode         String                @unique
+  inviteExpiresAt    DateTime
+  status             SchoolEnrolmentStatus @default(INVITED)
+  childId            String?
+  child              BsqChild?             @relation(fields: [childId], references: [id])
+  linkedAt           DateTime?
+  isDemo             Boolean               @default(false)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  attendance BsqCampAttendance[]
+
+  @@unique([orgId, studentRef])
+  @@index([childId])
+}
+
+model SchoolCamp {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  schoolOrgId     String
+  school          Organization         @relation("CampSchool", fields: [schoolOrgId], references: [id])
+  providerOrgId   String
+  provider        Organization         @relation("CampProvider", fields: [providerOrgId], references: [id])
+  title           String
+  date            DateTime
+  kinds           ChildScreeningKind[]
+  classes         String[]
+  notes           String?
+  status          SchoolCampStatus     @default(REQUESTED)
+  decidedAt       DateTime?
+  decisionNote    String?
+  completedAt     DateTime?
+  createdByUserId String
+  isDemo          Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+
+  attendance BsqCampAttendance[]
+  screenings BsqScreening[]
+
+  @@index([schoolOrgId, date])
+  @@index([providerOrgId, status])
+}
+
+model BsqCampAttendance {
+  id             String               @id @default(cuid())
+  campId         String
+  camp           SchoolCamp           @relation(fields: [campId], references: [id], onDelete: Cascade)
+  enrolmentId    String
+  enrolment      SchoolEnrolment      @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  status         CampAttendanceStatus
+  markedByUserId String
+  markedAt       DateTime             @default(now())
+
+  @@unique([campId, enrolmentId])
+}
+
+model SchoolNotice {
+  id              String       @id @default(cuid())
+  orgId           String
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title           String
+  body            String
+  kind            String       @default("GENERAL")
+  eventOn         DateTime?
+  classes         String[]
+  createdByUserId String
+  isDemo          Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+
+  @@index([orgId, createdAt])
+}
+
+/// A child-safeguarding concern. Details and the case history are encrypted; HNW safeguarding staff and the school's lead see it.
+model SafeguardingConcern {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  orgId           String?
+  org             Organization?        @relation(fields: [orgId], references: [id])
+  reporterUserId  String
+  category        SafeguardingCategory
+  detailsEnc      String
+  historyEnc      String
+  immediateDanger Boolean              @default(false)
+  status          SafeguardingStatus   @default(OPEN)
+  referredTo      String?
+  isDemo          Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([orgId, status])
+  @@index([status])
+}
+
+/// A short-lived code a parent gives a chosen expert to view the child's BSquare summary. Only the hash is kept.
+model BsqShare {
+  id        String    @id @default(cuid())
+  childId   String
+  child     BsqChild  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  viewCount Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([childId])
 }

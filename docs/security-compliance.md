@@ -89,6 +89,14 @@
 * Gift recipients' phone numbers are encrypted and shown masked. A company must have verified business and GST registration before it can buy.
 * Vouchers are prepaid memberships for a fixed plan, not stored value: they can't be spent on anything else, transferred for cash or topped up. Money is held as a liability until activation and recognised as revenue on activation or expiry; GST timing and SAC 999799 need a chartered accountant's confirmation.
 
+## BSquare children's health and schools
+* Children's data is processed only with a parent or guardian's consent per purpose (profile, growth tracking, school screening, school notices, expert sharing), recorded with the wording version and withdrawable at any time (DPDP Act section 9 approach: verifiable parental consent, no tracking, profiling or targeted advertising of children).
+* No disease prediction, risk scores or automated diagnosis. Percentiles are shown only when a professional entered them; milestone checklists have no score.
+* Schools never see an individual child's results: attendance and totals only, with any group under 5 children hidden; each report view is logged. Invitations are tied to a one-way fingerprint of the guardian's mobile; only the last four digits are stored in clear.
+* Screenings are recorded only by verified clinicians of the camp's provider, only for children marked present with screening consent; screening details are encrypted and released to parents. Other professionals need a parent's one-time share code (48 hours), and every access appears on the child's privacy page.
+* Safeguarding concerns are encrypted and visible only to the school's admins and HNW administrators; sexual-abuse concerns can't be closed without a recorded referral to police or the SJPU (POCSO Act). Every page points to 112 and Childline 1098.
+* Sellers, advertisers, insurers and financial partners never receive children's data.
+
 ## Blood bank
 * Only centres with a verified blood centre licence (Form 28C/28E, Drugs and Cosmetics Rules) and bio-medical waste authorisation are listed or can accept requests; an expired licence hides the centre automatically.
 * Blood is never sold through HNW (NBTC guidelines): centres show processing charges paid at the centre, no payment passes through HNW, and families are never asked for replacement donors. Donation is voluntary and unpaid; badges carry no money or discounts.

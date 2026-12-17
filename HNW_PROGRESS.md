@@ -1,6 +1,6 @@
 # HNW progress
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-17_
 
 ## 1. Repository inspection (start of work)
 The repository contained only a two-line `README.md` ("HNW-healthcard / Health card"). There was no framework, no code, no data, no logo or brand assets, and no integrations. The repo was therefore initialised as a new monorepo; there was no existing work to preserve or overwrite.
@@ -372,8 +372,29 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** expiry runs on read or by an admin button, not on a schedule; no SMS alerts to donors until an SMS provider is chosen; no link to the national e-RaktKosh stock network yet; processing charges must be checked against state limits; legal review against NBTC guidelines and the Drugs and Cosmetics Rules. Each E2E run adds one sample donor and a tested bag (three units) at the Pune centre.
 
+## 3q. Milestone report — BSquare children's health (Module 14), school dashboard (Module 24) and admin Schools & safeguarding (M26)
+**Completed screens (29 newly working, 364 of 469 total now implemented, 12 partial):** all 18 Module 14 parent screens (home, child registration, parental consent, child card, health dashboard, growth, screening results, nutrition, development milestones, play activities, school calendar, expert booking with share codes, printable report, parent guidance, safety education with concern reporting, wellness plan, school communications with invitations, child privacy), all 10 Module 24 school screens (entry, profile and recognition, overview, student enrolment, parental consent by class, health camps, attendance with card check-in, aggregate reports, experts and notices, safeguarding), a provider "School camps" page for hospitals, clinics and labs, and admin Corporates & schools (M26-013) with Schools and Safeguarding tabs.
+
+**Functional APIs:** parents `GET/POST /bsq/children`, `GET/DELETE /bsq/children/:id`, `…/consents` (GET, POST, DELETE `/:purpose`), `…/card`, `…/card/rotate`, `…/growth` (GET, POST, DELETE `/:gid`), `…/screenings`, `…/report`, `…/export`, `…/checklist`, `POST /bsq/checklist`, `…/wellness`, `PUT /bsq/wellness`, `POST /bsq/link`, `POST /bsq/invites/:id/decline`, `DELETE …/schools/:eid`, `GET /bsq/calendar`, `GET /bsq/messages`, `…/shares` (GET, POST, DELETE `/:sid`), `POST /bsq/expert-view`, `…/privacy`, `POST /bsq/safeguarding`; schools `/schools/:orgId/overview|profile|students|students/:id/reinvite|students/:id/withdraw|consents|camp-providers|camps|camps/:id/cancel|camps/:id/roster|camps/:id/attendance|camps/:id/card|reports|notices|safeguarding|safeguarding/:id`; providers `/providers/:orgId/camps`, `…/camps/:id/decide|children|screenings|release`; admin `GET /admin/schools`, `GET /admin/safeguarding`, `POST /admin/safeguarding/:id`.
+
+**Database changes:** migrations `bsquare` and `bsquare_share` (additive) add organisation type SCHOOL, the school recognition credential, BsqChild, BsqConsent, BsqGrowth, BsqScreening, BsqChecklist, BsqWellnessLog, BsqShare, SchoolProfile, SchoolEnrolment, SchoolCamp, BsqCampAttendance, SchoolNotice and SafeguardingConcern.
+
+**Demo data:** three sample schools (Pune and Mumbai verified, Bengaluru pending), a teacher account, 10 sample parents, 11 linked children and 5 unlinked students; the demo member's child Vihaan with growth, wellness and a checklist, plus a school invitation for a younger sibling; a completed camp with released vision, dental and growth results, a confirmed hearing camp and a requested general check; four notices and one bullying concern.
+
+**Rules enforced:**
+* A parent with a verified mobile adds a child under 18 and gives consent per purpose (profile, growth tracking, school screening, school notices, sharing with an expert), each recorded with its wording version; withdrawing profile consent closes the profile, deletes parent-entered data and unlinks schools.
+* HNW never predicts disease or diagnoses. Percentiles appear only when a professional entered them; milestone checklists have no score; wellness compares with published age guidance only.
+* Schools invite by the guardian's mobile, stored as a one-way fingerprint and last four digits; only that parent can link. Schools see attendance and totals only; any group under 5 children is hidden, and each report view is logged.
+* Only verified clinicians of the chosen provider record screenings, only for children marked present with screening consent, as drafts released to parents together.
+* Doctors outside a camp see records only with a parent's one-time share code (48 hours, verified professionals only); the parent sees each access on the privacy page.
+* Safeguarding details are encrypted and seen by the school's admins and HNW admins only; sexual-abuse concerns can't be closed without a recorded referral (POCSO). No child data reaches sellers, advertisers or financial partners.
+
+**Tests:** 239 API integration tests (25 new), 144 domain unit tests (13 new) and 69 new E2E checks (full suite 580 of 580 passing): the parent flows across all 18 screens (adding and deleting a growth entry, a checklist, a wellness day, a share code), the school portal (adding a student, requesting a camp, sending a notice, suppressed reports), the hospital accepting the camp and the school cancelling it, a verified doctor opening the share code, the access showing on the child's privacy page, refusals for teachers, support staff and other organisations, the admin tabs and four phone layouts.
+
+**Known gaps:** invitation codes and notices are in-app only until SMS and email providers are connected; camp-day card scanning uses typed codes (no camera scanner yet); expiry of invitations and share codes is checked on read; growth charts show the child's own measurements without reference curves; legal review against DPDP rules for children's data (verifiable parental consent), POCSO and state school-health guidelines is needed. Each E2E run adds one sample student, one cancelled camp and one notice at the Pune sample school.
+
 ## 4. Next implementation tasks
-1. Phase 3: BSquare children and the school dashboard (14 and 24), wellness (13), community (15), wealth and financial partners (12 and 22) and health kiosks (25).
+1. Phase 3: wellness (13), community (15), wealth and financial partners (12 and 22) and health kiosks (25); then Phase 4 AI & IoT (27).
 2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -381,4 +402,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, and the shared foundation are implemented and verified; 121 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, BSquare children's health and the school dashboard, and the shared foundation are implemented and verified; 93 screens are still planned.

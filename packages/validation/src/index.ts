@@ -20,3 +20,4 @@ export * from './mart';
 export * from './rewards';
 export * from './corporate';
 export * from './blood';
+export * from './bsquare';

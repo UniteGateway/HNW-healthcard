@@ -115,7 +115,7 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Appointments, orders, payments oversight | ✅ / 🟡 | Orders cover memberships only until HNWmart |
 | Fraud monitoring | ✅ | Six rule-based signals; never automatic blocks |
 | Compliance | ✅ | Credentials, licences, grievance deadlines, deletions, tele training |
-| Pharmacies, blood banks, sellers, financial partners, corporates/schools, kiosks, rewards, campaigns | ⬜ | With their modules |
+| Financial partners, kiosks | ⬜ | With their modules |
 
 ## Module 01 — Public Website
 | Feature | Status | Notes |
@@ -195,7 +195,7 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Member gift memberships and gift redemption | ✅ | Up to 5; verified mobile |
 | Corporate activation with employer acknowledgement | ✅ | Active members can't activate a second membership |
 | Admin companies, voucher orders, withdraw a voucher, expire overdue | ✅ | `corporates.manage` |
-| Refunds of unused vouchers, emailing codes, schools tab | ⏳ | Not built; email provider; Module 24 |
+| Refunds of unused vouchers, emailing codes | ⏳ | Not built; email provider |
 
 ## Modules 09 and 20 — Blood bank and blood centre dashboard (with admin Blood banks, M26)
 | Feature | Status | Notes |
@@ -210,6 +210,21 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Centre: drives with camp approval reference; licensing and profile | ✅ | Publishing needs a verified centre |
 | Admin blood banks, suspend/reinstate, expiry sweep | ✅ | |
 | SMS donor alerts, e-RaktKosh link, scheduled expiry | ⏳ | SMS provider; optional national integration; worker |
+
+## Modules 14 and 24 — BSquare children's health and school dashboard (with admin Schools & safeguarding, M26)
+| Feature | Status | Notes |
+|---|---|---|
+| Child registration with per-purpose parental consent | ✅ | Verified mobile; under 18; consent wording versioned |
+| Child card with rotating QR, health dashboard, printable report and data export | ✅ | |
+| Growth entries and charts; percentiles from professionals only | ✅ | No reference curves or automated labels |
+| Screening results released by verified clinicians | ✅ | Plain-language outcomes; never a diagnosis |
+| Milestone checklist, wellness log, nutrition, activities, guidance, safety | ✅ | No scores; age guidance from WHO and IAP |
+| School invitations, linking, calendar and notices | ✅ | Invite tied to the guardian's mobile fingerprint |
+| Share codes for experts and the child's access log | ✅ | 48 hours; verified professionals only |
+| School: students, consent by class, camps, attendance, aggregate reports, notices, profile | ✅ | Totals only; groups under 5 hidden |
+| Provider: accept camps, record and release screenings | ✅ | Verified clinicians; present children with consent only |
+| Safeguarding: parent, school and admin flows | ✅ | Encrypted; POCSO referral before closing |
+| SMS invitations, camera QR scanner, scheduled expiry | ⏳ | SMS provider; device camera; worker |
 
 ## Modules 01–28
 Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, and Referral & cashback, M11), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

@@ -177,6 +177,15 @@ Member: `GET /gifts/quote`, `POST /gifts` (up to 5; verified mobile), `GET /gift
 
 Admin (`corporates.manage`): `GET /admin/corporates`, `GET /admin/corporates/orders`, `GET /admin/corporates/:orgId/vouchers`, `POST /admin/corporates/vouchers/:id/revoke`, `POST /admin/corporates/expire-due`.
 
+## BSquare and schools (M14, M24)
+Parents (own children only; others get 404): `GET/POST /bsq/children`, `GET/DELETE /bsq/children/:id`, `GET/POST …/consents`, `DELETE …/consents/:purpose`, `GET …/card`, `POST …/card/rotate`, `GET/POST …/growth` (3 parent entries a day; returns a plausibility warning), `DELETE …/growth/:gid` (parent entries only), `GET …/screenings` (released only), `GET …/report` (logged), `GET …/export`, `GET …/checklist`, `POST /bsq/checklist`, `GET …/wellness`, `PUT /bsq/wellness`, `POST /bsq/link` (invite code or enrolment matching the guardian's mobile), `POST /bsq/invites/:id/decline`, `DELETE …/schools/:eid`, `GET /bsq/calendar`, `GET /bsq/messages`, `GET/POST …/shares`, `DELETE …/shares/:sid`, `POST /bsq/expert-view` (verified professionals; logged), `GET …/privacy`, `POST /bsq/safeguarding`.
+
+Schools (VIEWER reads, STAFF operates, ADMIN edits and handles safeguarding): `GET /schools/:orgId/overview`, `GET/PUT …/profile`, `GET/POST …/students`, `POST …/students/:id/reinvite`, `POST …/students/:id/withdraw`, `GET …/consents`, `GET …/camp-providers`, `GET/POST …/camps`, `POST …/camps/:id/cancel`, `GET …/camps/:id/roster`, `PUT …/camps/:id/attendance`, `POST …/camps/:id/card`, `GET …/reports?campId` (suppressed totals; logged), `GET/POST …/notices`, `GET/POST …/safeguarding`, `POST …/safeguarding/:id`.
+
+Providers (hospital, doctor practice, lab): `GET /providers/:orgId/camps`, `POST …/camps/:id/decide` (ADMIN), `GET …/camps/:id/children` (logged), `POST …/camps/:id/screenings` (verified clinician; draft), `POST …/camps/:id/release`.
+
+Admin: `GET /admin/schools` (`providers.view`), `GET /admin/safeguarding`, `POST /admin/safeguarding/:id` (`providers.manage`).
+
 ## Blood bank (M09, M20)
 Public: `GET /blood/banks?city&category&open24x7&q`, `GET /blood/banks/:id`, `GET /blood/banks/:id/slots?date` (India time; slots under an hour away hidden), `GET /blood/availability?group&component&city` (400 without a group), `GET /blood/drives?city`.
 

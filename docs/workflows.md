@@ -125,6 +125,12 @@ Member opens Rewards (code created) → shares the invite link → friend signs 
 ## Cashback
 HNWmart order delivered during a cashback campaign → cashback worked out on eligible items after coupons and refunds, limited by the member's cap and the budget → PENDING until the order's return window ends (waits while a return is open) → released, reduced or reversed to match returns. Referral-unlock: member joins (cap reserved) → orders in the window earn cashback that stays PENDING → if enough friends qualify by the deadline the target is MET and cashback releases; otherwise it is reversed and the reservation returns to the budget.
 
+## BSquare school screening
+School registers and is verified → adds students with a guardian's mobile → parent with that mobile links the child and consents to screening → school requests a camp from a verified provider in its city → provider accepts → on the day the school marks attendance (present only with consent) → a verified clinician records each check as a draft → release sends results to parents and adds camp measurements to growth → the school sees totals only.
+
+## BSquare expert sharing
+Parent consents to expert sharing → creates a one-time code → a verified professional opens it within 48 hours → the parent is notified and sees the access on the privacy page; the code can be cancelled at any time.
+
 ## Blood request
 Member (or hospital staff) finds compatible stock → sends a request with requisition details (encrypted), optionally alerting nearby donors → centre accepts (compatible units reserved, same group and earliest expiry first) or declines with a reason → family brings the signed form and sample → centre cross-matches and marks ISSUED. Requests can be cancelled (units released) and expire a day after their needed-by time.
 

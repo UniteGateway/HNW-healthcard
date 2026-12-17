@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Pill, Receipt, Send, ShieldCheck, ShoppingBag, Star, Stethoscope, Users } from 'lucide-react';
+import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, IndianRupee, LayoutGrid, Pill, Receipt, School, Send, ShieldCheck, ShoppingBag, Star, Stethoscope, Users } from 'lucide-react';
 import { ErrorState, LoadingBlock, Notice, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, isStaff, type Me } from '@/lib/session';
@@ -32,7 +32,12 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   const seller = org.type === 'SELLER';
   const corporate = org.type === 'CORPORATE';
   const blood = org.type === 'BLOOD_BANK';
-  const nav = blood ? [
+  const school = org.type === 'SCHOOL';
+  const nav = school ? [
+    { href: '/portal/school/overview', label: 'School portal', icon: Gauge },
+    { href: `${base}/verification`, label: 'Recognition & documents', icon: FileCheck2 },
+    ...(ctx.canAdmin || isStaff(me) ? [{ href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck }] : []),
+  ] : blood ? [
     { href: '/portal/blood-bank/overview', label: 'Blood centre dashboard', icon: Gauge },
     { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },
     { href: `${base}/profile`, label: 'Profile', icon: Building2 },
@@ -60,6 +65,7 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
     { href: base, label: 'Dashboard', icon: Gauge },
     ...(org.type === 'HOSPITAL' ? [{ href: `${base}/opd`, label: 'OPD clinic', icon: Stethoscope }] : []),
     ...(org.type === 'DIAGNOSTIC_LAB' ? [{ href: `${base}/lab`, label: 'Lab operations', icon: FlaskConical }] : []),
+    ...(['HOSPITAL', 'DOCTOR_PRACTICE', 'DIAGNOSTIC_LAB'].includes(org.type) ? [{ href: `${base}/camps`, label: 'School camps', icon: School }] : []),
     { href: `${base}/requests`, label: 'Incoming requests', icon: CalendarClock },
     { href: `${base}/listings`, label: lists, icon: org.type === 'HOSPITAL' ? BedDouble : LayoutGrid },
     ...(['HOSPITAL', 'STAFFING_AGENCY', 'DOCTOR_PRACTICE'].includes(org.type) ? [{ href: `${base}/professionals`, label: org.type === 'DOCTOR_PRACTICE' ? 'My credentials' : 'Professionals', icon: Users }] : []),
