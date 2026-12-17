@@ -1,0 +1,55 @@
+# Render Blueprint for the HNW API server (apps/api).
+# The website (apps/web) is deployed separately on Vercel; the database is Supabase (Mumbai).
+# DEMO ONLY: sample data, test-mode payments/SMS/email. See docs/deployment-guide.md before real use.
+services:
+  - type: web
+    name: hnw-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/health
+    buildCommand: >-
+      npm install -g pnpm@10.28.0 &&
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm build:packages &&
+      pnpm --filter @hnw/api build &&
+      cd apps/api && npx prisma migrate deploy &&
+      if [ "$SEED_DEMO_DATA" = "true" ]; then node -r ts-node/register/transpile-only prisma/seed.ts; fi
+    startCommand: cd apps/api && node dist/main.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Supabase → Connect → Session pooler (port 5432), with your password filled in. Entered in Render only.
+      - key: DATABASE_URL
+        sync: false
+      # Your Vercel website address, e.g. https://hnw-healthcard.vercel.app (no trailing slash).
+      - key: WEB_ORIGIN
+        sync: false
+      # The Vercel domain without https://, e.g. hnw-healthcard.vercel.app (for passkeys).
+      - key: WEBAUTHN_RP_ID
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # 32 random bytes, base64 — Render generates it. Keep it: changing it makes encrypted records unreadable.
+      - key: PHI_ENCRYPTION_KEY
+        generateValue: true
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: HNW_DEMO_MODE
+        value: "true"
+      - key: PAYMENT_GATEWAY
+        value: sandbox
+      - key: SMS_PROVIDER
+        value: sandbox
+      - key: EMAIL_PROVIDER
+        value: sandbox
+      - key: VIDEO_PROVIDER
+        value: sandbox
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: STORAGE_DIR
+        value: /tmp/hnw-storage
