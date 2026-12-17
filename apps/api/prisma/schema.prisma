@@ -1,0 +1,4082 @@
+// HNW platform — PostgreSQL schema (foundation + Module 29 Healthcare Infrastructure Marketplace).
+// Money is stored as integer paise. Rates are basis points (bps). Enum values mirror @hnw/validation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/**
+ * ============================== Identity & access ==============================
+ */
+
+enum PlatformRole {
+  MEMBER
+  SUPPORT_AGENT
+  PLATFORM_ADMIN
+  SUPER_ADMIN
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  STAFF
+  VIEWER
+}
+
+enum OrgType {
+  HOSPITAL
+  DIAGNOSTIC_LAB
+  EQUIPMENT_OWNER
+  STAFFING_AGENCY
+  DOCTOR_PRACTICE
+  PHARMACY
+  SELLER
+  CORPORATE
+  BLOOD_BANK
+  SCHOOL
+  FINANCIAL_PARTNER
+  HNW
+}
+
+enum VerificationStatus {
+  DRAFT
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+model User {
+  id               String       @id @default(cuid())
+  email            String       @unique
+  name             String
+  phone            String?
+  phoneVerifiedAt  DateTime?
+  city             String?
+  passwordHash     String
+  platformRole     PlatformRole @default(MEMBER)
+  isDemo           Boolean      @default(false)
+  disabledAt       DateTime?
+  /// Encrypted TOTP secret; two-factor sign-in is on when totpEnabledAt is set.
+  totpCipher       String?
+  totpEnabledAt    DateTime?
+  /// Last accepted 30-second step, so a code cannot be replayed.
+  totpLastStep     Int?
+  /// SHA-256 hashes of unused backup codes.
+  totpBackupHashes String[]     @default([])
+  deletedAt        DateTime?
+  emailVerifiedAt  DateTime?
+  /// Preferred language code (en, hi, mr, ...).
+  language         String       @default("en")
+  dateOfBirth      DateTime?
+  sex              String?
+  /// Notification, accessibility, quick-action and dismissed-recommendation preferences.
+  prefs            Json         @default("{}")
+  /// Member-initiated pause. Signing in again reactivates the account.
+  deactivatedAt    DateTime?
+  /// The member's own referral code (Module 11), created the first time they open Rewards.
+  referralCode     String?      @unique
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  sessions          Session[]
+  memberships       OrgMembership[]
+  bookings          Booking[]           @relation("RequesterUser")
+  notifications     Notification[]
+  professional      Professional?
+  hnwMemberships    Membership[]
+  membershipOrders  MembershipOrder[]
+  consents          ConsentRecord[]
+  appointments      Appointment[]
+  teleConsults      TeleConsult[]
+  labBookings       LabBooking[]
+  testOrders        TestOrder[]
+  pharmacyRxs       PharmacyRx[]
+  cartItems         CartItem[]
+  pharmacyOrders    PharmacyOrder[]
+  pharmacistQueries PharmacistQuery[]
+  refillReminders   RefillReminder[]
+  martCart          MartCartItem[]
+  martWishlist      MartWishlist[]
+  martCheckouts     MartCheckout[]
+  martOrders        MartOrder[]
+  martReviews       MartReview[]
+  martSubscriptions MartSubscription[]
+  medicalRecords    MedicalRecord[]
+  recordShares      RecordShare[]
+  storedFiles       StoredFile[]
+  tickets           SupportTicket[]     @relation("TicketOwner")
+  ticketsAssigned   SupportTicket[]     @relation("TicketAssignee")
+  ticketMessages    SupportMessage[]
+  dataExports       DataExport[]
+  deletionRequests  DeletionRequest[]
+  familyMembers     FamilyMember[]
+  addresses         Address[]
+  cardDeliveries    CardDelivery[]
+  emailTokens       EmailToken[]
+  passkeys          Passkey[]
+  savedServices     SavedService[]
+  identityChecks    IdentityCheck[]
+  voucherOrders     VoucherOrder[]      @relation("VoucherBuyer")
+  giftVouchers      MembershipVoucher[] @relation("VoucherPurchaser")
+  redeemedVouchers  MembershipVoucher[] @relation("VoucherRedeemer")
+  bloodDonor        BloodDonor?
+  bloodRequests     BloodRequest[]
+  bsqChildren       BsqChild[]
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ipHash     String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Organization {
+  id                 String             @id @default(cuid())
+  type               OrgType
+  legalName          String
+  displayName        String
+  slug               String             @unique
+  gstin              String?
+  contactEmail       String
+  contactPhone       String
+  addressLine        String
+  city               String
+  state              String
+  pincode            String
+  latitude           Float?
+  longitude          Float?
+  description        String?
+  verificationStatus VerificationStatus @default(DRAFT)
+  verifiedAt         DateTime?
+  reviewNote         String?
+  /// HNW commission on provider revenue (bps). Configurable per agreement.
+  platformFeeBps     Int                @default(1000)
+  ratingAvg          Float              @default(0)
+  ratingCount        Int                @default(0)
+  isDemo             Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  members            OrgMembership[]
+  professionals      Professional[]
+  credentials        Credential[]
+  resources          Resource[]
+  providerBookings   Booking[]              @relation("ProviderOrg")
+  requesterBookings  Booking[]              @relation("RequesterOrg")
+  settlements        Settlement[]
+  agreements         PartnerAgreement[]
+  departments        Department[]
+  opdSessions        OpdSession[]
+  appointments       Appointment[]
+  teleProviders      TeleProvider[]
+  teleConsults       TeleConsult[]
+  referralsFrom      Referral[]             @relation("ReferralFrom")
+  labTests           LabTest[]
+  labSlots           LabSlot[]
+  labBookings        LabBooking[]
+  testOrders         TestOrder[]
+  pharmacyProfile    PharmacyProfile?
+  pharmacyProducts   PharmacyProduct[]
+  pharmacyOrders     PharmacyOrder[]
+  discountRules      PharmacyDiscount[]
+  pharmacistQueries  PharmacistQuery[]
+  sellerProfile      SellerProfile?
+  martProducts       MartProduct[]
+  martOrders         MartOrder[]
+  martCoupons        MartCoupon[]
+  corporateEmployees CorporateEmployee[]
+  voucherOrders      VoucherOrder[]
+  vouchers           MembershipVoucher[]
+  bloodBankProfile   BloodBankProfile?
+  bloodUnits         BloodUnit[]
+  bloodDonations     BloodDonation[]
+  bloodAppointments  BloodAppointment[]
+  bloodDrives        BloodDrive[]
+  bloodRequests      BloodRequest[]         @relation("BloodRequestBank")
+  bloodRequestsMade  BloodRequest[]         @relation("BloodRequestHospital")
+  schoolProfile      SchoolProfile?
+  financeProfile     FinancePartnerProfile?
+  financeProducts    FinancialProduct[]
+  schoolEnrolments   SchoolEnrolment[]
+  campsHosted        SchoolCamp[]           @relation("CampSchool")
+  campsProvided      SchoolCamp[]           @relation("CampProvider")
+  schoolNotices      SchoolNotice[]
+  safeguardingCases  SafeguardingConcern[]
+  bsqScreenings      BsqScreening[]
+
+  @@index([type, verificationStatus])
+  @@index([city])
+}
+
+model OrgMembership {
+  id        String       @id @default(cuid())
+  userId    String
+  orgId     String
+  role      OrgRole
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  @@unique([userId, orgId])
+}
+
+/**
+ * ============================== Credentials ==============================
+ */
+
+enum CredentialType {
+  CLINICAL_ESTABLISHMENT_REGISTRATION
+  NABH_ACCREDITATION
+  NABL_ACCREDITATION
+  FIRE_NOC
+  BIOMEDICAL_WASTE_AUTHORIZATION
+  AERB_LICENSE
+  PCPNDT_REGISTRATION
+  GST_REGISTRATION
+  BUSINESS_REGISTRATION
+  MEDICAL_REGISTRATION
+  NURSING_REGISTRATION
+  ALLIED_HEALTH_REGISTRATION
+  SPECIALIST_QUALIFICATION
+  PROFESSIONAL_INDEMNITY
+  CALIBRATION_CERTIFICATE
+  INFECTION_CONTROL_AUDIT
+  OT_STERILITY_REPORT
+  DRUG_LICENCE_RETAIL
+  PHARMACIST_REGISTRATION
+  FSSAI_LICENCE
+  BLOOD_CENTRE_LICENCE
+  SCHOOL_RECOGNITION
+  FINANCIAL_REGULATOR_LICENCE
+}
+
+enum StaffRole {
+  SURGEON
+  ANAESTHESIOLOGIST
+  PHYSICIAN
+  INTENSIVIST
+  RADIOLOGIST
+  PATHOLOGIST
+  RESIDENT_DOCTOR
+  NURSE
+  OT_TECHNICIAN
+  RADIOGRAPHER
+  LAB_TECHNICIAN
+  PHYSIOTHERAPIST
+  CAREGIVER
+  PHARMACIST
+}
+
+model Professional {
+  id                  String             @id @default(cuid())
+  orgId               String
+  org                 Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId              String?            @unique
+  user                User?              @relation(fields: [userId], references: [id])
+  fullName            String
+  role                StaffRole
+  specialty           String?
+  qualifications      String?
+  registrationCouncil String?
+  registrationNumber  String?
+  yearsExperience     Int                @default(0)
+  languages           String[]
+  bio                 String?
+  verificationStatus  VerificationStatus @default(PENDING)
+  isDemo              Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+
+  credentials  Credential[]
+  resources    Resource[]
+  departments  DepartmentDoctor[]
+  opdSessions  OpdSession[]
+  testOrders   TestOrder[]
+  teleProvider TeleProvider?
+  recordShares RecordShare[]
+
+  @@index([orgId])
+}
+
+model Credential {
+  id               String             @id @default(cuid())
+  orgId            String
+  org              Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  professionalId   String?
+  professional     Professional?      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  resourceId       String?
+  resource         Resource?          @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  type             CredentialType
+  number           String
+  issuingAuthority String
+  issuedAt         DateTime?
+  expiresAt        DateTime?
+  documentRef      String?
+  status           VerificationStatus @default(PENDING)
+  reviewedById     String?
+  reviewedAt       DateTime?
+  reviewNote       String?
+  isDemo           Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+
+  @@index([orgId])
+  @@index([status])
+}
+
+/**
+ * ============================== Resources & availability ==============================
+ */
+
+enum Vertical {
+  OPERATION_THEATRE
+  MEDICAL_STAFFING
+  HOSPITAL_BED
+  DIAGNOSTIC_CAPACITY
+}
+
+enum ResourceKind {
+  OT_SUITE
+  STAFF_PROFESSIONAL
+  BED_POOL
+  LAB_TEST_CAPACITY
+  EQUIPMENT_TIME
+  EQUIPMENT_RENTAL
+}
+
+enum ResourceStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  REJECTED
+  SUSPENDED
+}
+
+enum PricingUnit {
+  HOUR
+  DAY
+  MONTH
+  PROCEDURE
+}
+
+enum WindowKind {
+  OPEN
+  BLOCKED
+}
+
+model Resource {
+  id                 String         @id @default(cuid())
+  orgId              String
+  org                Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  professionalId     String?
+  professional       Professional?  @relation(fields: [professionalId], references: [id])
+  kind               ResourceKind
+  vertical           Vertical
+  title              String
+  description        String         @default("")
+  specialties        String[]
+  capacity           Int            @default(1)
+  attributes         Json           @default("{}")
+  b2cEnabled         Boolean        @default(false)
+  advanceBps         Int            @default(3000)
+  /// { name, tiers: [{ minHoursBefore, refundBps }] }
+  cancellationPolicy Json
+  status             ResourceStatus @default(DRAFT)
+  reviewNote         String?
+  /// Hospital-reported real-time census (beds). Indicative only.
+  censusAvailable    Int?
+  censusUpdatedAt    DateTime?
+  ratingAvg          Float          @default(0)
+  ratingCount        Int            @default(0)
+  isDemo             Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  pricing     PricingPlan[]
+  windows     AvailabilityWindow[]
+  census      CensusUpdate[]
+  credentials Credential[]
+  bookings    Booking[]
+
+  @@index([vertical, status])
+  @@index([orgId])
+}
+
+model PricingPlan {
+  id            String      @id @default(cuid())
+  resourceId    String
+  resource      Resource    @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  unit          PricingUnit
+  ratePaise     Int
+  minUnits      Int         @default(1)
+  procedureName String?
+  gstRateBps    Int         @default(0)
+  active        Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+
+  bookings Booking[]
+
+  @@index([resourceId])
+}
+
+model AvailabilityWindow {
+  id         String     @id @default(cuid())
+  resourceId String
+  resource   Resource   @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  startsAt   DateTime
+  endsAt     DateTime
+  /// Units open in this window (defaults to resource capacity).
+  capacity   Int?
+  kind       WindowKind @default(OPEN)
+  note       String?
+  createdAt  DateTime   @default(now())
+
+  @@index([resourceId, startsAt, endsAt])
+}
+
+model CensusUpdate {
+  id             String   @id @default(cuid())
+  resourceId     String
+  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  availableUnits Int
+  note           String?
+  updatedById    String
+  createdAt      DateTime @default(now())
+
+  @@index([resourceId, createdAt])
+}
+
+/**
+ * ============================== Bookings ==============================
+ */
+
+enum RequesterType {
+  ORGANIZATION
+  MEMBER
+}
+
+enum Urgency {
+  ROUTINE
+  URGENT
+  EMERGENCY
+}
+
+enum BookingStatus {
+  REQUESTED
+  CONTRACT_PENDING
+  PAYMENT_PENDING
+  AWAITING_ADMISSION_CONFIRMATION
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  SETTLED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum ChecklistParty {
+  SYSTEM
+  REQUESTER
+  PROVIDER
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  code               String        @unique
+  resourceId         String
+  resource           Resource      @relation(fields: [resourceId], references: [id])
+  providerOrgId      String
+  providerOrg        Organization  @relation("ProviderOrg", fields: [providerOrgId], references: [id])
+  requesterType      RequesterType
+  requesterUserId    String
+  requesterUser      User          @relation("RequesterUser", fields: [requesterUserId], references: [id])
+  requesterOrgId     String?
+  requesterOrg       Organization? @relation("RequesterOrg", fields: [requesterOrgId], references: [id])
+  pricingPlanId      String
+  pricingPlan        PricingPlan   @relation(fields: [pricingPlanId], references: [id])
+  startsAt           DateTime
+  endsAt             DateTime
+  quantity           Int           @default(1)
+  procedureCount     Int?
+  urgency            Urgency       @default(ROUTINE)
+  purpose            String
+  status             BookingStatus @default(REQUESTED)
+  /// Immutable price snapshot (see @hnw/validation computeQuote)
+  quote              Json
+  totalPaise         Int
+  advancePaise       Int
+  paidPaise          Int           @default(0)
+  refundedPaise      Int           @default(0)
+  cancellationPolicy Json
+  bedVerifiedAt      DateTime?
+  bedVerifiedById    String?
+  decisionReason     String?
+  cancelledBy        String?
+  cancelledAt        DateTime?
+  statusChangedAt    DateTime      @default(now())
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  events      BookingEvent[]
+  checklist   BookingChecklistItem[]
+  patientInfo BookingPatientInfo?
+  contract    Contract?
+  payments    Payment[]
+  refunds     Refund[]
+  invoices    Invoice[]
+  settlement  Settlement?
+  rating      Rating?
+  disputes    Dispute[]
+
+  @@index([providerOrgId, status])
+  @@index([requesterUserId])
+  @@index([requesterOrgId])
+  @@index([resourceId, startsAt, endsAt])
+}
+
+model BookingEvent {
+  id          String         @id @default(cuid())
+  bookingId   String
+  booking     Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  action      String
+  fromStatus  BookingStatus?
+  toStatus    BookingStatus?
+  actorUserId String?
+  note        String?
+  createdAt   DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+}
+
+model BookingChecklistItem {
+  id                String         @id @default(cuid())
+  bookingId         String
+  booking           Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  code              String
+  category          String
+  party             ChecklistParty
+  label             String
+  description       String
+  required          Boolean
+  requiresReference Boolean        @default(false)
+  satisfied         Boolean        @default(false)
+  reference         String?
+  note              String?
+  attestedById      String?
+  attestedAt        DateTime?
+
+  @@unique([bookingId, code])
+}
+
+/// Patient-identifiable clinical information, AES-256-GCM encrypted at the application layer.
+/// Never joined into analytics queries.
+model BookingPatientInfo {
+  id         String   @id @default(cuid())
+  bookingId  String   @unique
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  ciphertext String
+  keyVersion Int      @default(1)
+  createdAt  DateTime @default(now())
+}
+
+enum ContractStatus {
+  PENDING
+  SIGNED
+  VOID
+}
+
+model Contract {
+  id                  String         @id @default(cuid())
+  bookingId           String         @unique
+  booking             Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  number              String         @unique
+  version             Int            @default(1)
+  title               String
+  body                Json
+  bodyHash            String
+  status              ContractStatus @default(PENDING)
+  requesterAcceptedAt DateTime?
+  requesterAcceptedBy String?
+  providerAcceptedAt  DateTime?
+  providerAcceptedBy  String?
+  createdAt           DateTime       @default(now())
+}
+
+/**
+ * ============================== Money ==============================
+ */
+
+enum PaymentPurpose {
+  ADVANCE
+  BALANCE
+}
+
+enum PaymentStatus {
+  CREATED
+  SUCCEEDED
+  FAILED
+}
+
+model Payment {
+  id             String         @id @default(cuid())
+  bookingId      String
+  booking        Booking        @relation(fields: [bookingId], references: [id])
+  purpose        PaymentPurpose
+  amountPaise    Int
+  status         PaymentStatus  @default(CREATED)
+  gateway        String
+  gatewayRef     String?
+  idempotencyKey String         @unique
+  failureReason  String?
+  payerUserId    String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([bookingId])
+}
+
+model Refund {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+  amountPaise Int
+  reason      String
+  source      String // CANCELLATION | DISPUTE
+  status      String   @default("PROCESSED")
+  gatewayRef  String?
+  createdAt   DateTime @default(now())
+
+  @@index([bookingId])
+}
+
+enum InvoiceKind {
+  RECEIPT
+  TAX_INVOICE
+  COMMISSION_INVOICE
+  CREDIT_NOTE
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  number        String        @unique
+  kind          InvoiceKind
+  bookingId     String
+  booking       Booking       @relation(fields: [bookingId], references: [id])
+  issuerName    String
+  issuerGstin   String?
+  billedToName  String
+  billedToGstin String?
+  placeOfSupply String
+  subtotalPaise Int
+  cgstPaise     Int           @default(0)
+  sgstPaise     Int           @default(0)
+  igstPaise     Int           @default(0)
+  totalPaise    Int
+  notes         String?
+  issuedAt      DateTime      @default(now())
+  lines         InvoiceLine[]
+
+  @@index([bookingId])
+}
+
+model InvoiceLine {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  sacCode     String?
+  quantity    Int
+  unitPaise   Int
+  amountPaise Int
+  taxBps      Int     @default(0)
+}
+
+/// Double-entry ledger. Every transaction's entries must balance (sum debit = sum credit).
+model LedgerTransaction {
+  id        String        @id @default(cuid())
+  bookingId String?
+  kind      String
+  memo      String
+  createdAt DateTime      @default(now())
+  entries   LedgerEntry[]
+
+  @@index([bookingId])
+}
+
+model LedgerEntry {
+  id            String            @id @default(cuid())
+  transactionId String
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  account       String
+  orgId         String?
+  debitPaise    Int               @default(0)
+  creditPaise   Int               @default(0)
+
+  @@index([account])
+  @@index([orgId])
+}
+
+enum SettlementStatus {
+  PENDING
+  ON_HOLD
+  PAID
+}
+
+model Settlement {
+  id                 String           @id @default(cuid())
+  bookingId          String           @unique
+  booking            Booking          @relation(fields: [bookingId], references: [id])
+  providerOrgId      String
+  providerOrg        Organization     @relation(fields: [providerOrgId], references: [id])
+  grossPaise         Int
+  commissionPaise    Int
+  commissionGstPaise Int
+  netPaise           Int
+  status             SettlementStatus @default(PENDING)
+  payoutRef          String?
+  paidAt             DateTime?
+  createdAt          DateTime         @default(now())
+
+  @@index([providerOrgId])
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+/**
+ * ============================== Quality & trust ==============================
+ */
+
+model Rating {
+  id               String   @id @default(cuid())
+  bookingId        String   @unique
+  booking          Booking  @relation(fields: [bookingId], references: [id])
+  providerOrgId    String
+  resourceId       String
+  raterUserId      String
+  overall          Int
+  quality          Int
+  punctuality      Int
+  compliance       Int
+  communication    Int
+  comment          String?
+  providerResponse String?
+  createdAt        DateTime @default(now())
+
+  @@index([providerOrgId])
+  @@index([resourceId])
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+}
+
+model Dispute {
+  id             String        @id @default(cuid())
+  bookingId      String
+  booking        Booking       @relation(fields: [bookingId], references: [id])
+  raisedById     String
+  raisedByParty  String // REQUESTER | PROVIDER
+  reason         String
+  description    String
+  claimedPaise   Int?
+  status         DisputeStatus @default(OPEN)
+  assignedToId   String?
+  outcome        String?
+  refundPaise    Int           @default(0)
+  resolutionNote String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([status])
+  @@index([bookingId])
+}
+
+model AuditEvent {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  orgId       String?
+  metadata    Json?
+  ipHash      String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+/**
+ * ============================== Membership & benefit engine (Modules 02–04) ==============================
+ */
+
+enum MembershipTier {
+  OXYGEN
+  SILVER
+  GOLD
+  PLATINUM
+  ELITE
+}
+
+enum PlanStatus {
+  ACTIVE
+  PROPOSED // shown as a preview, cannot be bought (Elite until approved)
+  RETIRED
+}
+
+enum BenefitCategory {
+  OPD
+  TELEMEDICINE
+  DIAGNOSTICS
+  PHARMACY
+  HOSPITAL
+  WELLNESS
+  FINANCE
+  MARKETPLACE
+  SUPPORT
+}
+
+enum AgreementStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+}
+
+enum MembershipStatus {
+  PENDING_PAYMENT
+  PAID // paid, awaiting card activation
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum MembershipOrderKind {
+  NEW
+  RENEWAL
+  UPGRADE
+}
+
+model MembershipPlan {
+  id             String         @id @default(cuid())
+  tier           MembershipTier @unique
+  name           String
+  tagline        String
+  pricePaise     Int
+  gstRateBps     Int            @default(1800)
+  durationMonths Int            @default(12)
+  familySeats    Int            @default(0)
+  status         PlanStatus     @default(ACTIVE)
+  /// False until HNW management approves the price; the UI labels unapproved prices as indicative.
+  priceApproved  Boolean        @default(false)
+  sortOrder      Int            @default(0)
+  isDemo         Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  benefits      PlanBenefit[]
+  memberships   Membership[]
+  orders        MembershipOrder[]
+  voucherOrders VoucherOrder[]
+  vouchers      MembershipVoucher[]
+}
+
+/// A signed commercial agreement with a partner. Benefits are shown to members only while one is ACTIVE and in force.
+model PartnerAgreement {
+  id              String          @id @default(cuid())
+  reference       String          @unique
+  title           String
+  partnerName     String
+  orgId           String?
+  org             Organization?   @relation(fields: [orgId], references: [id])
+  category        BenefitCategory
+  cities          String[]
+  startsAt        DateTime
+  endsAt          DateTime
+  status          AgreementStatus @default(DRAFT)
+  settlementTerms String
+  isDemo          Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  benefits PlanBenefit[]
+
+  @@index([orgId])
+}
+
+model PlanBenefit {
+  id             String            @id @default(cuid())
+  planId         String
+  plan           MembershipPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  code           String
+  title          String
+  description    String
+  category       BenefitCategory
+  /// Null = unlimited.
+  limitCount     Int?
+  /// YEAR | MONTH | TERM
+  period         String            @default("YEAR")
+  familyEligible Boolean           @default(false)
+  /// Empty = every city.
+  cities         String[]
+  /// Provided by HNW itself (e.g. digital card, member support) — needs no partner agreement.
+  selfProvided   Boolean           @default(false)
+  agreementId    String?
+  agreement      PartnerAgreement? @relation(fields: [agreementId], references: [id])
+  restrictions   String?
+  sortOrder      Int               @default(0)
+
+  usages BenefitUsage[]
+
+  @@unique([planId, code])
+  @@index([agreementId])
+}
+
+model Membership {
+  id          String           @id @default(cuid())
+  cardNumber  String           @unique
+  /// Random, unguessable token encoded in the card QR. Never derived from the card number.
+  verifyToken String           @unique
+  userId      String
+  user        User             @relation(fields: [userId], references: [id])
+  planId      String
+  plan        MembershipPlan   @relation(fields: [planId], references: [id])
+  status      MembershipStatus @default(PENDING_PAYMENT)
+  holderName  String
+  city        String
+  activatedAt DateTime?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isDemo      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  orders      MembershipOrder[]
+  usages      BenefitUsage[]
+  familyCards FamilyCard[]
+  /// Set when an employer or a gift paid for this membership through a voucher.
+  sponsorName String?
+  voucher     MembershipVoucher?
+  deliveries  CardDelivery[]
+
+  @@index([userId])
+}
+
+model MembershipOrder {
+  id             String              @id @default(cuid())
+  code           String              @unique
+  membershipId   String
+  membership     Membership          @relation(fields: [membershipId], references: [id])
+  userId         String
+  user           User                @relation(fields: [userId], references: [id])
+  planId         String
+  plan           MembershipPlan      @relation(fields: [planId], references: [id])
+  kind           MembershipOrderKind
+  basePaise      Int
+  creditPaise    Int                 @default(0)
+  gstRateBps     Int
+  gstPaise       Int
+  totalPaise     Int
+  status         PaymentStatus       @default(CREATED)
+  gateway        String?
+  gatewayRef     String?
+  failureReason  String?
+  idempotencyKey String              @unique
+  paidAt         DateTime?
+  createdAt      DateTime            @default(now())
+
+  @@index([membershipId])
+  @@index([userId])
+}
+
+model BenefitUsage {
+  id               String       @id @default(cuid())
+  membershipId     String
+  membership       Membership   @relation(fields: [membershipId], references: [id])
+  benefitId        String
+  benefit          PlanBenefit  @relation(fields: [benefitId], references: [id])
+  quantity         Int          @default(1)
+  providerOrgId    String?
+  recordedByUserId String
+  note             String?
+  /// Set when the benefit was used on a family member's card.
+  familyCardId     String?
+  usedAt           DateTime     @default(now())
+  appointment      Appointment?
+  teleConsult      TeleConsult?
+  labBooking       LabBooking?
+
+  @@index([membershipId, benefitId, usedAt])
+}
+
+/// Append-only consent history (DPDP Act, 2023). The latest record per purpose is the current state.
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String
+  version   String
+  granted   Boolean
+  source    String   @default("web")
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, purpose, createdAt])
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phone      String
+  purpose    String
+  codeHash   String
+  userId     String?
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, purpose, createdAt])
+}
+
+/**
+ * ============================== Hospitals & OPD (Module 05, 16) ==============================
+ */
+
+model Department {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  specialty   String
+  name        String
+  description String?
+  location    String?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+
+  doctors      DepartmentDoctor[]
+  sessions     OpdSession[]
+  appointments Appointment[]
+
+  @@unique([orgId, specialty])
+}
+
+model DepartmentDoctor {
+  departmentId   String
+  department     Department   @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@id([departmentId, professionalId])
+}
+
+enum OpdSessionStatus {
+  OPEN
+  CANCELLED
+}
+
+/// A doctor's OPD block (e.g. Mon 10:00–13:00), split into slots when created.
+model OpdSession {
+  id              String           @id @default(cuid())
+  orgId           String
+  org             Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  departmentId    String
+  department      Department       @relation(fields: [departmentId], references: [id])
+  professionalId  String
+  professional    Professional     @relation(fields: [professionalId], references: [id])
+  startsAt        DateTime
+  endsAt          DateTime
+  slotMinutes     Int
+  capacityPerSlot Int              @default(1)
+  /// Consultation fee paid at the hospital for non-benefit visits. HNW does not collect it.
+  feePaise        Int
+  status          OpdSessionStatus @default(OPEN)
+  createdByUserId String
+  createdAt       DateTime         @default(now())
+
+  slots OpdSlot[]
+
+  @@index([orgId, startsAt])
+  @@index([professionalId, startsAt])
+}
+
+model OpdSlot {
+  id         String     @id @default(cuid())
+  sessionId  String
+  session    OpdSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  startsAt   DateTime
+  endsAt     DateTime
+  capacity   Int
+  /// Maintained with a conditional UPDATE so concurrent bookings cannot exceed capacity.
+  booked     Int        @default(0)
+  /// Reserved for HNW members using an OPD membership benefit at this hospital.
+  memberFree Boolean    @default(false)
+
+  appointments Appointment[]
+
+  @@unique([sessionId, startsAt])
+  @@index([startsAt])
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CHECKED_IN
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Appointment {
+  id               String            @id @default(cuid())
+  code             String            @unique
+  userId           String
+  user             User              @relation(fields: [userId], references: [id])
+  orgId            String
+  org              Organization      @relation(fields: [orgId], references: [id])
+  departmentId     String
+  department       Department        @relation(fields: [departmentId], references: [id])
+  professionalId   String
+  slotId           String
+  slot             OpdSlot           @relation(fields: [slotId], references: [id])
+  status           AppointmentStatus @default(BOOKED)
+  /// AES-256-GCM JSON { patientName, reason } — health information, parties only.
+  patientCipher    String
+  feePaise         Int
+  /// Set when the visit uses a membership OPD benefit (fee waived by the partner agreement).
+  benefitUsageId   String?           @unique
+  benefitUsage     BenefitUsage?     @relation(fields: [benefitUsageId], references: [id])
+  /// Random token encoded in the member's check-in QR.
+  checkInToken     String            @unique
+  idempotencyKey   String
+  rescheduleCount  Int               @default(0)
+  checkedInAt      DateTime?
+  consultStartedAt DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  cancelledBy      String?
+  cancelReason     String?
+  isDemo           Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  summary   ConsultationSummary?
+  referrals Referral[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([orgId, status])
+  @@index([userId, status])
+}
+
+/// Clinical record of an OPD visit. Encrypted; visible to the patient, the treating doctor and the hospital's clinical staff.
+model ConsultationSummary {
+  id               String      @id @default(cuid())
+  appointmentId    String      @unique
+  appointment      Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  authoredByUserId String
+  ciphertext       String
+  keyVersion       Int         @default(1)
+  followUpOn       DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+}
+
+enum ReferralUrgency {
+  ROUTINE
+  SOON
+  URGENT
+}
+
+model Referral {
+  id              String          @id @default(cuid())
+  appointmentId   String
+  appointment     Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  fromOrgId       String
+  fromOrg         Organization    @relation("ReferralFrom", fields: [fromOrgId], references: [id])
+  toSpecialty     String
+  urgency         ReferralUrgency
+  reasonCipher    String
+  createdByUserId String
+  createdAt       DateTime        @default(now())
+}
+
+/**
+ * ============================== Telemedicine (Module 06) ==============================
+ */
+
+enum TeleStatus {
+  ONLINE
+  BUSY
+  SCHEDULED
+  OFFLINE
+}
+
+enum TeleMode {
+  VIDEO
+  AUDIO
+  CHAT
+}
+
+enum TeleKind {
+  INSTANT
+  SCHEDULED
+  FOLLOW_UP
+  SECOND_OPINION
+}
+
+enum TeleConsultStatus {
+  WAITING
+  IN_CALL
+  NOTES_PENDING
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  DECLINED
+}
+
+/// A registered doctor offering teleconsultations. `orgId` is the practice or hospital that is paid.
+model TeleProvider {
+  id                   String       @id @default(cuid())
+  professionalId       String       @unique
+  professional         Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  orgId                String
+  org                  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  specialty            String
+  feePaise             Int
+  modes                TeleMode[]   @default([VIDEO, AUDIO, CHAT])
+  acceptsSecondOpinion Boolean      @default(false)
+  status               TeleStatus   @default(OFFLINE)
+  nextOnlineAt         DateTime?
+  lastSeenAt           DateTime?
+  /// The doctor's declaration that they completed the mandatory telemedicine training.
+  trainingDeclaredAt   DateTime?
+  active               Boolean      @default(true)
+  ratingAvg            Float        @default(0)
+  ratingCount          Int          @default(0)
+  isDemo               Boolean      @default(false)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  consults TeleConsult[]
+
+  @@index([status])
+  @@index([specialty])
+}
+
+model TeleConsult {
+  id             String            @id @default(cuid())
+  code           String            @unique
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  providerId     String
+  provider       TeleProvider      @relation(fields: [providerId], references: [id])
+  orgId          String
+  org            Organization      @relation(fields: [orgId], references: [id])
+  kind           TeleKind
+  mode           TeleMode
+  status         TeleConsultStatus @default(WAITING)
+  /// Encrypted: patient name, age, sex, guardian and complaint.
+  patientCipher  String
+  scheduledFor   DateTime?
+  queuedAt       DateTime          @default(now())
+  startedAt      DateTime?
+  endedAt        DateTime?
+  completedAt    DateTime?
+  closedAt       DateTime?
+  closedReason   String?
+  followUpOfId   String?
+  followUpOf     TeleConsult?      @relation("TeleFollowUps", fields: [followUpOfId], references: [id])
+  followUps      TeleConsult[]     @relation("TeleFollowUps")
+  followUpBy     DateTime?
+  feePaise       Int               @default(0)
+  gateway        String?
+  gatewayRef     String?
+  paidAt         DateTime?
+  refundRef      String?
+  refundedAt     DateTime?
+  benefitUsageId String?           @unique
+  benefitUsage   BenefitUsage?     @relation(fields: [benefitUsageId], references: [id])
+  /// Encrypted consultation notes, written by the doctor.
+  notesCipher    String?
+  notesAt        DateTime?
+  videoRoomId    String?
+  consentAt      DateTime
+  idempotencyKey String
+  isDemo         Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+
+  messages     TeleMessage[]
+  shares       TeleShare[]
+  prescription Prescription?
+  feedback     TeleFeedback?
+
+  @@unique([userId, idempotencyKey])
+  @@index([providerId, status])
+  @@index([userId, status])
+}
+
+model TeleMessage {
+  id           String      @id @default(cuid())
+  consultId    String
+  consult      TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  senderUserId String
+  fromDoctor   Boolean
+  bodyCipher   String
+  createdAt    DateTime    @default(now())
+
+  @@index([consultId, createdAt])
+}
+
+/// A medical report the patient shares with the consulting doctor (text for now; files need object storage).
+model TeleShare {
+  id            String      @id @default(cuid())
+  consultId     String
+  consult       TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  title         String
+  contentCipher String
+  revokedAt     DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([consultId])
+}
+
+/// An e-prescription. The body (doctor's registration, patient, medicines) is encrypted; pharmacies verify by code.
+model Prescription {
+  id         String      @id @default(cuid())
+  code       String      @unique
+  consultId  String      @unique
+  consult    TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  cipher     String
+  itemCount  Int
+  issuedAt   DateTime    @default(now())
+  validUntil DateTime
+  isDemo     Boolean     @default(false)
+}
+
+model TeleFeedback {
+  id        String      @id @default(cuid())
+  consultId String      @unique
+  consult   TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  createdAt DateTime    @default(now())
+}
+
+/**
+ * ============================== Diagnostics & medical records ==============================
+ */
+
+enum LabCategory {
+  PATHOLOGY
+  IMAGING
+  CARDIAC
+  PACKAGE
+}
+
+enum SampleType {
+  BLOOD
+  URINE
+  STOOL
+  SWAB
+  NONE
+}
+
+enum ImagingModality {
+  MRI
+  CT
+  XRAY
+  ULTRASOUND
+  MAMMOGRAPHY
+}
+
+enum LabSlotKind {
+  HOME_COLLECTION
+  LAB_VISIT
+  IMAGING
+}
+
+enum LabBookingStatus {
+  BOOKED
+  COLLECTED
+  PROCESSING
+  REPORT_READY
+  CANCELLED
+  NO_SHOW
+}
+
+enum RxStatus {
+  NOT_REQUIRED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum RecordKind {
+  LAB_REPORT
+  IMAGING
+  PRESCRIPTION
+  DISCHARGE_SUMMARY
+  CONSULTATION
+  VACCINATION
+  OTHER
+}
+
+enum RecordSource {
+  UPLOAD
+  HNW_LAB
+  HNW_TELE
+}
+
+/// A test a lab offers. Imaging (MRI/CT/X-ray) always needs a prescription, whatever requiresPrescription says.
+model LabTest {
+  id                   String           @id @default(cuid())
+  orgId                String
+  org                  Organization     @relation(fields: [orgId], references: [id])
+  code                 String
+  name                 String
+  category             LabCategory
+  modality             ImagingModality?
+  sampleType           SampleType
+  requiresPrescription Boolean          @default(false)
+  homeCollection       Boolean          @default(false)
+  fastingHours         Int              @default(0)
+  preparation          String?
+  turnaroundHours      Int
+  pricePaise           Int
+  /// Membership benefit code this test can be booked against (e.g. HEALTH_CHECK_PUNE), if the agreement is live.
+  benefitCode          String?
+  /// [{ key, name, unit?, low?, high? }] reference ranges for structured results.
+  parameters           Json             @default("[]")
+  active               Boolean          @default(true)
+  isDemo               Boolean          @default(false)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  items                LabBookingItem[]
+
+  @@unique([orgId, code])
+  @@index([category, active])
+}
+
+model LabSlot {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id])
+  kind        LabSlotKind
+  startsAt    DateTime
+  endsAt      DateTime
+  capacity    Int
+  booked      Int          @default(0)
+  /// Places reserved for members using a diagnostics benefit.
+  memberFree  Int          @default(0)
+  /// Of `booked`, how many used a reserved member place.
+  freeBooked  Int          @default(0)
+  cancelledAt DateTime?
+  createdAt   DateTime     @default(now())
+  bookings    LabBooking[]
+
+  @@unique([orgId, kind, startsAt])
+  @@index([orgId, startsAt])
+}
+
+model LabBooking {
+  id             String            @id @default(cuid())
+  code           String            @unique
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  orgId          String
+  org            Organization      @relation(fields: [orgId], references: [id])
+  slotId         String
+  slot           LabSlot           @relation(fields: [slotId], references: [id])
+  kind           LabSlotKind
+  /// Whether this booking took one of the slot's reserved member places.
+  freePlace      Boolean           @default(false)
+  status         LabBookingStatus  @default(BOOKED)
+  rxStatus       RxStatus          @default(NOT_REQUIRED)
+  rxNote         String?
+  /// Encrypted: prescription reference, referring doctor, clinical reason.
+  rxCipher       String?
+  /// Encrypted: patient name, age, sex, guardian, phone, address.
+  patientCipher  String
+  totalPaise     Int
+  feePaise       Int
+  gateway        String?
+  gatewayRef     String?
+  paidAt         DateTime?
+  refundedAt     DateTime?
+  refundRef      String?
+  settledAt      DateTime?
+  benefitUsageId String?           @unique
+  benefitUsage   BenefitUsage?     @relation(fields: [benefitUsageId], references: [id])
+  idempotencyKey String
+  collectedAt    DateTime?
+  reportAt       DateTime?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  consentAt      DateTime
+  isDemo         Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  items          LabBookingItem[]
+  events         LabBookingEvent[]
+  report         LabReport?
+  record         MedicalRecord?
+
+  @@unique([userId, idempotencyKey])
+  @@index([orgId, status])
+  @@index([userId, createdAt])
+}
+
+model LabBookingItem {
+  id         String     @id @default(cuid())
+  bookingId  String
+  booking    LabBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  testId     String
+  test       LabTest    @relation(fields: [testId], references: [id])
+  name       String
+  pricePaise Int
+}
+
+/// Sample tracking timeline, visible to the member.
+model LabBookingEvent {
+  id          String     @id @default(cuid())
+  bookingId   String
+  booking     LabBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  label       String
+  note        String?
+  actorUserId String?
+  at          DateTime   @default(now())
+
+  @@index([bookingId, at])
+}
+
+model LabReport {
+  id            String      @id @default(cuid())
+  bookingId     String      @unique
+  booking       LabBooking  @relation(fields: [bookingId], references: [id])
+  /// Encrypted: per-test parameter values, remarks, impression, verifying signatory.
+  resultsCipher String
+  fileId        String?     @unique
+  file          StoredFile? @relation(fields: [fileId], references: [id])
+  releasedAt    DateTime    @default(now())
+  releasedById  String
+}
+
+/// An encrypted file held by the storage adapter (local disk in development, object storage in production).
+model StoredFile {
+  id          String         @id @default(cuid())
+  ownerUserId String?
+  owner       User?          @relation(fields: [ownerUserId], references: [id])
+  orgId       String?
+  storageKey  String         @unique
+  name        String
+  mime        String
+  sizeBytes   Int
+  sha256      String
+  createdAt   DateTime       @default(now())
+  labReport   LabReport?
+  record      MedicalRecord?
+}
+
+/// The member's own medical record. Notes encrypted; file in StoredFile.
+model MedicalRecord {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  kind         RecordKind
+  source       RecordSource
+  title        String
+  recordDate   DateTime
+  provider     String?
+  notesCipher  String?
+  fileId       String?           @unique
+  file         StoredFile?       @relation(fields: [fileId], references: [id])
+  labBookingId String?           @unique
+  labBooking   LabBooking?       @relation(fields: [labBookingId], references: [id])
+  deletedAt    DateTime?
+  isDemo       Boolean           @default(false)
+  createdAt    DateTime          @default(now())
+  shareItems   RecordShareItem[]
+  accesses     RecordAccess[]
+
+  @@index([userId, recordDate])
+}
+
+/// The member's consent for one doctor to view chosen records until expiresAt.
+model RecordShare {
+  id             String            @id @default(cuid())
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  professionalId String
+  professional   Professional      @relation(fields: [professionalId], references: [id])
+  purpose        String
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime          @default(now())
+  items          RecordShareItem[]
+  accesses       RecordAccess[]
+
+  @@index([professionalId, expiresAt])
+  @@index([userId, createdAt])
+}
+
+model RecordShareItem {
+  shareId  String
+  share    RecordShare   @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  recordId String
+  record   MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@id([shareId, recordId])
+}
+
+/// Every view of a member's record by someone else, shown to the member.
+model RecordAccess {
+  id           String        @id @default(cuid())
+  recordId     String
+  record       MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  shareId      String?
+  share        RecordShare?  @relation(fields: [shareId], references: [id])
+  viewerUserId String
+  viewerName   String
+  action       String
+  at           DateTime      @default(now())
+
+  @@index([recordId, at])
+}
+
+/**
+ * ============================== Support, privacy and security (Module 28) ==============================
+ */
+enum TicketKind {
+  TICKET
+  CHAT
+  GRIEVANCE
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  AWAITING_MEMBER
+  RESOLVED
+  CLOSED
+}
+
+/// A support request, live chat or grievance. Messages are encrypted because members often describe health details.
+model SupportTicket {
+  id              String           @id @default(cuid())
+  code            String           @unique
+  kind            TicketKind
+  category        String
+  subjectCipher   String
+  reference       String?
+  status          TicketStatus     @default(OPEN)
+  userId          String
+  user            User             @relation("TicketOwner", fields: [userId], references: [id], onDelete: Cascade)
+  assignedToId    String?
+  assignedTo      User?            @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  respondBy       DateTime
+  resolveBy       DateTime
+  firstResponseAt DateTime?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  rating          Int?
+  ratingComment   String?
+  isDemo          Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  messages        SupportMessage[]
+
+  @@index([userId, createdAt])
+  @@index([status, kind])
+}
+
+model SupportMessage {
+  id         String        @id @default(cuid())
+  ticketId   String
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String?
+  author     User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  fromStaff  Boolean       @default(false)
+  /// System notes (status changes) are shown in the thread but written by no one.
+  system     Boolean       @default(false)
+  bodyCipher String
+  createdAt  DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+enum DataExportStatus {
+  READY
+  EXPIRED
+}
+
+/// A copy of the member's data (DPDP right to access), stored encrypted and downloadable for a limited time.
+model DataExport {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    DataExportStatus @default(READY)
+  fileId    String?
+  sizeBytes Int              @default(0)
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum DeletionStatus {
+  REQUESTED
+  CANCELLED
+  COMPLETED
+}
+
+/// A request to delete the account (DPDP right to erasure), carried out after a cooling-off period.
+model DeletionRequest {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status       DeletionStatus @default(REQUESTED)
+  reason       String?
+  scheduledFor DateTime
+  cancelledAt  DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime       @default(now())
+
+  @@index([status, scheduledFor])
+}
+
+/**
+ * ============================== Onboarding, family and member account (Modules 02–04) ==============================
+ */
+
+/// A dependant managed by a member (the family account manager). Adult dependants are added with their consent.
+model FamilyMember {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  relation    String
+  dateOfBirth DateTime
+  sex         String
+  phone       String?
+  /// Set when an adult (18+) dependant's consent to be added was confirmed by the manager.
+  consentAt   DateTime?
+  isDemo      Boolean      @default(false)
+  removedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  cards       FamilyCard[]
+  bsqChild    BsqChild?
+
+  @@index([userId])
+}
+
+/// A card for a dependant under the primary member's plan. Benefits marked family-eligible share the plan's limits.
+model FamilyCard {
+  id             String       @id @default(cuid())
+  membershipId   String
+  membership     Membership   @relation(fields: [membershipId], references: [id])
+  familyMemberId String
+  familyMember   FamilyMember @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+  cardNumber     String       @unique
+  verifyToken    String       @unique
+  status         String       @default("ACTIVE")
+  issuedAt       DateTime     @default(now())
+  revokedAt      DateTime?
+
+  @@index([membershipId, status])
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label       String
+  /// Encrypted street lines and landmark.
+  linesCipher String
+  city        String
+  state       String
+  pincode     String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// A printed card sent by courier: the first card, or a replacement.
+model CardDelivery {
+  id             String     @id @default(cuid())
+  code           String     @unique
+  membershipId   String
+  membership     Membership @relation(fields: [membershipId], references: [id])
+  userId         String
+  user           User       @relation(fields: [userId], references: [id])
+  kind           String // FIRST | REPLACEMENT
+  reason         String? // LOST | STOLEN | DAMAGED | NAME_CHANGE
+  status         String     @default("REQUESTED") // REQUESTED | PRINTED | DISPATCHED | DELIVERED | RETURNED | CANCELLED
+  /// Encrypted delivery address snapshot.
+  addressCipher  String
+  city           String
+  pincode        String
+  courier        String     @default("sandbox")
+  trackingNumber String?
+  feePaise       Int        @default(0)
+  events         Json       @default("[]")
+  isDemo         Boolean    @default(false)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+/// Single-use email link for verification or password reset. Only a hash is stored.
+model EmailToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  purpose   String // VERIFY_EMAIL | RESET_PASSWORD
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+/// A WebAuthn passkey (fingerprint, face or device PIN). Only the public key is stored.
+model Passkey {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String[]  @default([])
+  name         String
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([userId])
+}
+
+model SavedService {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // HOSPITAL | LAB | DOCTOR | RESOURCE
+  refId     String
+  title     String
+  subtitle  String?
+  href      String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, refId])
+}
+
+/// Identity verification request. Only the document type and last 4 characters are kept; full numbers are never stored.
+model IdentityCheck {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  docType    String
+  last4      String
+  nameOnDoc  String
+  status     String    @default("SUBMITTED") // SUBMITTED | VERIFIED | REJECTED
+  provider   String    @default("sandbox")
+  note       String?
+  createdAt  DateTime  @default(now())
+  reviewedAt DateTime?
+
+  @@index([userId])
+}
+
+/**
+ * ============================== Super admin (Module 26) ==============================
+ */
+
+/// A staff decision on a fraud signal. Signals are computed from activity; this keeps the human review history.
+model FraudReview {
+  id          String   @id @default(cuid())
+  /// Rule code and subject, e.g. "failed-logins:user:<id>".
+  fingerprint String
+  rule        String
+  subject     String
+  outcome     String // NO_ISSUE | ACTION_TAKEN | WATCHING
+  note        String
+  reviewerId  String
+  createdAt   DateTime @default(now())
+
+  @@index([fingerprint, createdAt])
+}
+
+/**
+ * ------------------------------ Public website (Module 01) ------------------------------
+ */
+enum ContentKind {
+  ARTICLE
+  STORY
+  EVENT
+  JOB
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnquiryKind {
+  CONTACT
+  CORPORATE
+  EVENT
+  CAREERS
+  GIFTING
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
+/// News, success stories, health camps and job openings shown on the public website.
+model SiteContent {
+  id           String        @id @default(cuid())
+  kind         ContentKind
+  slug         String        @unique
+  title        String
+  summary      String
+  body         String
+  category     String?
+  city         String?
+  image        String?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  location     String?
+  capacity     Int?
+  employment   String?
+  department   String?
+  /// A story written to illustrate the service rather than a real person's account.
+  illustrative Boolean       @default(false)
+  /// Reference to the person's written consent when a story is about a real person.
+  consentRef   String?
+  status       ContentStatus @default(DRAFT)
+  publishedAt  DateTime?
+  authorId     String?
+  isDemo       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  enquiries    Enquiry[]
+
+  @@index([kind, status, publishedAt])
+}
+
+/// A message from the public website. Contact details and message are encrypted; deleted after a year.
+model Enquiry {
+  id            String        @id @default(cuid())
+  code          String        @unique
+  kind          EnquiryKind
+  topic         String?
+  city          String?
+  organisation  String?
+  employees     String?
+  contentId     String?
+  content       SiteContent?  @relation(fields: [contentId], references: [id], onDelete: SetNull)
+  /// name, email, phone, message, link
+  contactCipher String
+  /// sha256 of the lower-cased email, to stop duplicate registrations without storing the email in clear.
+  emailHash     String
+  status        EnquiryStatus @default(NEW)
+  assigneeId    String?
+  note          String?
+  closedAt      DateTime?
+  isDemo        Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+
+  @@index([kind, status, createdAt])
+  @@index([contentId, emailHash])
+}
+
+/**
+ * ============================== Doctor-ordered tests ==============================
+ */
+
+enum TestOrderStatus {
+  ISSUED
+  CANCELLED
+}
+
+/// Tests a doctor orders for a patient after a visit. The member books them at any lab they choose;
+/// the order names no lab, so it can't be used to steer patients, and it carries no fee for the doctor.
+model TestOrder {
+  id             String          @id @default(cuid())
+  code           String          @unique
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  professionalId String
+  professional   Professional    @relation(fields: [professionalId], references: [id])
+  orgId          String
+  org            Organization    @relation(fields: [orgId], references: [id])
+  teleConsultId  String?
+  appointmentId  String?
+  /// AES-256-GCM JSON { patientName, items: [{ name, category, modality? }], clinicalReason?, instructions? }
+  cipher         String
+  itemCount      Int
+  imaging        Boolean         @default(false)
+  urgency        String          @default("ROUTINE")
+  status         TestOrderStatus @default(ISSUED)
+  cancelReason   String?
+  issuedAt       DateTime        @default(now())
+  validUntil     DateTime
+  isDemo         Boolean         @default(false)
+
+  @@index([userId])
+  @@index([professionalId])
+  @@index([teleConsultId])
+  @@index([appointmentId])
+}
+
+/**
+ * ============================== Pharmacy (MEDIPAX) ==============================
+ */
+
+enum DrugSchedule {
+  OTC
+  G
+  H
+  H1
+  X
+}
+
+enum PharmacyOrderStatus {
+  PLACED
+  CONFIRMED
+  PACKED
+  OUT_FOR_DELIVERY
+  READY_FOR_PICKUP
+  DELIVERED
+  CANCELLED
+  REJECTED
+}
+
+enum RxReviewStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DeliveryMode {
+  HOME_DELIVERY
+  STORE_PICKUP
+}
+
+/// Shared medicine master, managed by HNW. Pharmacies price and stock items from it.
+model Medicine {
+  id           String       @id @default(cuid())
+  name         String
+  genericName  String
+  strength     String
+  form         String
+  packSize     String
+  manufacturer String
+  schedule     DrugSchedule
+  category     String
+  mrpPaise     Int
+  description  String?
+  active       Boolean      @default(true)
+  isDemo       Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  products PharmacyProduct[]
+  refills  RefillReminder[]
+
+  @@unique([name, strength, form])
+  @@index([genericName])
+}
+
+/// Pharmacy-specific settings: delivery area, hours, modes.
+model PharmacyProfile {
+  orgId            String       @id
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  homeDelivery     Boolean      @default(true)
+  storePickup      Boolean      @default(true)
+  servicePincodes  String[]
+  openingHours     String       @default("9:00 am – 9:00 pm")
+  deliveryEstimate String?
+  updatedAt        DateTime     @updatedAt
+}
+
+/// One medicine as sold by one pharmacy.
+model PharmacyProduct {
+  id         String              @id @default(cuid())
+  orgId      String
+  org        Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  medicineId String
+  medicine   Medicine            @relation(fields: [medicineId], references: [id])
+  pricePaise Int
+  mrpPaise   Int
+  active     Boolean             @default(true)
+  isDemo     Boolean             @default(false)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  batches    StockBatch[]
+  cartItems  CartItem[]
+  orderItems PharmacyOrderItem[]
+
+  @@unique([orgId, medicineId])
+  @@index([medicineId])
+}
+
+model StockBatch {
+  id                 String          @id @default(cuid())
+  productId          String
+  product            PharmacyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batchNo            String
+  expiresOn          DateTime
+  qtyOnHand          Int
+  purchasePricePaise Int?
+  recalledAt         DateTime?
+  recallReason       String?
+  createdAt          DateTime        @default(now())
+  movements          StockMovement[]
+
+  @@unique([productId, batchNo])
+  @@index([productId, expiresOn])
+}
+
+/// Every stock change, with who made it and why.
+model StockMovement {
+  id          String     @id @default(cuid())
+  batchId     String
+  batch       StockBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  kind        String // RECEIPT | SALE | RELEASE | RETURN | ADJUSTMENT | RECALL
+  qty         Int
+  orderId     String?
+  actorUserId String?
+  reason      String?
+  at          DateTime   @default(now())
+
+  @@index([batchId, at])
+}
+
+model PharmacyDiscount {
+  id            String       @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name          String
+  percentBps    Int
+  appliesTo     String // ALL | OTC | CATEGORY
+  category      String?
+  minOrderPaise Int          @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  active        Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+
+  @@index([orgId])
+}
+
+/// A member's prescription: an HNW e-prescription or an uploaded one from any registered doctor.
+model PharmacyRx {
+  id             String          @id @default(cuid())
+  code           String          @unique
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  source         String // HNW_ERX | UPLOAD
+  prescriptionId String?
+  fileId         String?         @unique
+  /// Encrypted: doctor name and registration, patient name, issued date, e-prescription lines.
+  cipher         String
+  issuedOn       DateTime
+  deletedAt      DateTime?
+  isDemo         Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  orders         PharmacyOrder[]
+
+  @@index([userId])
+}
+
+model CartItem {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   PharmacyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty       Int
+  createdAt DateTime        @default(now())
+
+  @@unique([userId, productId])
+}
+
+model PharmacyOrder {
+  id               String               @id @default(cuid())
+  code             String               @unique
+  userId           String
+  user             User                 @relation(fields: [userId], references: [id])
+  orgId            String
+  org              Organization         @relation(fields: [orgId], references: [id])
+  status           PharmacyOrderStatus  @default(PLACED)
+  rxStatus         RxReviewStatus       @default(NOT_REQUIRED)
+  rxId             String?
+  rx               PharmacyRx?          @relation(fields: [rxId], references: [id])
+  rxReviewedById   String?
+  rxReviewedAt     DateTime?
+  rxNote           String?
+  rxConsentAt      DateTime?
+  mode             DeliveryMode
+  /// Encrypted: patient name, phone, address lines, notes.
+  deliveryCipher   String
+  city             String?
+  pincode          String?
+  grossPaise       Int
+  discountPaise    Int
+  deliveryFeePaise Int
+  totalPaise       Int
+  commissionBps    Int
+  gateway          String?
+  gatewayRef       String?
+  paidAt           DateTime?
+  otpCipher        String?
+  riderName        String?
+  riderPhone       String?
+  confirmedAt      DateTime?
+  packedAt         DateTime?
+  dispatchedAt     DateTime?
+  deliveredAt      DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?
+  refundedPaise    Int                  @default(0)
+  settledAt        DateTime?
+  idempotencyKey   String
+  isDemo           Boolean              @default(false)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  items            PharmacyOrderItem[]
+  events           PharmacyOrderEvent[]
+  returns          PharmacyReturn[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([orgId, status])
+  @@index([userId, createdAt])
+}
+
+model PharmacyOrderItem {
+  id             String          @id @default(cuid())
+  orderId        String
+  order          PharmacyOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        PharmacyProduct @relation(fields: [productId], references: [id])
+  medicineId     String
+  name           String
+  strength       String
+  packSize       String
+  schedule       DrugSchedule
+  qty            Int
+  unitPricePaise Int
+  mrpPaise       Int
+  discountPaise  Int
+  lineTotalPaise Int
+  /// [{batchId, batchNo, expiresOn, qty}] picked first-expiry-first-out.
+  batches        Json
+  returnedQty    Int             @default(0)
+}
+
+model PharmacyOrderEvent {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       PharmacyOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  label       String
+  note        String?
+  actorUserId String?
+  at          DateTime      @default(now())
+}
+
+model PharmacyReturn {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  orderId      String
+  order        PharmacyOrder @relation(fields: [orderId], references: [id])
+  userId       String
+  items        Json // [{itemId, qty}]
+  reason       String
+  note         String?
+  status       String        @default("REQUESTED") // REQUESTED | APPROVED | REJECTED
+  amountPaise  Int
+  restocked    Boolean       @default(false)
+  decisionNote String?
+  decidedById  String?
+  decidedAt    DateTime?
+  refundRef    String?
+  createdAt    DateTime      @default(now())
+
+  @@index([orderId])
+}
+
+/// A member's question to a pharmacy's pharmacist. Both texts encrypted.
+model PharmacistQuery {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id])
+  medicineId     String?
+  questionCipher String
+  answerCipher   String?
+  answeredById   String?
+  answeredAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([orgId, answeredAt])
+  @@index([userId])
+}
+
+model RefillReminder {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medicineId String
+  medicine   Medicine  @relation(fields: [medicineId], references: [id])
+  orgId      String?
+  everyDays  Int
+  nextDueAt  DateTime
+  notifiedAt DateTime?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([active, nextDueAt])
+}
+
+/// Platform-wide settings an administrator can change, e.g. key "pharmacy".
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+/**
+ * ============================== HNWmart (Modules 10, 21) ==============================
+ */
+
+enum MartOrderStatus {
+  PLACED
+  ACCEPTED
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REJECTED
+}
+
+/// A seller's storefront settings.
+model SellerProfile {
+  id            String       @id @default(cuid())
+  orgId         String       @unique
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  tagline       String?
+  about         String?
+  dispatchDays  Int          @default(2)
+  shipsTo       String       @default("ALL_INDIA") // ALL_INDIA | LISTED_STATES
+  states        String[]     @default([])
+  returnAddress String?
+  updatedAt     DateTime     @updatedAt
+}
+
+model MartProduct {
+  id              String             @id @default(cuid())
+  orgId           String
+  org             Organization       @relation(fields: [orgId], references: [id])
+  slug            String             @unique
+  name            String
+  brand           String
+  category        String
+  store           String
+  food            Boolean            @default(false)
+  description     String
+  highlights      String[]           @default([])
+  attributes      Json               @default("[]")
+  unit            String
+  mrpPaise        Int
+  pricePaise      Int
+  gstRateBps      Int
+  hsnCode         String
+  returnDays      Int                @default(0)
+  subscribeBps    Int                @default(0)
+  stock           Int                @default(0)
+  shelfLifeMonths Int?
+  imageFileId     String?
+  imageKey        String?
+  active          Boolean            @default(true)
+  takenDownAt     DateTime?
+  takedownReason  String?
+  ratingAvg       Float              @default(0)
+  ratingCount     Int                @default(0)
+  soldCount       Int                @default(0)
+  isDemo          Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  stockMoves      MartStockMove[]
+  cartItems       MartCartItem[]
+  wishlist        MartWishlist[]
+  reviews         MartReview[]
+  subscriptions   MartSubscription[]
+
+  @@index([orgId])
+  @@index([store, category])
+}
+
+model MartStockMove {
+  id          String      @id @default(cuid())
+  productId   String
+  product     MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  delta       Int
+  reason      String
+  orderId     String?
+  actorUserId String?
+  at          DateTime    @default(now())
+
+  @@index([productId, at])
+}
+
+model MartCartItem {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty       Int
+  subscribe Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, productId])
+}
+
+model MartWishlist {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, productId])
+}
+
+/// orgId null = an HNW coupon (paid for by HNW); otherwise a seller's own promotion.
+model MartCoupon {
+  id               String         @id @default(cuid())
+  code             String         @unique
+  orgId            String?
+  org              Organization?  @relation(fields: [orgId], references: [id])
+  title            String
+  kind             String // PERCENT | FLAT
+  value            Int
+  minOrderPaise    Int            @default(0)
+  maxDiscountPaise Int?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  usageLimit       Int?
+  perUserLimit     Int            @default(1)
+  usedCount        Int            @default(0)
+  active           Boolean        @default(true)
+  createdById      String?
+  isDemo           Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  checkouts        MartCheckout[]
+}
+
+/// One payment for a cart; it creates one order per seller.
+model MartCheckout {
+  id             String      @id @default(cuid())
+  code           String      @unique
+  userId         String
+  user           User        @relation(fields: [userId], references: [id])
+  totalPaise     Int
+  couponId       String?
+  coupon         MartCoupon? @relation(fields: [couponId], references: [id])
+  couponPaise    Int         @default(0)
+  gateway        String?
+  gatewayRef     String?
+  paidAt         DateTime?
+  idempotencyKey String
+  isDemo         Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  orders         MartOrder[]
+
+  @@unique([userId, idempotencyKey])
+}
+
+model MartOrder {
+  id                  String           @id @default(cuid())
+  code                String           @unique
+  checkoutId          String
+  checkout            MartCheckout     @relation(fields: [checkoutId], references: [id])
+  userId              String
+  user                User             @relation(fields: [userId], references: [id])
+  orgId               String
+  org                 Organization     @relation(fields: [orgId], references: [id])
+  status              MartOrderStatus  @default(PLACED)
+  /// Encrypted: name, phone, address lines.
+  deliveryCipher      String
+  city                String?
+  state               String?
+  pincode             String?
+  goodsPaise          Int
+  sellerCouponPaise   Int              @default(0)
+  platformCouponPaise Int              @default(0)
+  shippingPaise       Int              @default(0)
+  totalPaise          Int
+  taxablePaise        Int
+  commissionBps       Int
+  tcsBps              Int
+  tdsBps              Int
+  courier             String?
+  trackingNo          String?
+  expectedOn          DateTime?
+  acceptedAt          DateTime?
+  packedAt            DateTime?
+  shippedAt           DateTime?
+  deliveredAt         DateTime?
+  cancelledAt         DateTime?
+  cancelReason        String?
+  refundedPaise       Int              @default(0)
+  settleAfter         DateTime?
+  settledAt           DateTime?
+  sellerNetPaise      Int?
+  isDemo              Boolean          @default(false)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  items               MartOrderItem[]
+  events              MartOrderEvent[]
+  returns             MartReturn[]
+
+  @@index([orgId, status])
+  @@index([userId, createdAt])
+}
+
+model MartOrderItem {
+  id                       String       @id @default(cuid())
+  orderId                  String
+  order                    MartOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId                String
+  name                     String
+  brand                    String
+  unit                     String
+  category                 String
+  food                     Boolean
+  qty                      Int
+  unitPricePaise           Int
+  mrpPaise                 Int
+  subscribeDiscountPaise   Int          @default(0)
+  lineTotalPaise           Int
+  /// This item's share of the seller's coupon and of an HNW coupon, so returns refund exactly what was paid.
+  sellerCouponSharePaise   Int          @default(0)
+  platformCouponSharePaise Int          @default(0)
+  gstRateBps               Int
+  hsnCode                  String
+  returnDays               Int
+  returnedQty              Int          @default(0)
+  review                   MartReview?
+  returns                  MartReturn[]
+}
+
+model MartOrderEvent {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       MartOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  label       String
+  note        String?
+  actorUserId String?
+  at          DateTime  @default(now())
+}
+
+model MartReturn {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  orderId      String
+  order        MartOrder     @relation(fields: [orderId], references: [id])
+  itemId       String
+  item         MartOrderItem @relation(fields: [itemId], references: [id])
+  userId       String
+  qty          Int
+  reason       String
+  details      String?
+  status       String        @default("REQUESTED") // REQUESTED | APPROVED | REJECTED
+  amountPaise  Int
+  restocked    Boolean       @default(false)
+  decisionNote String?
+  decidedById  String?
+  decidedAt    DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([orderId])
+}
+
+/// Only buyers of a delivered item can review it, once per item.
+model MartReview {
+  id           String        @id @default(cuid())
+  productId    String
+  product      MartProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orgId        String
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  itemId       String        @unique
+  item         MartOrderItem @relation(fields: [itemId], references: [id])
+  rating       Int
+  title        String
+  body         String
+  sellerReply  String?
+  repliedAt    DateTime?
+  hidden       Boolean       @default(false)
+  hiddenReason String?
+  isDemo       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+
+  @@index([productId, createdAt])
+  @@index([orgId])
+}
+
+/// Subscribe & save: a reminder with a saved discount. Nothing is charged automatically.
+model MartSubscription {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String
+  product       MartProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty           Int
+  everyDays     Int
+  nextOn        DateTime
+  status        String      @default("ACTIVE") // ACTIVE | PAUSED | CANCELLED
+  lastOrderedAt DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, productId])
+}
+
+model MartCouponUse {
+  id         String   @id @default(cuid())
+  couponId   String
+  userId     String
+  checkoutId String
+  createdAt  DateTime @default(now())
+
+  @@index([couponId, userId])
+}
+
+/**
+ * ============================== Referral & cashback (Module 11) ==============================
+ */
+
+/// A funded reward campaign. Rewards stop when committedPaise reaches budgetPaise.
+model RewardCampaign {
+  id                 String             @id @default(cuid())
+  code               String             @unique
+  name               String
+  kind               String // REFERRAL_BONUS | CASHBACK | REFERRAL_UNLOCK
+  status             String             @default("DRAFT") // DRAFT | ACTIVE | PAUSED | ENDED
+  summary            String
+  termsText          String
+  startsAt           DateTime
+  endsAt             DateTime
+  budgetPaise        Int
+  /// Rewards granted (pending or available) plus unlock reservations. Never above budgetPaise.
+  committedPaise     Int                @default(0)
+  perMemberCapPaise  Int
+  referrerBonusPaise Int?
+  refereeBonusPaise  Int?
+  cashbackBps        Int?
+  requiredReferrals  Int?
+  windowDays         Int?
+  holdDays           Int                @default(14)
+  /// Optional HNWmart category the cashback is limited to.
+  category           String?
+  isDemo             Boolean            @default(false)
+  createdById        String?
+  launchedAt         DateTime?
+  endedAt            DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  entries            RewardEntry[]
+  enrollments        RewardEnrollment[]
+
+  @@index([status, kind])
+}
+
+/// One sign-up that used a referral code. Single level: only the direct referrer can be rewarded.
+model RewardReferral {
+  id                String    @id @default(cuid())
+  code              String
+  referrerId        String
+  refereeId         String    @unique
+  status            String    @default("JOINED") // JOINED | QUALIFIED | HELD | REJECTED
+  reason            String?
+  membershipOrderId String?
+  qualifiedAt       DateTime?
+  reviewedById      String?
+  reviewNote        String?
+  reviewedAt        DateTime?
+  isDemo            Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+
+  @@index([referrerId, createdAt])
+  @@index([status])
+}
+
+/// A member taking part in a referral-unlock campaign. Their maximum cashback is reserved from the budget.
+model RewardEnrollment {
+  id            String         @id @default(cuid())
+  campaignId    String
+  campaign      RewardCampaign @relation(fields: [campaignId], references: [id])
+  userId        String
+  status        String         @default("ACTIVE") // ACTIVE | MET | EXPIRED
+  reservedPaise Int
+  deadline      DateTime
+  metAt         DateTime?
+  closedAt      DateTime?
+  createdAt     DateTime       @default(now())
+  entries       RewardEntry[]
+
+  @@unique([campaignId, userId])
+  @@index([status, deadline])
+}
+
+/// A reward line. PENDING while a refund or return is still possible; AVAILABLE once it can be withdrawn.
+model RewardEntry {
+  id            String            @id @default(cuid())
+  code          String            @unique
+  userId        String
+  campaignId    String?
+  campaign      RewardCampaign?   @relation(fields: [campaignId], references: [id])
+  enrollmentId  String?
+  enrollment    RewardEnrollment? @relation(fields: [enrollmentId], references: [id])
+  kind          String // REFERRAL_BONUS | WELCOME_BONUS | CASHBACK | UNLOCK_CASHBACK | ADJUSTMENT
+  status        String            @default("PENDING") // PENDING | AVAILABLE | REVERSED
+  amountPaise   Int
+  /// What earned it, e.g. cashback:<campaign>:<order>. Unique so a reward is never granted twice.
+  sourceKey     String?           @unique
+  description   String
+  /// How the amount was worked out, shown on the reward-calculation screen.
+  calculation   Json              @default("{}")
+  referralId    String?
+  martOrderId   String?
+  releaseAt     DateTime?
+  releasedAt    DateTime?
+  reversedAt    DateTime?
+  reverseReason String?
+  createdById   String?
+  isDemo        Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+
+  @@index([userId, status])
+  @@index([status, releaseAt])
+}
+
+/// A withdrawal of available rewards to the member's own bank account or UPI ID.
+model RewardPayout {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  userId        String
+  amountPaise   Int
+  method        String // UPI | BANK
+  /// Encrypted: holder name, UPI ID or account number and IFSC.
+  detailsCipher String
+  maskedTo      String
+  /// SHA-256 of the normalised destination, to spot one account used by several members.
+  accountHash   String
+  status        String    @default("REQUESTED") // REQUESTED | PAID | REJECTED
+  riskNote      String?
+  gateway       String?
+  gatewayRef    String?
+  decidedById   String?
+  decisionNote  String?
+  decidedAt     DateTime?
+  isDemo        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, status])
+  @@index([accountHash])
+}
+
+model RewardDispute {
+  id                String    @id @default(cuid())
+  code              String    @unique
+  userId            String
+  topic             String
+  reference         String?
+  details           String
+  status            String    @default("OPEN") // OPEN | RESOLVED | REJECTED
+  resolutionNote    String?
+  adjustmentEntryId String?
+  decidedById       String?
+  decidedAt         DateTime?
+  isDemo            Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+/**
+ * ------------------------------------------------------------------ Corporate memberships & gifting (M23, M03)
+ */
+
+enum VoucherStatus {
+  AVAILABLE
+  ASSIGNED
+  REDEEMED
+  REVOKED
+  EXPIRED
+}
+
+enum VoucherPurpose {
+  EMPLOYEE
+  GIFT
+}
+
+enum CorporateEmployeeStatus {
+  ACTIVE
+  LEFT
+}
+
+/// An employee on a company's HNW roster. HR data only: never linked to health records.
+model CorporateEmployee {
+  id           String                  @id @default(cuid())
+  orgId        String
+  org          Organization            @relation(fields: [orgId], references: [id])
+  employeeCode String
+  name         String
+  workEmail    String
+  department   String?
+  status       CorporateEmployeeStatus @default(ACTIVE)
+  leftAt       DateTime?
+  isDemo       Boolean                 @default(false)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  vouchers MembershipVoucher[]
+
+  @@unique([orgId, employeeCode])
+  @@unique([orgId, workEmail])
+}
+
+/// A purchase of plan-specific membership vouchers, by a company (bulk) or a member (gift).
+model VoucherOrder {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  buyerOrgId     String?
+  buyerOrg       Organization?  @relation(fields: [buyerOrgId], references: [id])
+  buyerUserId    String
+  buyerUser      User           @relation("VoucherBuyer", fields: [buyerUserId], references: [id])
+  planId         String
+  plan           MembershipPlan @relation(fields: [planId], references: [id])
+  quantity       Int
+  unitPaise      Int
+  discountBps    Int            @default(0)
+  discountPaise  Int            @default(0)
+  basePaise      Int
+  gstRateBps     Int
+  gstPaise       Int
+  totalPaise     Int
+  /// Buyer GSTIN and PO captured at purchase for the tax invoice.
+  buyerGstin     String?
+  poNumber       String?
+  invoiceNumber  String?        @unique
+  status         PaymentStatus  @default(CREATED)
+  gateway        String?
+  gatewayRef     String?
+  failureReason  String?
+  idempotencyKey String         @unique
+  paidAt         DateTime?
+  isDemo         Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+
+  vouchers MembershipVoucher[]
+
+  @@index([buyerOrgId])
+  @@index([buyerUserId])
+}
+
+/// One prepaid membership. The redemption code is stored only as a hash.
+model MembershipVoucher {
+  id                    String             @id @default(cuid())
+  reference             String             @unique
+  orderId               String
+  order                 VoucherOrder       @relation(fields: [orderId], references: [id])
+  orgId                 String?
+  org                   Organization?      @relation(fields: [orgId], references: [id])
+  purchaserUserId       String?
+  purchaser             User?              @relation("VoucherPurchaser", fields: [purchaserUserId], references: [id])
+  planId                String
+  plan                  MembershipPlan     @relation(fields: [planId], references: [id])
+  purpose               VoucherPurpose
+  status                VoucherStatus      @default(AVAILABLE)
+  basePaise             Int
+  codeHash              String?            @unique
+  codeLast4             String?
+  codeIssuedAt          DateTime?
+  employeeId            String?
+  employee              CorporateEmployee? @relation(fields: [employeeId], references: [id])
+  recipientName         String?
+  recipientPhoneCipher  String?
+  recipientMasked       String?
+  message               String?
+  expiresAt             DateTime
+  redeemedById          String?
+  redeemedBy            User?              @relation("VoucherRedeemer", fields: [redeemedById], references: [id])
+  redeemedAt            DateTime?
+  membershipId          String?            @unique
+  membership            Membership?        @relation(fields: [membershipId], references: [id])
+  sponsorAcknowledgedAt DateTime?
+  revokedAt             DateTime?
+  revokeReason          String?
+  isDemo                Boolean            @default(false)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([orgId, status])
+  @@index([purchaserUserId])
+  @@index([employeeId])
+}
+
+/**
+ * ================================================================== Blood bank (M09, M20)
+ */
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum BloodComponent {
+  WHOLE_BLOOD
+  PRBC
+  FFP
+  PLATELETS
+  CRYO
+}
+
+enum BloodUnitStatus {
+  QUARANTINE
+  AVAILABLE
+  RESERVED
+  ISSUED
+  DISCARDED
+  EXPIRED
+}
+
+enum BloodRequestStatus {
+  SUBMITTED
+  ACCEPTED
+  ISSUED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum BloodAppointmentStatus {
+  BOOKED
+  CANCELLED
+  DONATED
+  DEFERRED
+  NO_SHOW
+}
+
+enum DonationKind {
+  WHOLE_BLOOD
+  APHERESIS
+}
+
+enum DonationTestStatus {
+  PENDING
+  CLEAR
+  REACTIVE
+}
+
+enum BloodDriveStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+/// Public profile and settings of a licensed blood centre.
+model BloodBankProfile {
+  orgId                  String       @id
+  org                    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  category               String       @default("PRIVATE")
+  open24x7               Boolean      @default(false)
+  hours                  String?
+  helpline               String?
+  componentSeparation    Boolean      @default(true)
+  apheresis              Boolean      @default(false)
+  slotMinutes            Int          @default(30)
+  donorsPerSlot          Int          @default(4)
+  openHour               Int          @default(9)
+  closeHour              Int          @default(17)
+  /// Processing charge per unit by component, in paise (set by the blood centre within NBTC limits; paid at the centre).
+  processingChargesPaise Json         @default("{}")
+  stockUpdatedAt         DateTime?
+  updatedAt              DateTime     @updatedAt
+}
+
+/// A member registered as a voluntary donor. Deferral reasons are confidential.
+model BloodDonor {
+  id                  String               @id @default(cuid())
+  userId              String               @unique
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  donorCode           String               @unique
+  bloodGroup          BloodGroup?
+  groupConfirmedAt    DateTime?
+  weightKg            Int
+  city                String
+  availableForAlerts  Boolean              @default(true)
+  consentAt           DateTime
+  screenedAt          DateTime?
+  screeningOutcome    String?
+  screeningUntil      DateTime?
+  screeningCipher     String?
+  deferredUntil       DateTime?
+  deferredPermanently Boolean              @default(false)
+  /// Encrypted; written by the blood centre only.
+  deferralCipher      String?
+  isDemo              Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  appointments        BloodAppointment[]
+  donations           BloodDonation[]
+  responses           BloodDonorResponse[]
+
+  @@index([city, bloodGroup])
+}
+
+model BloodDrive {
+  id              String             @id @default(cuid())
+  orgId           String
+  org             Organization       @relation(fields: [orgId], references: [id])
+  title           String
+  venue           String
+  city            String
+  organiser       String?
+  startsAt        DateTime
+  endsAt          DateTime
+  capacity        Int
+  campApprovalRef String
+  status          BloodDriveStatus   @default(DRAFT)
+  isDemo          Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  appointments    BloodAppointment[]
+  donations       BloodDonation[]
+
+  @@index([status, startsAt])
+}
+
+model BloodAppointment {
+  id          String                 @id @default(cuid())
+  code        String                 @unique
+  donorId     String
+  donor       BloodDonor             @relation(fields: [donorId], references: [id])
+  orgId       String
+  org         Organization           @relation(fields: [orgId], references: [id])
+  driveId     String?
+  drive       BloodDrive?            @relation(fields: [driveId], references: [id])
+  requestId   String?
+  request     BloodRequest?          @relation(fields: [requestId], references: [id])
+  startsAt    DateTime
+  kind        DonationKind           @default(WHOLE_BLOOD)
+  status      BloodAppointmentStatus @default(BOOKED)
+  cancelledAt DateTime?
+  isDemo      Boolean                @default(false)
+  createdAt   DateTime               @default(now())
+  donation    BloodDonation?
+
+  @@index([orgId, startsAt])
+  @@index([donorId, status])
+}
+
+/// One donation (bag). Test results are encrypted and visible only to the blood centre.
+model BloodDonation {
+  id             String             @id @default(cuid())
+  orgId          String
+  org            Organization       @relation(fields: [orgId], references: [id])
+  donorId        String
+  donor          BloodDonor         @relation(fields: [donorId], references: [id])
+  appointmentId  String?            @unique
+  appointment    BloodAppointment?  @relation(fields: [appointmentId], references: [id])
+  driveId        String?
+  drive          BloodDrive?        @relation(fields: [driveId], references: [id])
+  bagNumber      String
+  kind           DonationKind       @default(WHOLE_BLOOD)
+  volumeMl       Int
+  donatedAt      DateTime
+  testStatus     DonationTestStatus @default(PENDING)
+  testedAt       DateTime?
+  testsCipher    String?
+  testedByUserId String?
+  confirmedGroup BloodGroup?
+  isDemo         Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  units          BloodUnit[]
+
+  @@unique([orgId, bagNumber])
+  @@index([orgId, testStatus])
+}
+
+model BloodUnit {
+  id            String          @id @default(cuid())
+  orgId         String
+  org           Organization    @relation(fields: [orgId], references: [id])
+  donationId    String?
+  donation      BloodDonation?  @relation(fields: [donationId], references: [id])
+  unitNumber    String
+  bloodGroup    BloodGroup?
+  component     BloodComponent
+  volumeMl      Int
+  collectedAt   DateTime
+  expiresAt     DateTime
+  status        BloodUnitStatus @default(QUARANTINE)
+  requestId     String?
+  request       BloodRequest?   @relation(fields: [requestId], references: [id])
+  reservedAt    DateTime?
+  issuedAt      DateTime?
+  discardedAt   DateTime?
+  discardReason String?
+  isDemo        Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([orgId, unitNumber])
+  @@index([orgId, status, bloodGroup, component, expiresAt])
+}
+
+/// A request for blood for a named patient, sent to one blood centre. Patient details are encrypted.
+model BloodRequest {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  requesterId     String
+  requester       User                 @relation(fields: [requesterId], references: [id])
+  hospitalOrgId   String?
+  hospitalOrg     Organization?        @relation("BloodRequestHospital", fields: [hospitalOrgId], references: [id])
+  orgId           String
+  org             Organization         @relation("BloodRequestBank", fields: [orgId], references: [id])
+  patientCipher   String
+  patientInitials String
+  bloodGroup      BloodGroup
+  component       BloodComponent
+  units           Int
+  unitsReserved   Int                  @default(0)
+  city            String
+  neededBy        DateTime
+  urgency         String               @default("ROUTINE")
+  askDonors       Boolean              @default(false)
+  donorsAlerted   Int                  @default(0)
+  status          BloodRequestStatus   @default(SUBMITTED)
+  decisionNote    String?
+  acceptedAt      DateTime?
+  issuedAt        DateTime?
+  closedAt        DateTime?
+  isDemo          Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  reservedUnits   BloodUnit[]
+  responses       BloodDonorResponse[]
+  appointments    BloodAppointment[]
+
+  @@index([orgId, status])
+  @@index([requesterId, status])
+  @@index([city, status, bloodGroup])
+}
+
+/// A donor's answer to a request alert. Only the blood centre sees who offered.
+model BloodDonorResponse {
+  id          String       @id @default(cuid())
+  requestId   String
+  request     BloodRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  donorId     String
+  donor       BloodDonor   @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  willing     Boolean
+  alertedAt   DateTime?
+  respondedAt DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@unique([requestId, donorId])
+}
+
+/**
+ * ======================================================================
+ * BSquare — children's health with parental consent (Modules 14 and 24)
+ * No data without a guardian's consent; no automated diagnosis; schools see aggregates only.
+ * ====================================================================
+ */
+
+enum ChildConsentPurpose {
+  PROFILE
+  GROWTH_TRACKING
+  SCHOOL_SCREENING
+  SCHOOL_COMMUNICATIONS
+  EXPERT_SHARING
+}
+
+enum ChildScreeningKind {
+  GROWTH
+  VISION
+  HEARING
+  DENTAL
+  GENERAL
+}
+
+enum ChildScreeningOutcome {
+  NO_CONCERN
+  FOLLOW_UP_ADVISED
+  REFER_TO_SPECIALIST
+}
+
+enum GrowthSource {
+  PARENT
+  PROFESSIONAL
+  SCHOOL_CAMP
+}
+
+enum SchoolEnrolmentStatus {
+  INVITED
+  LINKED
+  DECLINED
+  WITHDRAWN
+}
+
+enum SchoolCampStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  DECLINED
+}
+
+enum CampAttendanceStatus {
+  PRESENT
+  ABSENT
+  EXCUSED
+}
+
+enum SafeguardingCategory {
+  PHYSICAL
+  EMOTIONAL
+  SEXUAL
+  NEGLECT
+  BULLYING
+  ONLINE
+  STAFF_CONDUCT
+  OTHER
+}
+
+enum SafeguardingStatus {
+  OPEN
+  ACKNOWLEDGED
+  REFERRED
+  CLOSED
+}
+
+/// A child's BSquare profile, held by a parent or lawful guardian. Identity lives on the family member entry.
+model BsqChild {
+  id             String       @id @default(cuid())
+  guardianUserId String
+  guardian       User         @relation(fields: [guardianUserId], references: [id], onDelete: Cascade)
+  familyMemberId String       @unique
+  familyMember   FamilyMember @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+  cardNumber     String       @unique
+  /// Rotating token in the child card's QR code, used for camp check-in. Never the child's details.
+  qrToken        String       @unique
+  relationship   String
+  closedAt       DateTime?
+  isDemo         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  consents   BsqConsent[]
+  growth     BsqGrowth[]
+  screenings BsqScreening[]
+  checklists BsqChecklist[]
+  wellness   BsqWellnessLog[]
+  enrolments SchoolEnrolment[]
+  shares     BsqShare[]
+
+  @@index([guardianUserId])
+}
+
+/// Verifiable parental consent, one row per purpose and grant. Withdrawal is a timestamp, never a delete.
+model BsqConsent {
+  id              String              @id @default(cuid())
+  childId         String
+  child           BsqChild            @relation(fields: [childId], references: [id], onDelete: Cascade)
+  purpose         ChildConsentPurpose
+  version         String
+  grantedByUserId String
+  relationship    String
+  grantedAt       DateTime            @default(now())
+  withdrawnAt     DateTime?
+
+  @@index([childId, purpose])
+}
+
+model BsqGrowth {
+  id               String       @id @default(cuid())
+  childId          String
+  child            BsqChild     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  measuredOn       DateTime
+  heightCm         Float?
+  weightKg         Float?
+  headCm           Float?
+  source           GrowthSource
+  recordedByUserId String
+  orgId            String?
+  screeningId      String?
+  /// Read by a qualified professional from IAP/WHO charts. HNW never computes percentiles.
+  heightPercentile Float?
+  weightPercentile Float?
+  bmiPercentile    Float?
+  percentileNote   String?
+  percentileById   String?
+  percentileAt     DateTime?
+  createdAt        DateTime     @default(now())
+
+  @@index([childId, measuredOn])
+}
+
+/// A screening recorded by a verified professional. Observations are encrypted; parents see it once released.
+model BsqScreening {
+  id               String                @id @default(cuid())
+  childId          String
+  child            BsqChild              @relation(fields: [childId], references: [id], onDelete: Cascade)
+  campId           String?
+  camp             SchoolCamp?           @relation(fields: [campId], references: [id])
+  orgId            String
+  org              Organization          @relation(fields: [orgId], references: [id])
+  professionalId   String?
+  kind             ChildScreeningKind
+  outcome          ChildScreeningOutcome
+  detailsEnc       String
+  recordedByUserId String
+  releasedAt       DateTime?
+  isDemo           Boolean               @default(false)
+  createdAt        DateTime              @default(now())
+
+  @@unique([campId, childId, kind])
+  @@index([childId])
+  @@index([orgId])
+}
+
+model BsqChecklist {
+  id          String   @id @default(cuid())
+  childId     String
+  child       BsqChild @relation(fields: [childId], references: [id], onDelete: Cascade)
+  band        String
+  answers     Json
+  completedAt DateTime @default(now())
+
+  @@index([childId])
+}
+
+model BsqWellnessLog {
+  id               String   @id @default(cuid())
+  childId          String
+  child            BsqChild @relation(fields: [childId], references: [id], onDelete: Cascade)
+  loggedOn         DateTime @db.Date
+  sleepHours       Float?
+  activeMinutes    Int?
+  screenMinutes    Int?
+  fruitVegServings Int?
+  updatedAt        DateTime @updatedAt
+
+  @@unique([childId, loggedOn])
+}
+
+model SchoolProfile {
+  orgId                 String       @id
+  org                   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  board                 String       @default("STATE")
+  udiseCode             String?
+  principalName         String       @default("")
+  safeguardingLeadName  String       @default("")
+  safeguardingLeadPhone String       @default("")
+  studentCount          Int?
+  updatedAt             DateTime     @updatedAt
+}
+
+/// A student on a school's roll, waiting for (or linked by) a parent. Guardian phone is kept as a hash and last 4 digits.
+model SchoolEnrolment {
+  id                 String                @id @default(cuid())
+  orgId              String
+  org                Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  studentRef         String
+  studentName        String
+  classSection       String
+  guardianPhoneHash  String
+  guardianPhoneLast4 String
+  inviteCode         String                @unique
+  inviteExpiresAt    DateTime
+  status             SchoolEnrolmentStatus @default(INVITED)
+  childId            String?
+  child              BsqChild?             @relation(fields: [childId], references: [id])
+  linkedAt           DateTime?
+  isDemo             Boolean               @default(false)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  attendance BsqCampAttendance[]
+
+  @@unique([orgId, studentRef])
+  @@index([childId])
+}
+
+model SchoolCamp {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  schoolOrgId     String
+  school          Organization         @relation("CampSchool", fields: [schoolOrgId], references: [id])
+  providerOrgId   String
+  provider        Organization         @relation("CampProvider", fields: [providerOrgId], references: [id])
+  title           String
+  date            DateTime
+  kinds           ChildScreeningKind[]
+  classes         String[]
+  notes           String?
+  status          SchoolCampStatus     @default(REQUESTED)
+  decidedAt       DateTime?
+  decisionNote    String?
+  completedAt     DateTime?
+  createdByUserId String
+  isDemo          Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+
+  attendance BsqCampAttendance[]
+  screenings BsqScreening[]
+
+  @@index([schoolOrgId, date])
+  @@index([providerOrgId, status])
+}
+
+model BsqCampAttendance {
+  id             String               @id @default(cuid())
+  campId         String
+  camp           SchoolCamp           @relation(fields: [campId], references: [id], onDelete: Cascade)
+  enrolmentId    String
+  enrolment      SchoolEnrolment      @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  status         CampAttendanceStatus
+  markedByUserId String
+  markedAt       DateTime             @default(now())
+
+  @@unique([campId, enrolmentId])
+}
+
+model SchoolNotice {
+  id              String       @id @default(cuid())
+  orgId           String
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title           String
+  body            String
+  kind            String       @default("GENERAL")
+  eventOn         DateTime?
+  classes         String[]
+  createdByUserId String
+  isDemo          Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+
+  @@index([orgId, createdAt])
+}
+
+/// A child-safeguarding concern. Details and the case history are encrypted; HNW safeguarding staff and the school's lead see it.
+model SafeguardingConcern {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  orgId           String?
+  org             Organization?        @relation(fields: [orgId], references: [id])
+  reporterUserId  String
+  category        SafeguardingCategory
+  detailsEnc      String
+  historyEnc      String
+  immediateDanger Boolean              @default(false)
+  status          SafeguardingStatus   @default(OPEN)
+  referredTo      String?
+  isDemo          Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([orgId, status])
+  @@index([status])
+}
+
+/// A short-lived code a parent gives a chosen expert to view the child's BSquare summary. Only the hash is kept.
+model BsqShare {
+  id        String    @id @default(cuid())
+  childId   String
+  child     BsqChild  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  viewCount Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([childId])
+}
+
+/**
+ * ===================================================================== Module 13 — Fitness & lifestyle
+ */
+
+/// One per member. Readiness answers are encrypted; any "yes" keeps the plan light until a doctor agrees.
+model WellnessProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  heightCm        Float
+  activityLevel   String
+  goal            String
+  diet            String    @default("VEG")
+  readinessCipher String
+  readiness       String
+  fitnessCipher   String?
+  nutritionCipher String?
+  targetKg        Float?
+  targetDate      DateTime?
+  assessedAt      DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model BodyMeasurement {
+  id         String   @id @default(cuid())
+  userId     String
+  measuredOn DateTime
+  weightKg   Float
+  waistCm    Float?
+  source     String   @default("MANUAL")
+  createdAt  DateTime @default(now())
+
+  @@index([userId, measuredOn])
+}
+
+model WorkoutLog {
+  id        String   @id @default(cuid())
+  userId    String
+  loggedOn  DateTime
+  type      String
+  minutes   Int
+  intensity String
+  steps     Int?
+  note      String?
+  source    String   @default("MANUAL")
+  createdAt DateTime @default(now())
+
+  @@index([userId, loggedOn])
+}
+
+model SleepLog {
+  id        String   @id @default(cuid())
+  userId    String
+  sleptOn   DateTime
+  hours     Float
+  quality   Int
+  bedtime   String?
+  source    String   @default("MANUAL")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, sleptOn, source])
+  @@index([userId, sleptOn])
+}
+
+/// Mood check-ins and PHQ-4 screens. Answers and notes are encrypted; only the member sees them.
+model MoodEntry {
+  id         String   @id @default(cuid())
+  userId     String
+  kind       String
+  loggedOn   DateTime
+  mood       Int?
+  score      Int?
+  band       String?
+  crisis     Boolean  @default(false)
+  dataCipher String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, loggedOn])
+}
+
+model MindfulSession {
+  id        String   @id @default(cuid())
+  userId    String
+  slug      String
+  minutes   Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model WearableLink {
+  id             String    @id @default(cuid())
+  userId         String
+  provider       String
+  scopes         String[]
+  status         String    @default("CONNECTED")
+  lastSyncAt     DateTime?
+  connectedAt    DateTime  @default(now())
+  disconnectedAt DateTime?
+
+  @@unique([userId, provider])
+}
+
+model WellnessChallenge {
+  id           String                 @id @default(cuid())
+  slug         String                 @unique
+  title        String
+  description  String
+  metric       String
+  target       Int
+  startsOn     DateTime
+  endsOn       DateTime
+  status       String                 @default("ACTIVE")
+  isDemo       Boolean                @default(false)
+  createdAt    DateTime               @default(now())
+  participants ChallengeParticipant[]
+}
+
+model ChallengeParticipant {
+  id          String            @id @default(cuid())
+  challengeId String
+  challenge   WellnessChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  userId      String
+  joinedAt    DateTime          @default(now())
+  leftAt      DateTime?
+  completedAt DateTime?
+
+  @@unique([challengeId, userId])
+}
+
+/// Sample travel and wellness offers. Not bookable: members register interest only.
+model LifestyleOffer {
+  id        String          @id @default(cuid())
+  slug      String          @unique
+  kind      String
+  title     String
+  partner   String
+  city      String
+  summary   String
+  priceFrom Int?
+  perks     String[]
+  image     String?
+  active    Boolean         @default(true)
+  isDemo    Boolean         @default(false)
+  createdAt DateTime        @default(now())
+  interests OfferInterest[]
+}
+
+model OfferInterest {
+  id          String         @id @default(cuid())
+  offerId     String
+  offer       LifestyleOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  userId      String
+  travelMonth String?
+  guests      Int            @default(1)
+  note        String?
+  status      String         @default("NEW")
+  createdAt   DateTime       @default(now())
+
+  @@unique([offerId, userId])
+}
+
+/**
+ * ===================================================================== Module 15 — Community
+ */
+
+model CommunityGroup {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  topic       String
+  description String
+  rules       String[]
+  image       String?
+  moderated   Boolean         @default(true)
+  isDemo      Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  members     GroupMember[]
+  posts       CommunityPost[]
+}
+
+model GroupMember {
+  id       String         @id @default(cuid())
+  groupId  String
+  group    CommunityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  joinedAt DateTime       @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model CommunityPost {
+  id             String             @id @default(cuid())
+  code           String             @unique
+  groupId        String
+  group          CommunityGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  authorId       String
+  anonymous      Boolean            @default(false)
+  alias          String?
+  title          String
+  body           String
+  status         String             @default("VISIBLE")
+  cureClaim      Boolean            @default(false)
+  helpfulCount   Int                @default(0)
+  commentCount   Int                @default(0)
+  reportCount    Int                @default(0)
+  moderatedById  String?
+  moderationNote String?
+  isDemo         Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  comments       CommunityComment[]
+  reactions      PostReaction[]
+  reports        PostReport[]
+
+  @@index([groupId, status, createdAt])
+  @@index([authorId])
+}
+
+model CommunityComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  anonymous Boolean       @default(false)
+  alias     String?
+  body      String
+  status    String        @default("VISIBLE")
+  isDemo    Boolean       @default(false)
+  createdAt DateTime      @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model PostReaction {
+  id        String        @id @default(cuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, userId])
+}
+
+model PostReport {
+  id         String        @id @default(cuid())
+  postId     String
+  post       CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporterId String
+  reason     String
+  detail     String?
+  resolvedAt DateTime?
+  createdAt  DateTime      @default(now())
+
+  @@unique([postId, reporterId])
+}
+
+/// A member's ticket for a published community event (SiteContent kind EVENT).
+model EventTicket {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  contentId   String
+  userId      String
+  enquiryId   String?
+  attendees   Int       @default(1)
+  status      String    @default("CONFIRMED")
+  checkedInAt DateTime?
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([contentId, userId])
+  @@index([userId])
+}
+
+model VolunteerOpportunity {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  title       String
+  organiser   String
+  city        String
+  startsAt    DateTime
+  description String
+  skills      String[]
+  slots       Int
+  isDemo      Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  signups     VolunteerSignup[]
+}
+
+model VolunteerSignup {
+  id            String               @id @default(cuid())
+  opportunityId String
+  opportunity   VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  userId        String
+  skill         String
+  hours         Int
+  note          String?
+  /// Clinical roles stay PENDING_VERIFICATION until a verified professional registration is found.
+  status        String               @default("CONFIRMED")
+  cancelledAt   DateTime?
+  createdAt     DateTime             @default(now())
+
+  @@unique([opportunityId, userId])
+}
+
+/// Safety reports from members. Details are encrypted and seen only by platform admins and support.
+model SafetyReport {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  userId       String?
+  category     String
+  detailCipher String
+  status       String    @default("OPEN")
+  updates      Json      @default("[]")
+  handledById  String?
+  closedAt     DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+/**
+ * ================================================================== Module 12 / 22 — wealth & financial partners
+ * HNW is a marketplace and education layer: regulated decisions are made by the licensed partner. HNW never holds
+ * loan money, premiums or investments. Applicant and claim details are encrypted and shared only with the partner
+ * the member chose. Amounts are paise (Float keeps large loan amounts exact).
+ */
+
+model FinancePartnerProfile {
+  orgId            String       @id
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind             String
+  regulator        String
+  registrationNo   String
+  grievanceOfficer String
+  grievanceEmail   String
+  grievancePhone   String
+  website          String?
+  about            String?
+  updatedAt        DateTime     @updatedAt
+}
+
+model FinancialProduct {
+  id           String               @id @default(cuid())
+  code         String               @unique
+  orgId        String
+  org          Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  category     String
+  subtype      String
+  name         String
+  summary      String
+  details      Json
+  minRateBps   Int?
+  maxRateBps   Int?
+  status       String               @default("DRAFT") // DRAFT | PENDING_REVIEW | LIVE | PAUSED | REJECTED
+  reviewNote   String?
+  submittedAt  DateTime?
+  liveAt       DateTime?
+  isDemo       Boolean              @default(false)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  applications FinanceApplication[]
+
+  @@index([status, category])
+  @@index([orgId])
+}
+
+model FinanceProfile {
+  userId    String   @id
+  cipher    String
+  updatedAt DateTime @updatedAt
+}
+
+model FinanceApplication {
+  id             String            @id @default(cuid())
+  code           String            @unique
+  userId         String
+  orgId          String
+  productId      String
+  product        FinancialProduct  @relation(fields: [productId], references: [id])
+  category       String
+  status         String            @default("SUBMITTED")
+  cipher         String
+  healthCipher   String?
+  amountPaise    Float?
+  tenureMonths   Int?
+  offer          Json?
+  completion     Json?
+  history        Json              @default("[]")
+  offerExpiresAt DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  documents      FinanceDocument[]
+
+  @@index([userId, createdAt])
+  @@index([orgId, status])
+}
+
+model FinanceDocument {
+  id            String             @id @default(cuid())
+  applicationId String
+  application   FinanceApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  kind          String
+  fileId        String
+  status        String             @default("UPLOADED")
+  note          String?
+  createdAt     DateTime           @default(now())
+
+  @@index([applicationId])
+}
+
+model FinanceLead {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userId    String
+  orgId     String
+  productId String
+  status    String   @default("NEW")
+  cipher    String
+  note      String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId, status])
+  @@index([userId])
+}
+
+model InsurancePolicy {
+  id            String           @id @default(cuid())
+  userId        String
+  orgId         String?
+  applicationId String?          @unique
+  source        String // HNW | EXTERNAL
+  kind          String
+  status        String           @default("ACTIVE")
+  cipher        String
+  startDate     DateTime
+  endDate       DateTime
+  createdAt     DateTime         @default(now())
+  claims        InsuranceClaim[]
+
+  @@index([userId])
+  @@index([orgId])
+}
+
+model InsuranceClaim {
+  id            String          @id @default(cuid())
+  code          String          @unique
+  userId        String
+  policyId      String
+  policy        InsurancePolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  orgId         String
+  type          String
+  status        String          @default("INTIMATED")
+  cipher        String
+  claimedPaise  Float
+  approvedPaise Float?
+  history       Json            @default("[]")
+  clockFrom     DateTime        @default(now())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([orgId, status])
+  @@index([userId])
+}
+
+model SavingsGoal {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  kind        String
+  targetPaise Float
+  savedPaise  Float    @default(0)
+  targetDate  DateTime
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model AdvisorBooking {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  userId        String
+  orgId         String
+  productId     String
+  status        String    @default("REQUESTED")
+  cipher        String
+  preferredDate DateTime
+  preferredSlot String
+  scheduledAt   DateTime?
+  note          String?
+  history       Json      @default("[]")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([orgId, status])
+  @@index([userId])
+}
+
+model FinanceEvent {
+  id            String   @id @default(cuid())
+  userId        String
+  orgId         String
+  kind          String
+  amountPaise   Float
+  reference     String
+  applicationId String?
+  policyId      String?
+  claimId       String?
+  at            DateTime @default(now())
+
+  @@index([userId, at])
+  @@index([orgId, at])
+}
