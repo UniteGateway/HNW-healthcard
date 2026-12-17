@@ -3556,3 +3556,324 @@ model BsqShare {
 
   @@index([childId])
 }
+
+/**
+ * ===================================================================== Module 13 — Fitness & lifestyle
+ */
+
+/// One per member. Readiness answers are encrypted; any "yes" keeps the plan light until a doctor agrees.
+model WellnessProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  heightCm        Float
+  activityLevel   String
+  goal            String
+  diet            String    @default("VEG")
+  readinessCipher String
+  readiness       String
+  fitnessCipher   String?
+  nutritionCipher String?
+  targetKg        Float?
+  targetDate      DateTime?
+  assessedAt      DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model BodyMeasurement {
+  id         String   @id @default(cuid())
+  userId     String
+  measuredOn DateTime
+  weightKg   Float
+  waistCm    Float?
+  source     String   @default("MANUAL")
+  createdAt  DateTime @default(now())
+
+  @@index([userId, measuredOn])
+}
+
+model WorkoutLog {
+  id        String   @id @default(cuid())
+  userId    String
+  loggedOn  DateTime
+  type      String
+  minutes   Int
+  intensity String
+  steps     Int?
+  note      String?
+  source    String   @default("MANUAL")
+  createdAt DateTime @default(now())
+
+  @@index([userId, loggedOn])
+}
+
+model SleepLog {
+  id        String   @id @default(cuid())
+  userId    String
+  sleptOn   DateTime
+  hours     Float
+  quality   Int
+  bedtime   String?
+  source    String   @default("MANUAL")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, sleptOn, source])
+  @@index([userId, sleptOn])
+}
+
+/// Mood check-ins and PHQ-4 screens. Answers and notes are encrypted; only the member sees them.
+model MoodEntry {
+  id         String   @id @default(cuid())
+  userId     String
+  kind       String
+  loggedOn   DateTime
+  mood       Int?
+  score      Int?
+  band       String?
+  crisis     Boolean  @default(false)
+  dataCipher String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, loggedOn])
+}
+
+model MindfulSession {
+  id        String   @id @default(cuid())
+  userId    String
+  slug      String
+  minutes   Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model WearableLink {
+  id             String    @id @default(cuid())
+  userId         String
+  provider       String
+  scopes         String[]
+  status         String    @default("CONNECTED")
+  lastSyncAt     DateTime?
+  connectedAt    DateTime  @default(now())
+  disconnectedAt DateTime?
+
+  @@unique([userId, provider])
+}
+
+model WellnessChallenge {
+  id           String                 @id @default(cuid())
+  slug         String                 @unique
+  title        String
+  description  String
+  metric       String
+  target       Int
+  startsOn     DateTime
+  endsOn       DateTime
+  status       String                 @default("ACTIVE")
+  isDemo       Boolean                @default(false)
+  createdAt    DateTime               @default(now())
+  participants ChallengeParticipant[]
+}
+
+model ChallengeParticipant {
+  id          String            @id @default(cuid())
+  challengeId String
+  challenge   WellnessChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  userId      String
+  joinedAt    DateTime          @default(now())
+  leftAt      DateTime?
+  completedAt DateTime?
+
+  @@unique([challengeId, userId])
+}
+
+/// Sample travel and wellness offers. Not bookable: members register interest only.
+model LifestyleOffer {
+  id        String          @id @default(cuid())
+  slug      String          @unique
+  kind      String
+  title     String
+  partner   String
+  city      String
+  summary   String
+  priceFrom Int?
+  perks     String[]
+  image     String?
+  active    Boolean         @default(true)
+  isDemo    Boolean         @default(false)
+  createdAt DateTime        @default(now())
+  interests OfferInterest[]
+}
+
+model OfferInterest {
+  id          String         @id @default(cuid())
+  offerId     String
+  offer       LifestyleOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  userId      String
+  travelMonth String?
+  guests      Int            @default(1)
+  note        String?
+  status      String         @default("NEW")
+  createdAt   DateTime       @default(now())
+
+  @@unique([offerId, userId])
+}
+
+/**
+ * ===================================================================== Module 15 — Community
+ */
+
+model CommunityGroup {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  topic       String
+  description String
+  rules       String[]
+  image       String?
+  moderated   Boolean         @default(true)
+  isDemo      Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  members     GroupMember[]
+  posts       CommunityPost[]
+}
+
+model GroupMember {
+  id       String         @id @default(cuid())
+  groupId  String
+  group    CommunityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  joinedAt DateTime       @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model CommunityPost {
+  id             String             @id @default(cuid())
+  code           String             @unique
+  groupId        String
+  group          CommunityGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  authorId       String
+  anonymous      Boolean            @default(false)
+  alias          String?
+  title          String
+  body           String
+  status         String             @default("VISIBLE")
+  cureClaim      Boolean            @default(false)
+  helpfulCount   Int                @default(0)
+  commentCount   Int                @default(0)
+  reportCount    Int                @default(0)
+  moderatedById  String?
+  moderationNote String?
+  isDemo         Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  comments       CommunityComment[]
+  reactions      PostReaction[]
+  reports        PostReport[]
+
+  @@index([groupId, status, createdAt])
+  @@index([authorId])
+}
+
+model CommunityComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  anonymous Boolean       @default(false)
+  alias     String?
+  body      String
+  status    String        @default("VISIBLE")
+  isDemo    Boolean       @default(false)
+  createdAt DateTime      @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model PostReaction {
+  id        String        @id @default(cuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, userId])
+}
+
+model PostReport {
+  id         String        @id @default(cuid())
+  postId     String
+  post       CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporterId String
+  reason     String
+  detail     String?
+  resolvedAt DateTime?
+  createdAt  DateTime      @default(now())
+
+  @@unique([postId, reporterId])
+}
+
+/// A member's ticket for a published community event (SiteContent kind EVENT).
+model EventTicket {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  contentId   String
+  userId      String
+  enquiryId   String?
+  attendees   Int       @default(1)
+  status      String    @default("CONFIRMED")
+  checkedInAt DateTime?
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([contentId, userId])
+  @@index([userId])
+}
+
+model VolunteerOpportunity {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  title       String
+  organiser   String
+  city        String
+  startsAt    DateTime
+  description String
+  skills      String[]
+  slots       Int
+  isDemo      Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  signups     VolunteerSignup[]
+}
+
+model VolunteerSignup {
+  id            String               @id @default(cuid())
+  opportunityId String
+  opportunity   VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  userId        String
+  skill         String
+  hours         Int
+  note          String?
+  /// Clinical roles stay PENDING_VERIFICATION until a verified professional registration is found.
+  status        String               @default("CONFIRMED")
+  cancelledAt   DateTime?
+  createdAt     DateTime             @default(now())
+
+  @@unique([opportunityId, userId])
+}
+
+/// Safety reports from members. Details are encrypted and seen only by platform admins and support.
+model SafetyReport {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  userId       String?
+  category     String
+  detailCipher String
+  status       String    @default("OPEN")
+  updates      Json      @default("[]")
+  handledById  String?
+  closedAt     DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+}

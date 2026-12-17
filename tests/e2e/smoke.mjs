@@ -1248,6 +1248,124 @@ console.log('BSquare & schools (M14, M24)');
   for (const s of [m, sch, tch, hosp, doc, sup, adm]) ok(s.errors.length === 0, `no browser errors (${s.errors.slice(0, 2).join(' | ') || 'none'})`);
 }
 
+// ---------------- Fitness & lifestyle (M13) and Community (M15)
+console.log('Wellness & community');
+{
+  const wm = await session('member@hnw-demo.example');
+  const W = [
+    ['/wellness', 'This week', 'Wellness home'], ['/wellness/fitness-assessment', 'Health check before activity', 'Fitness assessment'],
+    ['/wellness/fitness-plan', 'Your week', 'Fitness plan'], ['/wellness/workout-tracker', 'Active minutes per week', 'Workout tracker'],
+    ['/wellness/bmi-trends', 'BMI bands for Indian adults', 'BMI trends'], ['/wellness/weight-management', 'Habits that help', 'Weight goal'],
+    ['/wellness/nutrition-assessment', 'Your usual week', 'Nutrition check'], ['/wellness/meal-plan', 'A sample vegetarian day', 'Meal plan'],
+    ['/wellness/dietitian-booking', 'Talk to a doctor online', 'Dietitian'], ['/wellness/sleep-dashboard', 'Average (14 nights)', 'Sleep'],
+    ['/wellness/mental-wellness', 'Two-minute self-check', 'Mental wellness'], ['/wellness/meditation', 'Box breathing', 'Meditation'],
+    ['/wellness/wearables', 'Test device (sample data)', 'Wearables'], ['/wellness/challenges', 'December step-up (Sample)', 'Challenges'],
+    ['/wellness/travel-offers', 'Sahyadri yoga retreat', 'Retreats'], ['/wellness/hotels', 'Business hotel near hospitals', 'Hotels'],
+  ];
+  for (const [p, t, n] of W) await visit(wm, p, t, n);
+
+  // Workout round trip through the form.
+  await wm.page.goto(`${BASE}/wellness/workout-tracker`);
+  await wm.page.getByLabel('Minutes').fill('25');
+  await wm.page.getByLabel('Steps (optional)').fill('3210');
+  await wm.page.getByRole('button', { name: 'Save' }).click();
+  await wm.page.getByText('Saved. Nice work!').waitFor({ timeout: 10000 }).then(() => ok(true, 'Workout saved from the form'), () => ok(false, 'Workout saved from the form'));
+  const wl = await (await wm.page.request.get(`${BASE}/api/wellness/workouts`)).json();
+  const mine = wl.items.find((w) => w.steps === 3210);
+  ok(!!mine, 'Workout appears in history');
+  if (mine) await wm.page.request.delete(`${BASE}/api/wellness/workouts/${mine.id}`);
+
+  // Unsafe goal is refused in the UI.
+  await wm.page.goto(`${BASE}/wellness/weight-management`);
+  await wm.page.getByLabel('Target weight (kg)').fill('60');
+  await wm.page.getByLabel('By').fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
+  await wm.page.getByRole('button', { name: 'Save goal' }).click();
+  await wm.page.getByText(/safe pace|below a healthy weight/).first().waitFor({ timeout: 10000 }).then(() => ok(true, 'Unsafe weight goal refused'), () => ok(false, 'Unsafe weight goal refused'));
+
+  // Self-check with the self-harm answer shows crisis help.
+  await wm.page.goto(`${BASE}/wellness/mental-wellness`);
+  for (const t of ['Feeling nervous, anxious or on edge', 'Not being able to stop or control worrying', 'Little interest or pleasure in doing things', 'Feeling down, depressed or hopeless']) {
+    await wm.page.getByRole('group', { name: t }).getByText('Several days').click();
+  }
+  await wm.page.getByRole('group', { name: /better off dead/ }).getByText('Yes').click();
+  await wm.page.getByRole('button', { name: 'See result' }).click();
+  await wm.page.getByText('Please reach out now').waitFor({ timeout: 10000 }).then(() => ok(true, 'Self-harm answer shows crisis help'), () => ok(false, 'Self-harm answer shows crisis help'));
+
+  // Wearable test device connect, sync, disconnect.
+  await wm.page.goto(`${BASE}/wellness/wearables`);
+  await wm.page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await wm.page.getByLabel(/I agree that HNW may read/).check();
+  await wm.page.getByRole('dialog').getByRole('button', { name: 'Connect' }).click();
+  await wm.page.getByRole('button', { name: 'Sync now' }).click();
+  await wm.page.getByText(/Imported 7 days of activity/).waitFor({ timeout: 10000 }).then(() => ok(true, 'Test device sync imports sample data'), () => ok(false, 'Test device sync imports sample data'));
+  await wm.page.getByRole('button', { name: 'Disconnect & delete data' }).click();
+  await wm.page.getByRole('button', { name: 'Connect', exact: true }).waitFor({ timeout: 10000 }).then(() => ok(true, 'Device disconnected'), () => ok(false, 'Device disconnected'));
+  ok(wm.errors.length === 0, `Wellness pages: no console errors (${wm.errors.slice(0, 2).join(' | ')})`);
+
+  // ---- Community
+  const C = [
+    ['/community', 'Latest discussions', 'Community home'], ['/community/groups', 'Morning walkers (Sample)', 'Groups'],
+    ['/community/discussion-feed', 'Ragi dosa that my kids actually eat', 'Discussion feed'], ['/community/create-post', 'Start a discussion', 'Create post'],
+    ['/community/events', 'Free blood pressure', 'Events'], ['/community/health-camp-registration', 'Before you go', 'Health camps'],
+    ['/community/event-ticket', 'All tickets', 'Event tickets'], ['/community/volunteering', 'Blood pressure camp volunteers', 'Volunteering'],
+    ['/community/csr', 'Talk to us about CSR', 'CSR'], ['/community/adoption-information', 'HNW does not arrange adoptions', 'Adoption information'],
+    ['/community/safety-reporting', 'Report a concern', 'Safety reporting'],
+  ];
+  for (const [p, t, n] of C) await visit(wm, p, t, n);
+  await visit(wm, '/community/post-details?code=P000003', 'Ragi dosa that my kids actually eat', 'Post details');
+
+  // Contact details are blocked live; a clean post goes through and is then deleted.
+  await wm.page.goto(`${BASE}/community/create-post?group=morning-walkers`);
+  await wm.page.getByLabel('Title').fill('E2E evening walk tips');
+  await wm.page.getByLabel(/What would you like/).fill('Call me on 98765 43210 for a walk');
+  await wm.page.getByText(/remove phone numbers/).waitFor({ timeout: 5000 }).then(() => ok(true, 'Phone number blocked before posting'), () => ok(false, 'Phone number blocked before posting'));
+  await wm.page.getByLabel(/What would you like/).fill('Walking after dinner with family helps me stay consistent. What works for you?');
+  await wm.page.getByLabel(/follow the community guidelines/).check();
+  await wm.page.getByRole('button', { name: 'Post', exact: true }).click();
+  await wm.page.getByText('Posted. Thanks for sharing.').waitFor({ timeout: 10000 }).then(() => ok(true, 'Post created'), () => ok(false, 'Post created'));
+  await wm.page.getByText('View your post').click();
+  await wm.page.getByRole('button', { name: 'Delete' }).click();
+  await wm.page.waitForURL(/discussion-feed/, { timeout: 10000 }).then(() => ok(true, 'Own post deleted'), () => ok(false, 'Own post deleted'));
+
+  // Event registration and cancellation.
+  const evs = await (await wm.page.request.get(`${BASE}/api/community/events?camps=1`)).json();
+  const camp = evs.find((e) => !e.past && !e.ticket && (!e.capacity || e.taken < e.capacity));
+  if (camp) {
+    await wm.page.goto(`${BASE}/community/health-camp-registration`);
+    await wm.page.locator('div').filter({ hasText: camp.title }).getByRole('button', { name: 'Register' }).last().click();
+    await wm.page.getByLabel(/Share my name, email and phone/).check();
+    await wm.page.getByRole('button', { name: 'Confirm' }).click();
+    await wm.page.getByRole('dialog').getByRole('link', { name: 'View ticket' }).click();
+    await wm.page.getByRole('img', { name: /Ticket QR code TKT-/ }).waitFor({ timeout: 10000 }).then(() => ok(true, 'Ticket QR shown'), () => ok(false, 'Ticket QR shown'));
+    await wm.page.getByRole('button', { name: 'Cancel and free my place' }).click();
+    await wm.page.getByText('Cancelled').first().waitFor({ timeout: 10000 }).then(() => ok(true, 'Ticket cancelled'), () => ok(false, 'Ticket cancelled'));
+  } else ok(true, 'Event registration skipped: no open camp');
+
+  // Outsiders can't use moderation.
+  const asMember = await wm.page.request.get(`${BASE}/api/admin/community/moderation`);
+  ok(asMember.status() === 403, 'Members are refused the moderation queue');
+  ok(wm.errors.length === 0, `Community pages: no console errors (${wm.errors.slice(0, 2).join(' | ')})`);
+  await wm.ctx.close();
+
+  const sup = await session('support@hnw-demo.example');
+  await visit(sup, '/admin/community', 'Community moderation', 'Admin community moderation');
+  const sw = await sup.page.request.get(`${BASE}/api/admin/wellness/challenges`);
+  ok(sw.status() === 403, 'Support agents are refused wellness challenge admin');
+  await sup.ctx.close();
+  const adm = await session('admin@hnw-demo.example');
+  await visit(adm, '/admin/wellness', 'December step-up (Sample)', 'Admin wellness challenges');
+  await adm.ctx.close();
+  const mobw = await session('member@hnw-demo.example');
+  await mobw.page.setViewportSize({ width: 390, height: 844 });
+  for (const p of ['/wellness', '/wellness/bmi-trends', '/wellness/mental-wellness', '/community/discussion-feed', '/community/post-details?code=P000003']) {
+    await mobw.page.goto(`${BASE}${p}`);
+    await mobw.page.waitForLoadState('networkidle');
+    const over = await mobw.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(over <= 1, `no horizontal overflow on mobile ${p} (${over}px)`);
+  }
+  await mobw.ctx.close();
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

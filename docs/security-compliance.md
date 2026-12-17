@@ -103,3 +103,12 @@
 * Patient details on requests are encrypted and shown only to the requester and the blood centre; each view by the centre is logged, and support staff see neither patients nor the donors who offered to help. Donor alerts are anonymous.
 * Donor screening answers and test results are encrypted. Results are visible only to the testing centre's staff (never support or HNW admins) and each view is logged. A reactive result discards the units, defers the donor and sends only a confidential "please contact the centre" notice.
 * Donor registration records a BLOOD_DONOR consent; donors can switch off alerts at any time.
+
+## Wellness and community
+* Wellness tools are for adults; readiness answers, fitness numbers, nutrition answers, mood notes and PHQ-4 self-checks are encrypted and visible only to the member. Nothing is shared with employers, insurers or financial partners, and none of it is used for recommendations or advertising.
+* The self-check is a screening aid, not a diagnosis. A self-harm answer always shows Tele-MANAS 14416 and 112, whatever the score.
+* Wearable data is read only after the member ticks consent for the chosen data types (recorded as a WEARABLE_DATA consent); disconnecting can delete everything imported. Only a clearly labelled test device works until real integrations are approved.
+* Community posts and replies can't contain phone numbers or emails, or buy or sell medicines; cure claims carry a reminder and enter the moderation queue. Anonymous posts show a stable nickname and never the author's name or ID. Three reports, or one self-harm report, hide a post until a moderator decides; removals notify the author with the reason.
+* Safety reports are encrypted, seen only by support and admins (each list view is logged), can be anonymous with no link to the account, and child-safety reports can't be closed without a recorded referral to Childline 1098, the police or the Child Welfare Committee.
+* Adoption pages give information and links to CARA, Childline and district units only; HNW never matches children or passes on their details.
+* Account deletion removes wellness logs, devices, group memberships and volunteer sign-ups, and marks the person's posts and replies removed.

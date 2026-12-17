@@ -393,8 +393,23 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** invitation codes and notices are in-app only until SMS and email providers are connected; camp-day card scanning uses typed codes (no camera scanner yet); expiry of invitations and share codes is checked on read; growth charts show the child's own measurements without reference curves; legal review against DPDP rules for children's data (verifiable parental consent), POCSO and state school-health guidelines is needed. Each E2E run adds one sample student, one cancelled camp and one notice at the Pune sample school.
 
+## 3r. Milestone report — Fitness & lifestyle (Module 13), Community (Module 15) and admin moderation
+**Completed screens (28 newly working, 392 of 469 total now implemented, 12 partial):** all 16 Module 13 screens (wellness home, fitness assessment, fitness plan, workout tracker, BMI trends, nutrition check, meal plan, dietitian routes, weight goal, wearables, sleep, mental wellness, meditation, challenges, retreats, hotels) and all 12 Module 15 screens (community home, groups, discussions, post details, new post, events, health camps, tickets, volunteering, CSR, adoption information, safety reporting), plus admin Community moderation and Wellness challenges.
+
+**Functional APIs:** see `docs/api-specification.md` — 31 wellness and 25 community routes, with admin moderation, safety and challenge routes.
+
+**Database changes:** migration `wellness_community` (additive, 21 tables).
+
+**Demo data:** six sample peer groups with nine posts, four challenges, six sample offers, three volunteering opportunities, and the demo member's two-month wellness history (assessment, weigh-ins, workouts, sleep, mood and meditation).
+
+**Rules enforced:** adults only; any readiness "yes" keeps the plan light; weight goals no faster than 1 kg a week and never below BMI 18.5; wellness logs and self-checks encrypted and private; crisis help on every self-harm answer; wearables need consent and can delete their data; challenges award badges only; offers are sample and interest-only; posts can't carry contact details or sell medicines; three reports or one self-harm report hide a post; event tickets share capacity with website sign-ups; clinical volunteers wait for a verified registration; safety reports are encrypted, can be anonymous and child-safety ones need a recorded referral before closing; adoption is information only.
+
+**Tests:** 257 API integration tests (18 new), 155 domain unit tests (11 new) and 50 new E2E checks.
+
+**Known gaps:** real wearable integrations, travel and hotel partners, and event check-in scanning aren't built; HNW has no dietitian network of its own yet; clinical review of the wellness content and the mental-health flow is needed. Each E2E run adds one deleted post, one cancelled ticket and one self-check (with crisis help shown) for the demo member.
+
 ## 4. Next implementation tasks
-1. Phase 3: wellness (13), community (15), wealth and financial partners (12 and 22) and health kiosks (25); then Phase 4 AI & IoT (27).
+1. Phase 3: wealth and financial partners (12 and 22) and health kiosks (25); then Phase 4 AI & IoT (27).
 2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -402,4 +417,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, BSquare children's health and the school dashboard, and the shared foundation are implemented and verified; 93 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, BSquare children's health and the school dashboard, fitness & lifestyle, community, and the shared foundation are implemented and verified; 65 screens are still planned.

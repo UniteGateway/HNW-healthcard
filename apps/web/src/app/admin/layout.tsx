@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
   Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
-  Building2, Droplet, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
+  Building2, Droplet, MessagesSquare, Trophy, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
 import { ROLE_LABEL, can, type AdminPermission } from '@hnw/validation';
@@ -57,6 +57,8 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
   ] },
   { title: 'Trust & safety', items: [
     { href: '/admin/fraud-monitoring', label: 'Fraud monitoring', icon: ShieldAlert, perm: 'fraud.review' },
+    { href: '/admin/community', label: 'Community moderation', icon: MessagesSquare, perm: 'community.moderate' },
+    { href: '/admin/wellness', label: 'Wellness challenges', icon: Trophy, perm: 'wellness.manage' },
     { href: '/admin/compliance', label: 'Compliance', icon: ShieldCheck, perm: 'compliance.view' },
     { href: '/admin/marketplace/support', label: 'Support desk', icon: Headphones, perm: 'support.desk' },
     { href: '/admin/marketplace/privacy', label: 'Privacy requests', icon: UserX, perm: 'members.view' },

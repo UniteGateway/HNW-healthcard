@@ -43,6 +43,10 @@ import { BloodController } from './blood/blood.controller';
 import { BloodService } from './blood/blood.service';
 import { BsquareController } from './bsquare/bsquare.controller';
 import { BsquareService } from './bsquare/bsquare.service';
+import { WellnessController } from './wellness/wellness.controller';
+import { WellnessService } from './wellness/wellness.service';
+import { CommunityController } from './community/community.controller';
+import { CommunityService } from './community/community.service';
 import { SchoolService } from './bsquare/school.service';
 import { CorporateController } from './corporate/corporate.controller';
 import { CorporateService } from './corporate/corporate.service';
@@ -105,7 +109,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     BookingsController,
     AnalyticsController,
     AdminController,
-    SuperAdminController, SiteController, PracticeController, PharmacyController, MartController, RewardsController, CorporateController, BloodController, BsquareController,
+    SuperAdminController, SiteController, PracticeController, PharmacyController, MartController, RewardsController, CorporateController, BloodController, BsquareController, WellnessController, CommunityController,
     MembershipController,
     OpdController,
     TeleController,
@@ -114,7 +118,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
   ],
   providers: [
     RewardsService,
-    CorporateService, BloodService, BsquareService, SchoolService,
+    CorporateService, BloodService, BsquareService, SchoolService, WellnessService, CommunityService,
     PrismaService,
     AuditService,
     NotificationsService,

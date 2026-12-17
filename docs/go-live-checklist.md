@@ -65,6 +65,9 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 - Lawyer review of the blood bank flows against NBTC guidelines and the Drugs and Cosmetics Rules; confirm each centre's processing charges against state limits; optionally link stock with the national e-RaktKosh network.
 - Once an SMS provider is chosen, send donor alerts and blood request updates by SMS as well as in the app.
 - Lawyer review of BSquare against the DPDP rules for children's data (verifiable parental consent), the POCSO Act reporting duty and state school-health guidelines; appoint a named safeguarding officer at HNW.
+- Clinical review of the wellness content (readiness questions, plans, meal ideas) and of the mental-health self-check and crisis flow; train moderators on the self-harm protocol and name a community safety lead.
+- Approve each wearable integration (Health Connect, Apple Health, Fitbit, Garmin) before switching it on; sign travel and hotel partner agreements before any offer is bookable.
+- Register HNW (or its implementing partner) with Form CSR-1 before taking CSR funds.
 - Signed agreements with every hospital, lab and doctor whose benefits are shown.
 - Security: penetration test, backup-restore drill, incident response runbook.
 

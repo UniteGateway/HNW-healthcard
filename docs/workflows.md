@@ -136,3 +136,12 @@ Member (or hospital staff) finds compatible stock → sends a request with requi
 
 ## Blood donation
 Member registers as a donor (consent) → answers screening questions (guidance, valid 30 days) → books a centre slot or a drive → centre checks the donor on the day and records DONATED (bag in quarantine), DEFERRED or NO_SHOW (walk-ins are added from the Donors page) → centre records grouping and infection tests → clear: units AVAILABLE and the donor's group confirmed; reactive: units discarded, donor deferred and asked privately to contact the centre.
+
+## Wellness assessment
+Member answers the readiness questions → any "yes" keeps the plan light and points to a doctor → height and weight give BMI (Asian cut-offs) → a weekly plan builds towards 150 active minutes → workouts, weigh-ins and sleep feed the dashboard and challenges.
+
+## Community post and moderation
+Member writes a post → contact details and selling are blocked, crisis words show help → post goes live → three reports (or one self-harm report) hide it → a moderator keeps or removes it with a note → the author is told the reason.
+
+## Event ticket
+Member registers for a published event → the same per-event lock and capacity as website sign-ups → a ticket with a QR code → cancelling before the start frees the place.

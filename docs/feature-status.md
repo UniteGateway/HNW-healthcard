@@ -226,5 +226,24 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Safeguarding: parent, school and admin flows | ✅ | Encrypted; POCSO referral before closing |
 | SMS invitations, camera QR scanner, scheduled expiry | ⏳ | SMS provider; device camera; worker |
 
+## Modules 13 and 15 — Fitness & lifestyle and Community (with admin moderation and wellness challenges)
+| Feature | Status | Notes |
+|---|---|---|
+| Fitness readiness check (PAR-Q style) and conservative weekly plan | ✅ | Any "yes" keeps the plan light until a doctor agrees; adults only |
+| Workouts, weigh-ins with Asian BMI cut-offs and waist flag, sleep | ✅ | WHO 150-minute goal; vigorous minutes count double |
+| Safe weight goals | ✅ | At most 1 kg a week; never below BMI 18.5 |
+| Nutrition check, meal ideas by diet, dietitian routes | ✅ | General guidance only; dietitians reached through doctors and hospital OPDs |
+| Mood check-ins, PHQ-4 self-check with crisis help, guided breathing | ✅ | Encrypted, private to the member; Tele-MANAS 14416 and 112 shown |
+| Wearables (test device) with consent, sync and delete | ✅ | Real providers wait for approved integrations |
+| Challenges (badges only) and admin challenge management | ✅ | No cash, prizes or leaderboards |
+| Retreats and hotels | 🟡 | Sample offers, register interest only; no partner agreements yet |
+| Groups, posts, replies, helpful, anonymous posting | ✅ | Contact details and medicine selling blocked |
+| Reports, auto-hide and moderation queue | ✅ | 3 reports or 1 self-harm report hides a post |
+| Event and health-camp registration with QR tickets | ✅ | Shares capacity with website sign-ups; cancel frees the seat |
+| Volunteering | ✅ | Clinical roles wait for a verified registration |
+| CSR and adoption information | ✅ | Adoption is information only (CARA); no matching |
+| Safety reports | ✅ | Encrypted; anonymous option; child-safety closure needs a recorded referral |
+| Real wearable integrations, travel partners, ticket scanning at events | ⏳ | Partner approvals; device camera |
+
 ## Modules 01–28
-Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, and Referral & cashback, M11), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, Referral & cashback, M11, Fitness & lifestyle, M13, and Community, M15), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

@@ -212,6 +212,10 @@ export class PrivacyService {
       await tx.familyMember.updateMany({ where: { userId }, data: { name: 'Deleted', phone: null, removedAt: now } });
       for (const m of ['address', 'passkey', 'savedService', 'identityCheck', 'emailToken'] as const) await (tx[m] as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { userId } });
       await tx.supportTicket.deleteMany({ where: { userId, kind: { not: 'GRIEVANCE' } } });
+      // Wellness logs are personal and not needed by law: they go. Community posts stay readable only as "Deleted member".
+      for (const m of ['wellnessProfile', 'bodyMeasurement', 'workoutLog', 'sleepLog', 'moodEntry', 'mindfulSession', 'wearableLink', 'challengeParticipant', 'offerInterest', 'groupMember', 'volunteerSignup'] as const) await (tx[m] as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { userId } });
+      await tx.communityPost.updateMany({ where: { authorId: userId }, data: { status: 'REMOVED', moderationNote: 'Account deleted' } });
+      await tx.communityComment.updateMany({ where: { authorId: userId }, data: { status: 'REMOVED' } });
       await tx.consentRecord.create({ data: { userId, purpose: 'MARKETING_COMMUNICATIONS', version: 'deletion', granted: false, source: 'deletion' } });
       await tx.user.update({
         where: { id: userId },
