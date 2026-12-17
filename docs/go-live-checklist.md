@@ -78,6 +78,7 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 
 ## 5. Things never to do in production
 
+- Never leave `HNW_DEMO_MODE=true` or `SEED_DEMO_DATA=true` set once real members can sign up: demo mode shows verification codes on screen.
 - Run `pnpm db:seed` (it creates fictional sample data).
 - Leave any provider on `sandbox`.
 - Share one `PHI_ENCRYPTION_KEY` between test and production.

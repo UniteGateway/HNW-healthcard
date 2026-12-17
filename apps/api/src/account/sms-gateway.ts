@@ -31,6 +31,7 @@ export class UnconfiguredSms implements SmsGateway {
 export const SMS_GATEWAY = Symbol('SMS_GATEWAY');
 export function smsFactory(): SmsGateway {
   const name = process.env.SMS_PROVIDER ?? 'sandbox';
-  if (name === 'sandbox' && process.env.NODE_ENV === 'production') return new UnconfiguredSms('sandbox-in-production');
+  // HNW_DEMO_MODE=true keeps test-mode codes on screen for a public demo with sample data only. Never set it for real users.
+  if (name === 'sandbox' && process.env.NODE_ENV === 'production' && process.env.HNW_DEMO_MODE !== 'true') return new UnconfiguredSms('sandbox-in-production');
   return name === 'sandbox' ? new SandboxSms() : new UnconfiguredSms(name);
 }

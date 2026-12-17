@@ -30,6 +30,7 @@ export class UnconfiguredEmail implements EmailGateway {
 export const EMAIL_GATEWAY = Symbol('EMAIL_GATEWAY');
 export function emailFactory(): EmailGateway {
   const name = process.env.EMAIL_PROVIDER ?? 'sandbox';
-  if (name === 'sandbox' && process.env.NODE_ENV === 'production') return new UnconfiguredEmail('sandbox-in-production');
+  // HNW_DEMO_MODE=true keeps test-mode codes on screen for a public demo with sample data only. Never set it for real users.
+  if (name === 'sandbox' && process.env.NODE_ENV === 'production' && process.env.HNW_DEMO_MODE !== 'true') return new UnconfiguredEmail('sandbox-in-production');
   return name === 'sandbox' ? new SandboxEmail() : new UnconfiguredEmail(name);
 }
