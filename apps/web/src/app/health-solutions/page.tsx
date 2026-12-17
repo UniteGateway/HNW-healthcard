@@ -25,7 +25,7 @@ export default function HealthSolutions() {
         ]} />
       </Section>
       <Section tone="soft">
-        <ImageSplit image={IMG.labs} eyebrow="Membership benefits" title="Benefits that are real where you live" reverse
+        <ImageSplit image={IMG.doctorConsult} eyebrow="Membership benefits" title="Benefits that are real where you live" reverse
           bullets={['Free OPD consultations and teleconsultations on eligible plans', 'Included lab tests, within the limits shown on your card', 'Family members can share benefits on Gold and Platinum', 'Proposed benefits such as free MRI/CT stay off until a partner signs']}
           action={<LinkButton href="/membership-benefits" variant="accent">See membership benefits</LinkButton>}>
           <p>Every benefit on your card is backed by a partner agreement in your city. Where none exists, the benefit is simply not shown.</p>

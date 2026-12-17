@@ -1,4 +1,6 @@
 'use client';
+import Image from 'next/image';
+import { STORE_IMAGE } from './visuals';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -264,13 +266,14 @@ export function MoneyRows({ rows, total, totalLabel = 'Total' }: { rows: Array<[
 export function StoreTile({ store, products }: { store: MartStore; products: number }) {
   const Icon = STORE_ICON[store];
   return (
-    <Link href={storeHref(store)} className={cn('group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-5 shadow-card ring-1 ring-navy-100/60 transition hover:-translate-y-0.5 hover:shadow-lift', STORE_TINT[store])}>
-      <Icon className="absolute -right-4 -top-4 h-28 w-28 opacity-10 transition group-hover:scale-110" aria-hidden />
-      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/80 shadow-sm"><Icon className="h-5 w-5" aria-hidden /></span>
+    <Link href={storeHref(store)} className="group relative isolate flex min-h-[200px] flex-col justify-end overflow-hidden rounded-3xl p-5 text-white shadow-card ring-1 ring-navy-100/60 transition hover:-translate-y-0.5 hover:shadow-lift">
+      <Image src={STORE_IMAGE[store]} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="-z-20 object-cover transition duration-500 group-hover:scale-105" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-900/90 via-navy-900/45 to-navy-900/5" />
+      <span className="absolute left-5 top-5 grid h-11 w-11 place-items-center rounded-2xl bg-white/90 text-navy shadow-sm"><Icon className="h-5 w-5" aria-hidden /></span>
       <span>
-        <span className="block text-lg font-semibold text-navy">{MART_STORE_LABEL[store]}</span>
-        <span className="block text-sm text-slate-600">{STORE_BLURB[store]}</span>
-        <span className="mt-1 block text-xs font-medium">{products} products</span>
+        <span className="block text-lg font-semibold">{MART_STORE_LABEL[store]}</span>
+        <span className="block text-sm text-white/85">{STORE_BLURB[store]}</span>
+        <span className="mt-1 block text-xs font-medium text-gold">{products} products</span>
       </span>
     </Link>
   );

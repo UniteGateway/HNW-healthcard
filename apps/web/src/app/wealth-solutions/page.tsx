@@ -25,7 +25,7 @@ export default function WealthSolutions() {
         ]} />
       </Section>
       <Section tone="soft">
-        <ImageSplit image={IMG.familyHome} eyebrow="Your data" title="Consent comes first" reverse
+        <ImageSplit image={IMG.advisorMeeting} eyebrow="Your data" title="Consent comes first" reverse
           bullets={['No health records are ever shared with banks, lenders or insurers without your explicit permission', 'You see which partner received your application and when', 'You can withdraw consent for future sharing at any time']}>
           <p>Financial partners only receive what you choose to send for a specific application.</p>
         </ImageSplit>

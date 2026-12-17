@@ -225,7 +225,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-12 border-t border-white/10 pt-6 text-xs text-navy-300">
           <p className="max-w-4xl">HNW is a marketplace facilitator. Clinical services are provided by independent, verified healthcare providers who remain responsible for clinical decisions. Availability is indicative and is never guaranteed. Regulated lending, insurance and investment products are offered only by licensed partners.</p>
-          <p className="mt-2">Demo environment — all providers, professionals, credentials and bookings shown are fictional sample data. Photography: <a className="underline hover:text-white" href="/images/CREDITS.md">Pexels (free licence)</a>.</p>
+          <p className="mt-2">Demo environment — all providers, professionals, credentials and bookings shown are fictional sample data. Photography: <a className="underline hover:text-white" href="/images/CREDITS.md">Pexels &amp; Unsplash (free licences)</a>.</p>
           <p className="mt-2">© {new Date().getFullYear()} HNW — Health &amp; Wealth · www.hnw.one</p>
         </div>
       </div>

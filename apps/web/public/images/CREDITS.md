@@ -1,6 +1,6 @@
 # Image credits
 
-All photographs are from [Pexels](https://www.pexels.com) and used under the [Pexels License](https://www.pexels.com/license/) (free for commercial use, no attribution required; attribution given here as courtesy). People shown are stock models, not HNW members, patients or staff.
+Photographs are from [Pexels](https://www.pexels.com) under the [Pexels License](https://www.pexels.com/license/) and from [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license). Both allow free commercial use without attribution; sources are listed here as a courtesy. Unsplash+ (paid) images are not used. People shown are stock models, not HNW members, patients or staff.
 
 | File | Subject | Source |
 |---|---|---|
@@ -25,3 +25,31 @@ All photographs are from [Pexels](https://www.pexels.com) and used under the [Pe
 | `community.webp` | Volunteers assisting an elderly person | https://www.pexels.com/photo/6646917/ |
 | `blood-donation.webp` | Woman having blood drawn by a clinician | https://www.pexels.com/photo/6285370/ |
 | `donor-check.webp` | Clinician checking a person's blood pressure | https://www.pexels.com/photo/7659564/ |
+| `organic-market.webp` | Fresh vegetables and fruit at a market stall | Unsplash · https://images.unsplash.com/photo-1488459716781-31db52582fe9 |
+| `fresh-produce.webp` | Vegetables on supermarket shelves | Unsplash · https://images.unsplash.com/photo-1542838132-92c53300491e |
+| `jar-salad.webp` | Salad layered in a glass jar | Unsplash · https://images.unsplash.com/photo-1505576399279-565b52d4ac71 |
+| `natural-care.webp` | Natural skincare tube among plants | Unsplash · https://images.unsplash.com/photo-1556228578-8c89e6adf883 |
+| `deadlift.webp` | Athletes lifting barbells in a gym | Unsplash · https://images.unsplash.com/photo-1517836357463-d25dfeac3438 |
+| `healthy-bowl.webp` | Healthy breakfast bowl with eggs and avocado | Unsplash · https://images.unsplash.com/photo-1490645935967-10de6ba17061 |
+| `superfood-bowls.webp` | Bowls of fresh vegetables, grains and seeds | Unsplash · https://images.unsplash.com/photo-1498837167922-ddd27525d352 |
+| `gym-dumbbells.webp` | Rows of dumbbells in a gym | Unsplash · https://images.unsplash.com/photo-1534438327276-14e5300c3a48 |
+| `yoga-sunset.webp` | Woman doing yoga at sunset | Unsplash · https://images.unsplash.com/photo-1544367567-0f2fcb009e0b |
+| `home-workout.webp` | Woman exercising on a mat at home | Unsplash · https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b |
+| `home-hygiene.webp` | Cleaning supplies and hand sanitiser | Unsplash · https://images.unsplash.com/photo-1583947215259-38e31be8751f |
+| `child-play.webp` | Smiling young child playing outdoors | Unsplash · https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9 |
+| `fruits.webp` | Assorted fresh tropical fruit | Unsplash · https://images.unsplash.com/photo-1610832958506-aa56368176cf |
+| `smartwatch.webp` | Person checking a smartwatch | Unsplash · https://images.unsplash.com/photo-1434494878577-86c23bcb06b9 |
+| `singing-bowl.webp` | Meditation with a singing bowl | Unsplash · https://images.unsplash.com/photo-1593811167562-9cef47bfc4d7 |
+| `group-run.webp` | Group running together outdoors | Unsplash · https://images.unsplash.com/photo-1607962837359-5e7e89f86776 |
+| `kids-smiling.webp` | Group of smiling children | Unsplash · https://images.unsplash.com/photo-1488521787991-ed7bbaae773c |
+| `savings-plant.webp` | Plant growing from coins | Unsplash · https://images.unsplash.com/photo-1579621970563-ebec7560ff3e |
+| `loan-documents.webp` | Paperwork, calculator and phone on a desk | Unsplash · https://images.unsplash.com/photo-1554224155-6726b3ff858f |
+| `card-payment.webp` | Card payment on a laptop | Unsplash · https://images.unsplash.com/photo-1563013544-824ae1b704d3 |
+| `advisor-meeting.webp` | Advisor and client at a meeting | Unsplash · https://images.unsplash.com/photo-1600880292203-757bb62b4baf |
+| `medicines.webp` | Blister packs of tablets | Unsplash · https://images.unsplash.com/photo-1584308666744-24d5c474f2ae |
+| `doctor-phone.webp` | Doctor using a smartphone | Unsplash · https://images.unsplash.com/photo-1576091160399-112ba8d25d1d |
+| `doctor-consult.webp` | Doctor talking with a patient | Unsplash · https://images.unsplash.com/photo-1631217868264-e5b90bb7e133 |
+| `nurse.webp` | Smiling nurse in scrubs | Unsplash · https://images.unsplash.com/photo-1622253692010-333f2da6031d |
+| `hospital-reception.webp` | Hospital reception desk | Unsplash · https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d |
+| `xray.webp` | Doctor reviewing an X-ray | Unsplash · https://images.unsplash.com/photo-1530497610245-94d3c16cda28 |
+| `salad-bowl.webp` | Colourful salad bowl | Unsplash · https://images.unsplash.com/photo-1512621776951-a57141f2eefd |

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { cn } from '@hnw/ui';
 
-/** Royalty-free photography (Pexels License) — see /public/images/CREDITS.md. */
+/** Royalty-free photography (Pexels and Unsplash licences) — see /public/images/CREDITS.md. */
 export const IMG = {
   heroFamily: '/images/hero-family.webp',
   familyGenerations: '/images/family-generations.webp',
@@ -25,6 +25,34 @@ export const IMG = {
   community: '/images/community.webp',
   bloodDonation: '/images/blood-donation.webp',
   donorCheck: '/images/donor-check.webp',
+  organicMarket: '/images/organic-market.webp',
+  freshProduce: '/images/fresh-produce.webp',
+  jarSalad: '/images/jar-salad.webp',
+  naturalCare: '/images/natural-care.webp',
+  deadlift: '/images/deadlift.webp',
+  healthyBowl: '/images/healthy-bowl.webp',
+  superfoodBowls: '/images/superfood-bowls.webp',
+  gymDumbbells: '/images/gym-dumbbells.webp',
+  yogaSunset: '/images/yoga-sunset.webp',
+  homeWorkout: '/images/home-workout.webp',
+  homeHygiene: '/images/home-hygiene.webp',
+  childPlay: '/images/child-play.webp',
+  fruits: '/images/fruits.webp',
+  smartwatch: '/images/smartwatch.webp',
+  singingBowl: '/images/singing-bowl.webp',
+  groupRun: '/images/group-run.webp',
+  kidsSmiling: '/images/kids-smiling.webp',
+  savingsPlant: '/images/savings-plant.webp',
+  loanDocuments: '/images/loan-documents.webp',
+  cardPayment: '/images/card-payment.webp',
+  advisorMeeting: '/images/advisor-meeting.webp',
+  medicines: '/images/medicines.webp',
+  doctorPhone: '/images/doctor-phone.webp',
+  doctorConsult: '/images/doctor-consult.webp',
+  nurse: '/images/nurse.webp',
+  hospitalReception: '/images/hospital-reception.webp',
+  xray: '/images/xray.webp',
+  saladBowl: '/images/salad-bowl.webp',
 } as const;
 
 export const VERTICAL_IMAGE: Record<string, string> = {
@@ -60,11 +88,19 @@ export function resourceImage(kind: string, vertical?: string, orgType?: string)
 }
 
 const MODULE_IMAGE: Record<string, string> = {
-  M01: IMG.familyGenerations, M02: IMG.familyHome, M03: IMG.heroFamily, M04: IMG.familyHome, M05: IMG.hospital, M06: IMG.telemedicine,
-  M07: IMG.labs, M08: IMG.pharmacy, M09: IMG.hospital, M10: IMG.hnwmart, M11: IMG.hnwmart, M12: IMG.wealth, M13: IMG.wellness,
-  M14: IMG.children, M15: IMG.community, M16: IMG.hospital, M17: IMG.doctorClinic, M18: IMG.labs, M19: IMG.pharmacy, M20: IMG.hospital,
-  M21: IMG.hnwmart, M22: IMG.wealth, M23: IMG.familyGenerations, M24: IMG.children, M25: IMG.doctor, M26: IMG.familyGenerations,
-  M27: IMG.telemedicine, M28: IMG.familyHome, M29: IMG.ot,
+  M01: IMG.familyGenerations, M02: IMG.familyHome, M03: IMG.heroFamily, M04: IMG.familyHome, M05: IMG.hospitalReception, M06: IMG.doctorPhone,
+  M07: IMG.labs, M08: IMG.medicines, M09: IMG.bloodDonation, M10: IMG.organicMarket, M11: IMG.cardPayment, M12: IMG.savingsPlant, M13: IMG.yogaSunset,
+  M14: IMG.childPlay, M15: IMG.kidsSmiling, M16: IMG.hospital, M17: IMG.doctorConsult, M18: IMG.xray, M19: IMG.pharmacy, M20: IMG.donorCheck,
+  M21: IMG.hnwmart, M22: IMG.advisorMeeting, M23: IMG.familyGenerations, M24: IMG.children, M25: IMG.donorCheck, M26: IMG.familyGenerations,
+  M27: IMG.smartwatch, M28: IMG.familyHome, M29: IMG.ot,
+};
+/** Photo per HNWmart store and category (illustrative, never shown as the product itself). */
+export const STORE_IMAGE: Record<string, string> = { ORGANIC: IMG.organicMarket, NUTRITION: IMG.fruits, FITNESS: IMG.gymDumbbells, EVERYDAY: IMG.homeHygiene };
+export const CATEGORY_IMAGE: Record<string, string> = {
+  'Organic staples': IMG.freshProduce, 'Organic snacks & drinks': IMG.jarSalad, 'Natural personal care': IMG.naturalCare,
+  'Protein & sports nutrition': IMG.deadlift, 'Healthy snacks': IMG.healthyBowl, 'Teas & superfoods': IMG.superfoodBowls,
+  'Fitness equipment': IMG.gymDumbbells, 'Yoga & recovery': IMG.yogaSunset, Activewear: IMG.homeWorkout,
+  'Home & hygiene': IMG.homeHygiene, 'Baby & mother care': IMG.childPlay,
 };
 export const moduleImage = (m: string) => MODULE_IMAGE[m] ?? IMG.familyGenerations;
 
