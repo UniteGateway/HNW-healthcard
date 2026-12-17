@@ -86,7 +86,7 @@ export function ProductForm({ orgId, product, canEdit }: { orgId: string; produc
       </div>
       <div className="space-y-4">
         <Card><CardHeader title="Photo" description="PNG or JPEG, under 2 MB. Show the actual product." /><CardBody className="space-y-3">
-          <ProductImage p={{ id: product?.id ?? 'new', imageFileId: f.imageFileId || null, store: cat?.store ?? 'EVERYDAY', brand: f.brand || 'Brand', name: f.name || 'Product' }} big />
+          <ProductImage p={{ id: product?.id ?? 'new', imageFileId: f.imageFileId || null, store: cat?.store ?? 'EVERYDAY', brand: f.brand || 'Brand', name: f.name || 'Product', category: f.category }} big />
           {f.imageFileId && !product?.imageFileId && <p className="text-xs text-emerald-700">Photo uploaded. Save to publish it.</p>}
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-navy-50 px-4 py-2 text-sm font-medium text-navy hover:bg-navy-100"><ImagePlus className="h-4 w-4" /> {upload.isPending ? 'Uploading…' : 'Upload photo'}<input type="file" accept="image/png,image/jpeg" className="sr-only" disabled={!canEdit} onChange={(e) => { const file = e.target.files?.[0]; if (file) upload.mutate(file); }} /></label>
           {uploadErr && <p role="alert" className="text-sm text-rose-700">{uploadErr}</p>}

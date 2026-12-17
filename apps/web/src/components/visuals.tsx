@@ -152,3 +152,28 @@ export function GlassStat({ label, value }: { label: ReactNode; value: ReactNode
     </div>
   );
 }
+
+/** Sample product photos for HNWmart listings without a seller photo. Illustrative only — not the actual product. */
+export const PRODUCT_SAMPLE_POOL: Record<string, string[]> = {
+  'Organic staples': [IMG.freshProduce, IMG.organicMarket, IMG.fruits],
+  'Organic snacks & drinks': [IMG.jarSalad, IMG.healthyBowl, IMG.superfoodBowls],
+  'Natural personal care': [IMG.naturalCare, IMG.homeHygiene],
+  'Protein & sports nutrition': [IMG.deadlift, IMG.healthyBowl, IMG.gymDumbbells],
+  'Healthy snacks': [IMG.healthyBowl, IMG.saladBowl, IMG.superfoodBowls],
+  'Teas & superfoods': [IMG.superfoodBowls, IMG.fruits, IMG.jarSalad],
+  'Fitness equipment': [IMG.gymDumbbells, IMG.deadlift, IMG.homeWorkout],
+  'Yoga & recovery': [IMG.yogaSunset, IMG.singingBowl, IMG.homeWorkout],
+  Activewear: [IMG.homeWorkout, IMG.groupRun, IMG.yogaSunset],
+  'Home & hygiene': [IMG.homeHygiene, IMG.naturalCare],
+  'Baby & mother care': [IMG.childPlay, IMG.kidsSmiling],
+  ORGANIC: [IMG.organicMarket, IMG.freshProduce],
+  NUTRITION: [IMG.fruits, IMG.healthyBowl],
+  FITNESS: [IMG.gymDumbbells, IMG.homeWorkout],
+  EVERYDAY: [IMG.homeHygiene, IMG.childPlay],
+};
+export function sampleProductImage(id: string, category: string | undefined, store: string): string {
+  const pool = (category && PRODUCT_SAMPLE_POOL[category]) || PRODUCT_SAMPLE_POOL[store] || [IMG.hnwmart];
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return pool[h % pool.length];
+}

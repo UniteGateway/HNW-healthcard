@@ -34,7 +34,7 @@ export default function CashbackProducts() {
               {products.map((p) => (
                 <li key={p.id}>
                   <Link href={`/mart/product-details?id=${p.id}`} className="group block">
-                    <ProductImage p={{ id: p.id, imageFileId: p.imageFileId, store: p.store, brand: p.brand, name: p.name }} />
+                    <ProductImage p={{ id: p.id, imageFileId: p.imageFileId, store: p.store, brand: p.brand, name: p.name, category: p.category }} />
                     <p className="mt-2 line-clamp-2 text-sm font-medium text-navy group-hover:underline">{p.name}</p>
                     <p className="text-xs text-slate-500">{p.unit} · {p.seller}</p>
                     <p className="mt-1 text-sm font-semibold">{formatINR(p.pricePaise)}</p>

@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { STORE_IMAGE } from './visuals';
+import { STORE_IMAGE, sampleProductImage } from './visuals';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -78,16 +78,15 @@ export function MartShell({ title, eyebrow = 'HNWmart', description, children, a
 }
 
 /** A seller's photo when uploaded; otherwise a calm category tile (no stock photo pretending to be the product). */
-export function ProductImage({ p, className, big }: { p: Pick<ProductCard, 'id' | 'imageFileId' | 'store' | 'brand' | 'name'>; className?: string; big?: boolean }) {
-  const Icon = STORE_ICON[p.store] ?? Package;
+export function ProductImage({ p, className, big }: { p: Pick<ProductCard, 'id' | 'imageFileId' | 'store' | 'brand' | 'name'> & { category?: string }; className?: string; big?: boolean }) {
   if (p.imageFileId) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={`/api/mart/images/${p.id}`} alt={p.name} className={cn('aspect-square w-full rounded-2xl bg-white object-cover', className)} />;
   }
   return (
-    <div className={cn('relative grid aspect-square w-full place-items-center overflow-hidden rounded-2xl bg-gradient-to-br', STORE_TINT[p.store], className)} role="img" aria-label={`${p.name}: no photo yet`}>
-      <Icon className={cn('opacity-80', big ? 'h-20 w-20' : 'h-10 w-10')} aria-hidden strokeWidth={1.4} />
-      <span className={cn('absolute bottom-2 left-3 font-semibold uppercase tracking-wider opacity-60', big ? 'text-sm' : 'text-[10px]')}>{p.brand}</span>
+    <div className={cn('relative aspect-square w-full overflow-hidden rounded-2xl bg-soft', className)}>
+      <Image src={sampleProductImage(p.id, p.category, p.store)} alt={`${p.name}: sample image, not the actual product`} fill sizes={big ? '(min-width: 1024px) 40vw, 90vw' : '(min-width: 1024px) 20vw, 45vw'} className="object-cover" />
+      <span className={cn('absolute bottom-2 left-2 rounded-full bg-white/90 font-semibold uppercase tracking-wider text-navy shadow-sm', big ? 'px-3 py-1 text-xs' : 'px-2 py-0.5 text-[9px]')}>Sample image</span>
     </div>
   );
 }
