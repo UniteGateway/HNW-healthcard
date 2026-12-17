@@ -68,6 +68,9 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 - Clinical review of the wellness content (readiness questions, plans, meal ideas) and of the mental-health self-check and crisis flow; train moderators on the self-harm protocol and name a community safety lead.
 - Approve each wearable integration (Health Connect, Apple Health, Fitbit, Garmin) before switching it on; sign travel and hotel partner agreements before any offer is bookable.
 - Register HNW (or its implementing partner) with Form CSR-1 before taking CSR funds.
+- Lawyer review of the wealth marketplace against RBI digital lending directions (key fact statement, cooling-off, no pass-through of funds), IRDAI rules for insurance web aggregators or corporate agents, and SEBI rules for advisers and distributors; decide which licence or registration HNW itself needs before charging partners.
+- Sign agreements with each financial partner (data protection, grievance handling, record keeping) before switching their products on; replace the sample partners.
+- Keep the proposed ₹1 crore HNWmart insurance benefit off until a licensed insurer approves the product, terms, pricing and distribution.
 - Signed agreements with every hospital, lab and doctor whose benefits are shown.
 - Security: penetration test, backup-restore drill, incident response runbook.
 

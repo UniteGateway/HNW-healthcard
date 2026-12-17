@@ -1366,6 +1366,111 @@ console.log('Wellness & community');
   await mobw.ctx.close();
 }
 
+// ---------------- Wealth & finance (M12), financial partners (M22), admin (M26-012)
+console.log('Wealth & finance');
+{
+  const fm = await session('member@hnw-demo.example');
+  const W = [
+    ['/wealth', 'Plan, protect and borrow wisely', 'Wealth home'], ['/wealth/financial-profile', 'About your finances', 'Financial profile'],
+    ['/wealth/bank-directory', 'Sahyadri Co-operative Bank (Sample)', 'Bank directory'], ['/wealth/loan-marketplace', 'Sahyadri Personal Loan', 'Loan marketplace'],
+    ['/wealth/personal-loans', 'Sahyadri Personal Loan', 'Personal loans'], ['/wealth/medical-loans', 'Deccan Treatment Finance', 'Medical loans'],
+    ['/wealth/secured-loans', 'Sahyadri Gold Loan', 'Secured loans'], ['/wealth/eligibility?code=FP00001', 'Indicative result', 'Eligibility'],
+    ['/wealth/comparison?codes=FP00001,FP00002', 'Total interest (best case)', 'Loan comparison'], ['/wealth/insurance-marketplace', 'Suraksha Family Floater', 'Insurance marketplace'],
+    ['/wealth/product-details?code=FP00009', 'Main exclusions', 'Product details'], ['/wealth/insurance-application?code=FP00012', 'Health declaration', 'Insurance proposal'],
+    ['/wealth/policy-vault', 'SGI/HF/2025/000123', 'Policy vault'], ['/wealth/claim-assistance', 'Your claims', 'Claim assistance'],
+    ['/wealth/investment-education', 'Build an emergency fund first', 'Learn'], ['/wealth/investment-opportunities', 'Sahyadri Health Reserve FD', 'Savings & investing'],
+    ['/wealth/savings-goals', 'Emergency fund (6 months)', 'Savings goals'], ['/wealth/calculators', 'Monthly EMI', 'Calculators'],
+    ['/wealth/advisor-booking', 'Your sessions', 'Advisor booking'], ['/wealth/bank-card', 'Sahyadri Wellness Credit Card', 'Bank cards'],
+    ['/wealth/transactions', 'Premium paid to insurer', 'Transactions'], ['/wealth/status', 'Suraksha Family Floater', 'My applications'],
+  ];
+  for (const [p, t, n] of W) await visit(fm, p, t, n);
+  const gm = await session();
+  await visit(gm, '/wealth/loan-marketplace', 'Sahyadri Personal Loan', 'Loan marketplace (guest)');
+  await gm.ctx.close();
+
+  // Loan application through the form, then documents.
+  for (const x of await (await fm.page.request.get(`${BASE}/api/wealth/applications`)).json()) {
+    if (x.product.code === 'FP00001' && ['SUBMITTED', 'INFO_REQUESTED', 'KYC_VERIFIED', 'OFFERED', 'ACCEPTED'].includes(x.status)) await fm.page.request.post(`${BASE}/api/wealth/applications/${x.id}/action`, { data: { action: 'WITHDRAW' } });
+  }
+  await fm.page.goto(`${BASE}/wealth/application?code=FP00001`);
+  await fm.page.getByLabel('Amount (₹)').fill('150000');
+  await fm.page.getByLabel('Tenure (months)').fill('24');
+  await fm.page.getByLabel('Full name as on PAN').fill('Aarav Sharma');
+  await fm.page.getByLabel('PAN', { exact: true }).fill('ABCPS1234K');
+  await fm.page.getByLabel('PIN code').fill('411045');
+  await fm.page.getByLabel('Address').fill('Flat 302, Sample Residency, Baner');
+  await fm.page.getByLabel(/I agree to share these details/).check();
+  await fm.page.getByRole('button', { name: 'Submit application' }).click();
+  const applied = await fm.page.waitForURL(/\/wealth\/documents\?id=/, { timeout: 15000 }).then(() => true, () => false);
+  ok(applied, 'Loan application submitted from the form');
+  const appId = applied ? new URL(fm.page.url()).searchParams.get('id') : null;
+  if (appId) {
+    await fm.page.getByLabel(/^File/).setInputFiles({ name: 'pan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') });
+    await fm.page.getByRole('button', { name: 'Upload' }).click();
+    await fm.page.getByText('Uploaded — waiting for review').first().waitFor({ timeout: 10000 }).then(() => ok(true, 'PAN uploaded for the application'), () => ok(false, 'PAN uploaded for the application'));
+
+    // The bank: KYC, document review and offer.
+    const bank = await session('finance@hnw-demo.example');
+    await visit(bank, '/portal/finance-partner/kyc-review', 'Aarav Sharma', 'Partner KYC queue');
+    await bank.page.goto(`${BASE}/portal/finance-partner/applications?id=${appId}`);
+    await bank.page.getByRole('button', { name: 'Accept' }).first().click();
+    await bank.page.getByText('accepted', { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+    await bank.page.getByRole('button', { name: 'KYC verified' }).click();
+    await bank.page.getByRole('heading', { name: 'Underwriting decision' }).waitFor({ timeout: 10000 });
+    await bank.page.getByLabel('APR (%)').fill('12');
+    await bank.page.getByLabel('All fees (₹)').fill('1500');
+    await bank.page.getByRole('button', { name: 'Send offer' }).click();
+    await bank.page.getByText(/Offer sent; the applicant has until/).waitFor({ timeout: 10000 }).then(() => ok(true, 'Bank verified KYC and sent an offer'), () => ok(false, 'Bank verified KYC and sent an offer'));
+    const out = await bank.page.request.post(`${BASE}/api/orgs/${(await (await bank.page.request.get(`${BASE}/api/me`)).json()).organizations.find((o) => o.type === 'FINANCIAL_PARTNER').id}/finance/applications/${appId}/offer`, { data: { decision: 'OFFER', amountPaise: 99999999, rateBps: 1200, tenureMonths: 24, feePaise: 0 } });
+    ok(out.status() === 400, 'An offer above the requested amount is refused');
+
+    // Member accepts the key fact statement.
+    await fm.page.goto(`${BASE}/wealth/status?id=${appId}`);
+    await fm.page.getByText('Your offer').waitFor({ timeout: 10000 });
+    ok((await fm.page.getByText('12%').count()) > 0, 'Member sees the offered APR');
+    await fm.page.getByRole('button', { name: 'Accept offer' }).click();
+    await fm.page.getByText(/You accepted\./).waitFor({ timeout: 10000 }).then(() => ok(true, 'Member accepted the offer'), () => ok(false, 'Member accepted the offer'));
+
+    // Bank records the disbursal; member sees it.
+    await bank.page.goto(`${BASE}/portal/finance-partner/applications?id=${appId}`);
+    await bank.page.getByLabel('Disbursal UTR / reference').fill('UTRSAMPLE' + Date.now().toString().slice(-6));
+    await bank.page.getByRole('button', { name: /Mark disbursed/ }).click();
+    await bank.page.getByText(/^Reference UTRSAMPLE/).first().waitFor({ timeout: 10000 }).then(() => ok(true, 'Bank recorded the disbursal'), () => ok(false, 'Bank recorded the disbursal'));
+    await visit(fm, '/wealth/transactions', 'Loan disbursed by lender', 'Disbursal in transactions');
+    for (const [p, t, n] of [['/portal/finance-partner/overview', 'Ready to underwrite', 'Partner overview'], ['/portal/finance-partner/offers', 'Sahyadri Personal Loan', 'Partner products'],
+      ['/portal/finance-partner/consented-leads', 'Consented leads', 'Partner leads'], ['/portal/finance-partner/underwriting', 'Offers waiting for the member', 'Partner underwriting'],
+      ['/portal/finance-partner/disbursement-tracking', 'Completed', 'Partner disbursement'], ['/portal/finance-partner/analytics', 'Money moved, by month', 'Partner analytics'],
+      ['/portal/finance-partner/verification', 'Regulatory profile', 'Partner verification']]) await visit(bank, p, t, n);
+    await bank.ctx.close();
+  }
+
+  const ins = await session('insurer@hnw-demo.example');
+  await visit(ins, '/portal/finance-partner/insurance-administration', 'SGI/HF/2025/000123', 'Insurer policies');
+  await visit(ins, '/portal/finance-partner/claims', 'Under review', 'Insurer claims');
+  await ins.ctx.close();
+  const mfp = await session('mfpartner@hnw-demo.example');
+  await visit(mfp, '/portal/finance-partner/overview', 'Not verified yet', 'Unverified partner overview');
+  await mfp.ctx.close();
+
+  const sup = await session('support@hnw-demo.example');
+  const sf = await sup.page.request.get(`${BASE}/api/admin/finance/partners`);
+  ok(sf.status() === 403, 'Support agents are refused financial partner admin');
+  await sup.ctx.close();
+  const adm = await session('admin@hnw-demo.example');
+  await visit(adm, '/admin/financial-partners', 'Sanchay Balanced SIP', 'Admin financial partners');
+  await adm.ctx.close();
+
+  await fm.page.setViewportSize({ width: 390, height: 844 });
+  for (const p of ['/wealth', '/wealth/loan-marketplace', '/wealth/calculators', '/wealth/policy-vault']) {
+    await fm.page.goto(`${BASE}${p}`);
+    await fm.page.waitForLoadState('networkidle');
+    const over = await fm.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(over <= 1, `no horizontal overflow on mobile ${p} (${over}px)`);
+  }
+  ok(fm.errors.length === 0, `no console errors on wealth pages${fm.errors.length ? ': ' + fm.errors.slice(0, 2).join(' | ') : ''}`);
+  await fm.ctx.close();
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

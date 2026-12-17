@@ -33,7 +33,12 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
   const corporate = org.type === 'CORPORATE';
   const blood = org.type === 'BLOOD_BANK';
   const school = org.type === 'SCHOOL';
-  const nav = school ? [
+  const fin = org.type === 'FINANCIAL_PARTNER';
+  const nav = fin ? [
+    { href: '/portal/finance-partner/overview', label: 'Financial partner portal', icon: Gauge },
+    { href: `${base}/verification`, label: 'Licences & documents', icon: FileCheck2 },
+    ...(ctx.canAdmin || isStaff(me) ? [{ href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck }] : []),
+  ] : school ? [
     { href: '/portal/school/overview', label: 'School portal', icon: Gauge },
     { href: `${base}/verification`, label: 'Recognition & documents', icon: FileCheck2 },
     ...(ctx.canAdmin || isStaff(me) ? [{ href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck }] : []),

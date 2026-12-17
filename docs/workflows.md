@@ -145,3 +145,12 @@ Member writes a post → contact details and selling are blocked, crisis words s
 
 ## Event ticket
 Member registers for a published event → the same per-event lock and capacity as website sign-ups → a ticket with a QR code → cancelling before the start frees the place.
+
+## Loan or card application
+Member checks indicative eligibility → applies to one partner with consent → uploads documents → partner reviews documents and KYC (verify, ask for more, or reject) → partner offers within its published rate range, with fees and a key fact statement (valid 7 days) or declines with a reason → member accepts or declines → partner records the disbursal or card issue with a reference → the member sees it in Transactions, with a 3-day cooling-off for loans.
+
+## Insurance proposal and claim
+Member picks a sum insured and optionally shares a health declaration with the insurer → insurer verifies, quotes and issues the policy → the policy appears in the vault with renewal reminders → the member reports a claim → the insurer asks for documents, reviews and decides (flagged after 30 days) → a settled claim appears in Transactions.
+
+## Financial product review
+Partner drafts a product with its disclosures → submits it → HNW checks the partner's verification and licences and the disclosures → approves (live), sends back or pauses with a note → editing a live product sends it back for review.

@@ -22,6 +22,7 @@ const TYPES = [
   ['SELLER', 'HNWmart seller — organic food, nutrition, fitness and everyday products'],
   ['CORPORATE', 'Company — buy HNW memberships for employees or as gifts'],
   ['BLOOD_BANK', 'Licensed blood centre — show tested stock, receive requests, schedule donors and drives'],
+  ['FINANCIAL_PARTNER', 'Bank, NBFC, insurer or SEBI/AMFI-registered adviser — offer regulated loans, insurance and investments to consenting members'],
   ['SCHOOL', 'School — BSquare health camps, parent consent and notices (no access to children’s results)'],
 ] as const;
 
@@ -73,6 +74,7 @@ function RegisterForm() {
           {type === 'SELLER' && <p className="mt-2 text-sm text-slate-700">Then upload your business registration and GST certificate under Verification. Food and nutrition sellers also add an FSSAI licence. Medicines are sold only through HNW Pharmacy.</p>}
           {type === 'CORPORATE' && <p className="mt-2 text-sm text-slate-700">Then upload your certificate of incorporation (or other business registration) and GST certificate under Verification. Once HNW verifies them you can buy memberships for your employees from the corporate dashboard. You will never see employees' health information.</p>}
           {type === 'SCHOOL' && <p className="mt-2 text-sm text-slate-700">Then add your recognition or board affiliation certificate and UDISE+ code under Verification. Once HNW verifies them you can invite families and plan health camps. Schools never see an individual child’s health results.</p>}
+          {type === 'FINANCIAL_PARTNER' && <p className="mt-2 text-sm text-slate-700">Then add your regulator licence or registration (RBI, IRDAI, SEBI or AMFI) and your grievance officer under Verification. HNW reviews every product before members see it. You only ever receive a member’s details after they consent — never their medical records.</p>}
           {type === 'BLOOD_BANK' && <p className="mt-2 text-sm text-slate-700">Then upload your blood centre licence (Form 28C or 28E under the Drugs and Cosmetics Rules) and bio-medical waste authorisation under Verification. Blood is never sold on HNW: you show only your processing charges, paid at your centre.</p>}
           {type === 'PHARMACY' && <p className="mt-2 text-sm text-slate-700">Then add your registered pharmacist (State Pharmacy Council registration). Only they can approve prescriptions. Any existing licensed pharmacy can join.</p>}
           <p className="mt-2 text-xs text-slate-500">Further documents are required per listing (e.g. AERB for radiation equipment, registrations for each professional).</p>

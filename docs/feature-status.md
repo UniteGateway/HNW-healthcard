@@ -245,5 +245,20 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Safety reports | ✅ | Encrypted; anonymous option; child-safety closure needs a recorded referral |
 | Real wearable integrations, travel partners, ticket scanning at events | ⏳ | Partner approvals; device camera |
 
+## Modules 12 and 22 — Wealth & finance and the financial partner dashboard (with admin Financial partners)
+| Feature | Status | Notes |
+|---|---|---|
+| Financial profile, indicative eligibility, calculators (EMI, SIP, FD, life cover) | ✅ | Illustrations only; no credit check by HNW |
+| Loan, card, insurance, savings and advisory marketplace | ✅ | Only verified, licensed partners; every product reviewed by HNW |
+| Applications with consent, documents, KYC, offers (key fact statement), acceptance, disbursal / issue | ✅ | Partner does KYC, underwriting and disbursal under its own licence |
+| Insurance proposals with optional health declaration | ✅ | Goes only to the chosen insurer; never medical records |
+| Policy vault, renewals, claims with a 30-day decision flag | ✅ | Members can add policies they already hold |
+| Callback requests (consented leads), adviser sessions | ✅ | Leads expire in 30 days; contact wiped on close |
+| Savings goals and transactions | ✅ | HNW holds no money; no wallet |
+| Partner portal: products, leads, queues, policies, claims, analytics | ✅ | Every application view is logged |
+| Admin partner list and product review | ✅ | Refuses incomplete disclosures and "guaranteed return" claims |
+| Bureau, eKYC, e-sign, account aggregator, payouts to HNW | ⏳ | Partner integrations and commercial agreements needed |
+| ₹1 crore HNWmart insurance incentive | ⛔ | Disabled until a licensed insurer approves it |
+
 ## Modules 01–28
-Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, Referral & cashback, M11, Fitness & lifestyle, M13, and Community, M15), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, Referral & cashback, M11, Fitness & lifestyle, M13, Community, M15, and Wealth & finance with the financial partner dashboard, M12 and M22), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

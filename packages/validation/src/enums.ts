@@ -14,6 +14,7 @@ export const OrgType = {
   CORPORATE: 'CORPORATE',
   BLOOD_BANK: 'BLOOD_BANK',
   SCHOOL: 'SCHOOL',
+  FINANCIAL_PARTNER: 'FINANCIAL_PARTNER',
   HNW: 'HNW',
 } as const;
 export type OrgType = (typeof OrgType)[keyof typeof OrgType];
@@ -83,6 +84,7 @@ export const ORG_ALLOWED_KINDS: Record<OrgType, ResourceKind[]> = {
   CORPORATE: [],
   BLOOD_BANK: [],
   SCHOOL: [],
+  FINANCIAL_PARTNER: [],
   HNW: [],
 };
 
@@ -203,6 +205,7 @@ export const CredentialType = {
   FSSAI_LICENCE: 'FSSAI_LICENCE',
   BLOOD_CENTRE_LICENCE: 'BLOOD_CENTRE_LICENCE',
   SCHOOL_RECOGNITION: 'SCHOOL_RECOGNITION',
+  FINANCIAL_REGULATOR_LICENCE: 'FINANCIAL_REGULATOR_LICENCE',
 } as const;
 export type CredentialType = (typeof CredentialType)[keyof typeof CredentialType];
 
@@ -229,6 +232,7 @@ export const CREDENTIAL_LABELS: Record<CredentialType, string> = {
   FSSAI_LICENCE: 'FSSAI food licence or registration',
   BLOOD_CENTRE_LICENCE: 'Blood centre licence (Drugs and Cosmetics Rules, Form 28C / 28E)',
   SCHOOL_RECOGNITION: 'School recognition or affiliation (state education department or board; UDISE+ code)',
+  FINANCIAL_REGULATOR_LICENCE: 'Regulator licence or registration (RBI bank licence or NBFC certificate, IRDAI registration, or SEBI / AMFI registration)',
 };
 
 export const PaymentPurpose = { ADVANCE: 'ADVANCE', BALANCE: 'BALANCE' } as const;

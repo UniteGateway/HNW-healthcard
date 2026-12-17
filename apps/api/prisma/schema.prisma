@@ -39,6 +39,7 @@ enum OrgType {
   CORPORATE
   BLOOD_BANK
   SCHOOL
+  FINANCIAL_PARTNER
   HNW
 }
 
@@ -174,8 +175,8 @@ model Organization {
   professionals      Professional[]
   credentials        Credential[]
   resources          Resource[]
-  providerBookings   Booking[]             @relation("ProviderOrg")
-  requesterBookings  Booking[]             @relation("RequesterOrg")
+  providerBookings   Booking[]              @relation("ProviderOrg")
+  requesterBookings  Booking[]              @relation("RequesterOrg")
   settlements        Settlement[]
   agreements         PartnerAgreement[]
   departments        Department[]
@@ -183,7 +184,7 @@ model Organization {
   appointments       Appointment[]
   teleProviders      TeleProvider[]
   teleConsults       TeleConsult[]
-  referralsFrom      Referral[]            @relation("ReferralFrom")
+  referralsFrom      Referral[]             @relation("ReferralFrom")
   labTests           LabTest[]
   labSlots           LabSlot[]
   labBookings        LabBooking[]
@@ -205,12 +206,14 @@ model Organization {
   bloodDonations     BloodDonation[]
   bloodAppointments  BloodAppointment[]
   bloodDrives        BloodDrive[]
-  bloodRequests      BloodRequest[]        @relation("BloodRequestBank")
-  bloodRequestsMade  BloodRequest[]        @relation("BloodRequestHospital")
+  bloodRequests      BloodRequest[]         @relation("BloodRequestBank")
+  bloodRequestsMade  BloodRequest[]         @relation("BloodRequestHospital")
   schoolProfile      SchoolProfile?
+  financeProfile     FinancePartnerProfile?
+  financeProducts    FinancialProduct[]
   schoolEnrolments   SchoolEnrolment[]
-  campsHosted        SchoolCamp[]          @relation("CampSchool")
-  campsProvided      SchoolCamp[]          @relation("CampProvider")
+  campsHosted        SchoolCamp[]           @relation("CampSchool")
+  campsProvided      SchoolCamp[]           @relation("CampProvider")
   schoolNotices      SchoolNotice[]
   safeguardingCases  SafeguardingConcern[]
   bsqScreenings      BsqScreening[]
@@ -258,6 +261,7 @@ enum CredentialType {
   FSSAI_LICENCE
   BLOOD_CENTRE_LICENCE
   SCHOOL_RECOGNITION
+  FINANCIAL_REGULATOR_LICENCE
 }
 
 enum StaffRole {
@@ -3876,4 +3880,203 @@ model SafetyReport {
 
   @@index([status, createdAt])
   @@index([userId])
+}
+
+/**
+ * ================================================================== Module 12 / 22 — wealth & financial partners
+ * HNW is a marketplace and education layer: regulated decisions are made by the licensed partner. HNW never holds
+ * loan money, premiums or investments. Applicant and claim details are encrypted and shared only with the partner
+ * the member chose. Amounts are paise (Float keeps large loan amounts exact).
+ */
+
+model FinancePartnerProfile {
+  orgId            String       @id
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind             String
+  regulator        String
+  registrationNo   String
+  grievanceOfficer String
+  grievanceEmail   String
+  grievancePhone   String
+  website          String?
+  about            String?
+  updatedAt        DateTime     @updatedAt
+}
+
+model FinancialProduct {
+  id           String               @id @default(cuid())
+  code         String               @unique
+  orgId        String
+  org          Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  category     String
+  subtype      String
+  name         String
+  summary      String
+  details      Json
+  minRateBps   Int?
+  maxRateBps   Int?
+  status       String               @default("DRAFT") // DRAFT | PENDING_REVIEW | LIVE | PAUSED | REJECTED
+  reviewNote   String?
+  submittedAt  DateTime?
+  liveAt       DateTime?
+  isDemo       Boolean              @default(false)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  applications FinanceApplication[]
+
+  @@index([status, category])
+  @@index([orgId])
+}
+
+model FinanceProfile {
+  userId    String   @id
+  cipher    String
+  updatedAt DateTime @updatedAt
+}
+
+model FinanceApplication {
+  id             String            @id @default(cuid())
+  code           String            @unique
+  userId         String
+  orgId          String
+  productId      String
+  product        FinancialProduct  @relation(fields: [productId], references: [id])
+  category       String
+  status         String            @default("SUBMITTED")
+  cipher         String
+  healthCipher   String?
+  amountPaise    Float?
+  tenureMonths   Int?
+  offer          Json?
+  completion     Json?
+  history        Json              @default("[]")
+  offerExpiresAt DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  documents      FinanceDocument[]
+
+  @@index([userId, createdAt])
+  @@index([orgId, status])
+}
+
+model FinanceDocument {
+  id            String             @id @default(cuid())
+  applicationId String
+  application   FinanceApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  kind          String
+  fileId        String
+  status        String             @default("UPLOADED")
+  note          String?
+  createdAt     DateTime           @default(now())
+
+  @@index([applicationId])
+}
+
+model FinanceLead {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userId    String
+  orgId     String
+  productId String
+  status    String   @default("NEW")
+  cipher    String
+  note      String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId, status])
+  @@index([userId])
+}
+
+model InsurancePolicy {
+  id            String           @id @default(cuid())
+  userId        String
+  orgId         String?
+  applicationId String?          @unique
+  source        String // HNW | EXTERNAL
+  kind          String
+  status        String           @default("ACTIVE")
+  cipher        String
+  startDate     DateTime
+  endDate       DateTime
+  createdAt     DateTime         @default(now())
+  claims        InsuranceClaim[]
+
+  @@index([userId])
+  @@index([orgId])
+}
+
+model InsuranceClaim {
+  id            String          @id @default(cuid())
+  code          String          @unique
+  userId        String
+  policyId      String
+  policy        InsurancePolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  orgId         String
+  type          String
+  status        String          @default("INTIMATED")
+  cipher        String
+  claimedPaise  Float
+  approvedPaise Float?
+  history       Json            @default("[]")
+  clockFrom     DateTime        @default(now())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([orgId, status])
+  @@index([userId])
+}
+
+model SavingsGoal {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  kind        String
+  targetPaise Float
+  savedPaise  Float    @default(0)
+  targetDate  DateTime
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model AdvisorBooking {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  userId        String
+  orgId         String
+  productId     String
+  status        String    @default("REQUESTED")
+  cipher        String
+  preferredDate DateTime
+  preferredSlot String
+  scheduledAt   DateTime?
+  note          String?
+  history       Json      @default("[]")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([orgId, status])
+  @@index([userId])
+}
+
+model FinanceEvent {
+  id            String   @id @default(cuid())
+  userId        String
+  orgId         String
+  kind          String
+  amountPaise   Float
+  reference     String
+  applicationId String?
+  policyId      String?
+  claimId       String?
+  at            DateTime @default(now())
+
+  @@index([userId, at])
+  @@index([orgId, at])
 }

@@ -112,3 +112,10 @@
 * Safety reports are encrypted, seen only by support and admins (each list view is logged), can be anonymous with no link to the account, and child-safety reports can't be closed without a recorded referral to Childline 1098, the police or the Child Welfare Committee.
 * Adoption pages give information and links to CARA, Childline and district units only; HNW never matches children or passes on their details.
 * Account deletion removes wellness logs, devices, group memberships and volunteer sign-ups, and marks the person's posts and replies removed.
+
+## Wealth & finance
+* HNW is a marketplace, not a lender, insurer, distributor or adviser, and never holds member money. Only partners with a verified RBI, IRDAI, SEBI or AMFI registration can publish, and every product is reviewed before it goes live; wording that promises guaranteed or risk-free returns is refused.
+* Members share details with one partner at a time, with a recorded consent (FINANCE_SHARE) that withdrawing revokes. Applicant details, profiles, leads and adviser topics are encrypted; PAN is shown masked and only the last four Aadhaar digits are ever collected.
+* Medical records are never shared with financial partners. For insurance, a short health declaration goes to the chosen insurer only if the member ticks the box; for medical loans only the hospital name and estimate.
+* Partner views of applications and documents are written to the audit log; support staff see names only. Callback contact details are wiped when a lead closes or expires after 30 days.
+* Account deletion removes the financial profile, goals, leads and self-added policies, and cancels open adviser sessions; records partners must keep by law stay with them.

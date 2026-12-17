@@ -23,3 +23,4 @@ export * from './blood';
 export * from './bsquare';
 export * from './wellness';
 export * from './community';
+export * from './wealth';
