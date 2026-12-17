@@ -18,7 +18,7 @@ export const VOUCHER_STATUS_LABELS: Record<VoucherStatus, string> = {
   REVOKED: 'Withdrawn',
   EXPIRED: 'Expired unused',
 };
-export const VOUCHER_PURPOSES = ['EMPLOYEE', 'GIFT'] as const;
+export const VOUCHER_PURPOSES = ['EMPLOYEE', 'GIFT', 'KIOSK'] as const;
 export type VoucherPurpose = (typeof VOUCHER_PURPOSES)[number];
 
 export const EMPLOYEE_STATUSES = ['ACTIVE', 'LEFT'] as const;

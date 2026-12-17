@@ -19,6 +19,7 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 | 9 | Maps (optional) | none | Map views of hospitals and labs | API key restricted to your domains | Google Maps, MapmyIndia, Mapbox |
 | 10 | Courier and card printing | test-mode tracking; an admin moves each request | Printed and replacement membership cards | Print vendor and courier accounts; release full addresses only to them; tracking webhook | Shiprocket, Delhivery |
 | 11 | Identity verification | `KYC_PROVIDER` unset (requests wait as Submitted) | Optional identity check for partners that need it | Licensed partner; only the last four characters are ever stored | **DigiLocker**, a CKYC-registered partner |
+| 13 | Kiosk devices and scanners | readings typed in; card number or scanner text typed in | Health kiosks | Approve connected BP monitors, oximeters, glucometers and scales; Bluetooth or USB link; camera QR scanning | Devices with Indian medical-device registration (CDSCO) |
 | 12 | Passkeys | `WEBAUTHN_RP_ID=localhost`, `WEB_ORIGIN` | Biometric sign-in | Set `WEBAUTHN_RP_ID` to the live domain (e.g. `hnw.one`) and `WEB_ORIGIN` to its https address; Redis for challenges with several API servers | — |
 
 ## 2. Secrets to create (never commit them)
@@ -71,6 +72,7 @@ Every adapter refuses to start in an unsafe way. An unknown provider name gives 
 - Lawyer review of the wealth marketplace against RBI digital lending directions (key fact statement, cooling-off, no pass-through of funds), IRDAI rules for insurance web aggregators or corporate agents, and SEBI rules for advisers and distributors; decide which licence or registration HNW itself needs before charging partners.
 - Sign agreements with each financial partner (data protection, grievance handling, record keeping) before switching their products on; replace the sample partners.
 - Keep the proposed ₹1 crore HNWmart insurance benefit off until a licensed insurer approves the product, terms, pricing and distribution.
+- Clinical review of the kiosk screening ranges, advice wording and urgent-reading protocol; written operator training; confirm the kiosk visit fee, sale commission and TDS (section 194H) with a chartered accountant; operator agreements covering device calibration and data handling.
 - Signed agreements with every hospital, lab and doctor whose benefits are shown.
 - Security: penetration test, backup-restore drill, incident response runbook.
 

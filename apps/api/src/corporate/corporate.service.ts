@@ -38,7 +38,7 @@ export const VOUCHER_ACCOUNTS = {
 const maskPhone = (p: string) => `••••••${p.replace(/\D/g, '').slice(-4)}`;
 const addMonths = (d: Date, n: number) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 
-function newVoucherCode(): string {
+export function newVoucherCode(): string {
   let s = '';
   for (let i = 0; i < 12; i++) s += VOUCHER_ALPHABET[randomInt(VOUCHER_ALPHABET.length)];
   return `HNWG-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
@@ -469,6 +469,7 @@ export class CorporateService {
   }
 
   private sponsorLabel(v: { purpose: string; org: { displayName: string } | null; purchaser: { name: string } | null }) {
+    if (v.purpose === 'KIOSK') return 'an HNW kiosk';
     if (v.org) return v.purpose === 'EMPLOYEE' ? `${v.org.displayName} (your employer)` : `A gift from ${v.org.displayName}`;
     return `A gift from ${v.purchaser ? shortName(v.purchaser.name) : 'an HNW member'}`;
   }
@@ -497,7 +498,7 @@ export class CorporateService {
       if (current) throw new ConflictException('You already have an active membership. A sponsored or gifted membership can be activated after it ends.');
       const now = new Date();
       await tx.membership.updateMany({ where: { userId: user.id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
-      const sponsorName = v.org ? v.org.displayName : `Gift from ${v.purchaser ? shortName(v.purchaser.name) : 'an HNW member'}`;
+      const sponsorName = v.purpose === 'KIOSK' ? null : v.org ? v.org.displayName : `Gift from ${v.purchaser ? shortName(v.purchaser.name) : 'an HNW member'}`;
       const m = await tx.membership.create({ data: {
         cardNumber: newCardNumber(), verifyToken: randomBytes(24).toString('base64url'), userId: user.id, planId: v.planId, status: 'ACTIVE',
         holderName: input.holderName, city: input.city, activatedAt: now, startsAt: now, endsAt: addMonths(now, v.plan.durationMonths), sponsorName, isDemo: v.isDemo,
@@ -511,7 +512,7 @@ export class CorporateService {
       return { membership: m, voucher: v };
     });
     const { voucher: v, membership: m } = res;
-    if (v.orgId) await this.notify.notifyOrg(v.orgId, 'Membership activated', `${v.recipientName ?? 'A recipient'} activated ${v.reference} (${v.plan.name}).`, '/portal/corporate/card-allocation');
+    if (v.orgId) await this.notify.notifyOrg(v.orgId, 'Membership activated', `${v.recipientName ?? 'A recipient'} activated ${v.reference} (${v.plan.name}).`, v.purpose === 'KIOSK' ? '/portal/kiosk/membership-sale' : '/portal/corporate/card-allocation');
     else if (v.purchaserUserId) await this.notify.notifyUsers([v.purchaserUserId], 'Your gift was activated', `${v.recipientName ?? 'Your recipient'} activated the ${v.plan.name} membership you gave.`, '/membership/gift-membership');
     await this.notify.notifyUsers([user.id], `${v.plan.name} membership active`, `Your membership from ${this.sponsorLabel(v)} is active until ${m.endsAt!.toISOString().slice(0, 10)}.`, '/membership/digital-card');
     return { id: m.id, cardNumber: m.cardNumber, plan: v.plan.name, endsAt: m.endsAt, sponsorName: m.sponsorName };

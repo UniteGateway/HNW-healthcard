@@ -488,6 +488,18 @@ const OVERRIDES: Record<string, Partial<ScreenDef>> = {
   'M22-011': { status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/finance/claims', 'POST /api/orgs/:orgId/finance/claims/:id'], db: ['InsuranceClaim', 'FinanceEvent'], tests: 'api+e2e' },
   'M22-012': { status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/finance/analytics'], db: ['FinanceApplication', 'FinanceEvent', 'InsuranceClaim'], tests: 'api+e2e' },
   'M26-012': { status: 'IMPLEMENTED', api: ['GET /api/admin/finance/partners', 'GET /api/admin/finance/products', 'POST /api/admin/finance/products/:id/review'], db: ['Organization', 'FinancialProduct'], tests: 'api+e2e' },
+  // Module 25 — Health kiosks
+  'M25-001': { status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/kiosk/profile'], db: ['Organization', 'Kiosk'], tests: 'e2e' },
+  'M25-002': { status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/kiosk/overview', 'POST /api/orgs/:orgId/kiosks'], db: ['Kiosk', 'KioskDevice', 'KioskSession', 'LedgerEntry'], tests: 'api+e2e' },
+  'M25-003': { status: 'IMPLEMENTED', api: ['POST /api/kiosk/sessions'], db: ['KioskSession', 'MembershipCard', 'ConsentRecord'], tests: 'api+e2e' },
+  'M25-004': { status: 'IMPLEMENTED', api: ['POST /api/kiosk/sales', 'GET /api/orgs/:orgId/kiosk/sales'], db: ['KioskSale', 'VoucherOrder', 'MembershipVoucher', 'Payment', 'LedgerEntry'], tests: 'api+e2e' },
+  'M25-005': { status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/kiosk/devices', 'POST /api/kiosks/:id/devices', 'POST /api/kiosk-devices/:id/checks', 'PUT /api/kiosk-devices/:id/calibration', 'PATCH /api/kiosk-devices/:id'], db: ['KioskDevice', 'KioskDeviceCheck'], tests: 'api+e2e' },
+  'M25-006': { status: 'IMPLEMENTED', api: ['POST /api/kiosk/sessions/:id/measurements', 'DELETE /api/kiosk/sessions/:id/measurements/:mid'], db: ['KioskMeasurement', 'BodyMeasurement'], tests: 'api+e2e' },
+  'M25-007': { status: 'IMPLEMENTED', api: ['GET /api/kiosk/sessions/:id', 'POST /api/kiosk/sessions/:id/complete', 'GET /api/kiosk/my-visits'], db: ['KioskSession', 'KioskMeasurement', 'RecordAccess'], tests: 'api+e2e' },
+  'M25-008': { status: 'IMPLEMENTED', api: ['POST /api/kiosk/sessions/:id/referral', 'PATCH /api/kiosk/my-visits/:id/referral'], db: ['KioskReferral'], tests: 'api+e2e' },
+  'M25-009': { status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/kiosk/earnings'], db: ['KioskSession', 'KioskSale', 'KioskPayout', 'LedgerEntry'], tests: 'api+e2e' },
+  'M25-010': { status: 'IMPLEMENTED', api: ['GET /api/orgs/:orgId/kiosk/tickets', 'POST /api/kiosk/tickets', 'PATCH /api/kiosk/tickets/:id'], db: ['KioskTicket', 'KioskDevice'], tests: 'api+e2e' },
+  'M26-014': { status: 'IMPLEMENTED', api: ['GET /api/admin/kiosks', 'PATCH /api/admin/kiosks/:id', 'PUT /api/admin/kiosks/fees', 'POST /api/admin/kiosks/operators/:orgId/payout'], db: ['Kiosk', 'KioskTicket', 'KioskPayout', 'PlatformSetting', 'LedgerEntry'], tests: 'api+e2e' },
 };
 
 /** Module 29 — HNW Healthcare Infrastructure & Resource Rental Marketplace. */

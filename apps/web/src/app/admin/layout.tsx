@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
   Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
-  Building2, Droplet, MessagesSquare, Trophy, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, Landmark, type LucideIcon,
+  Building2, MonitorSmartphone, Droplet, MessagesSquare, Trophy, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, Landmark, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
 import { ROLE_LABEL, can, type AdminPermission } from '@hnw/validation';
@@ -33,6 +33,7 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
     { href: '/admin/sellers', label: 'HNWmart sellers', icon: ShoppingBag, perm: 'providers.view' },
     { href: '/admin/blood-banks', label: 'Blood banks', icon: Droplet, perm: 'providers.view' },
     { href: '/admin/financial-partners', label: 'Financial partners', icon: Landmark, perm: 'finance.manage' },
+    { href: '/admin/kiosks', label: 'Health kiosks', icon: MonitorSmartphone, perm: 'kiosks.manage' },
     { href: '/admin/marketplace/listings', label: 'Listing approval', icon: LayoutGrid, perm: 'providers.view' },
   ] },
   { title: 'Activity & money', items: [

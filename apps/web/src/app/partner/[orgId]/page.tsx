@@ -60,14 +60,16 @@ export default function Dashboard() {
   const blood = org.type === 'BLOOD_BANK';
   const school = org.type === 'SCHOOL';
   const fin = org.type === 'FINANCIAL_PARTNER';
+  const kiosk = org.type === 'KIOSK_OPERATOR';
   useEffect(() => {
     if (corporate) { localStorage.setItem('hnw-corp-org', org.id); router.replace('/portal/corporate/dashboard'); }
     else if (blood) { localStorage.setItem('hnw-bb-org', org.id); router.replace('/portal/blood-bank/overview'); }
     else if (fin) { localStorage.setItem('hnw-fin-org', org.id); router.replace('/portal/finance-partner/overview'); }
+    else if (kiosk) { localStorage.setItem('hnw-kiosk-org', org.id); router.replace('/portal/kiosk/operator-overview'); }
     else if (school) { localStorage.setItem('hnw-school-org', org.id); router.replace('/portal/school/overview'); }
     else if (home) router.replace(`/partner/${org.id}/${home}`);
-  }, [home, corporate, blood, school, fin, org.id, router]);
-  if (home || corporate || blood || school || fin) return <LoadingBlock rows={6} />;
+  }, [home, corporate, blood, school, fin, kiosk, org.id, router]);
+  if (home || corporate || blood || school || fin || kiosk) return <LoadingBlock rows={6} />;
   return <MarketplaceDashboard />;
 }
 

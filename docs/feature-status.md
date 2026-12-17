@@ -260,5 +260,18 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Bureau, eKYC, e-sign, account aggregator, payouts to HNW | ⏳ | Partner integrations and commercial agreements needed |
 | ₹1 crore HNWmart insurance incentive | ⛔ | Disabled until a licensed insurer approves it |
 
+## Module 25 — Health kiosks (with admin Kiosks)
+| Feature | Status | Notes |
+|---|---|---|
+| Operator set-up: kiosks, devices, calibration certificates | ✅ | HNW approves each kiosk before it goes live |
+| Daily device checks; out-of-service and calibration gating | ✅ | Readings only from devices that passed today's check |
+| Card scan with recorded consent and adult check | ✅ | Active, non-family cards only; no self-screening |
+| BP, SpO₂, glucose, temperature, weight, height and BMI | ✅ | Screening ranges; never a diagnosis; clinician review needed |
+| Doctor suggestion, urgent-reading emergency advice | ✅ | General specialty only; member decides; urgent needs advice before finishing |
+| Membership sale with one-time activation code | ✅ | Card or UPI through the gateway; no cash |
+| Earnings, payouts with TDS, maintenance tickets | ✅ | Flat fee per visit, commission on sales; payouts recorded only |
+| Member kiosk readings page | ✅ | Kiosk loses access 12 hours after the visit |
+| Camera QR scanning, Bluetooth device link, bank payouts | ⏳ | Typed entry today; needs device and payout integrations |
+
 ## Modules 01–28
-Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, Referral & cashback, M11, Fitness & lifestyle, M13, Community, M15, and Wealth & finance with the financial partner dashboard, M12 and M22), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, Referral & cashback, M11, Fitness & lifestyle, M13, Community, M15, Wealth & finance with the financial partner dashboard, M12 and M22, and Health kiosks, M25), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.

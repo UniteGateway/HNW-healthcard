@@ -423,8 +423,25 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** no live bureau, eKYC, payment or e-sign integrations (each partner uses its own); no account aggregator link; partner payouts and HNW commissions on financial products are not modelled; legal review needed. Each E2E run adds one disbursed sample loan for the demo member.
 
+## 3t. Milestone report — Health kiosks (Module 25) and admin Kiosks (M26)
+**Completed screens (11 newly working, 440 of 469 total now implemented, 12 partial):** all 10 Module 25 screens (welcome and sign-in, operator overview, card scan, membership sale, device check, vital capture, measurement result, doctor referral, earnings, maintenance) and admin Kiosks (M26-014). Members also get a Kiosk health checks page (`/kiosk-visits`), linked from the health summary.
+
+**Functional APIs:** operator `/orgs/:orgId/kiosk/profile|overview|devices|sessions|sales|earnings|tickets`, `POST /orgs/:orgId/kiosks`, `POST /kiosks/:id/devices`, `POST /kiosk-devices/:id/checks`, `PUT /kiosk-devices/:id/calibration`, `PATCH /kiosk-devices/:id`; visits `POST /kiosk/sessions`, `GET /kiosk/sessions/:id`, `POST|DELETE /kiosk/sessions/:id/measurements`, `POST /kiosk/sessions/:id/referral|complete|cancel`; `POST /kiosk/sales`, `POST /kiosk/tickets`, `PATCH /kiosk/tickets/:id`; member `GET /kiosk/my-visits`, `PATCH /kiosk/my-visits/:id/referral`; admin `GET /admin/kiosks`, `PATCH /admin/kiosks/:id`, `PUT /admin/kiosks/fees`, `POST /admin/kiosks/operators/:orgId/payout`.
+
+**Database changes:** migration `health_kiosks` (additive): organisation type KIOSK_OPERATOR, voucher purpose KIOSK, and Kiosk, KioskDevice, KioskDeviceCheck, KioskSession, KioskMeasurement, KioskReferral, KioskSale, KioskTicket and KioskPayout.
+
+**Demo data:** one fictional operator (Swasthya Point Kiosks) with five kiosks (four live in Pune, Mumbai and Nagpur, one waiting for approval), 30 devices including one overdue for calibration, one out of service and one due soon, 14 completed visits with readings and suggestions, three membership sales, a recorded payout and three maintenance tickets. Sign-ins `kiosk@` (owner) and `kioskstaff@` (staff).
+
+**Rules enforced:** visits need an active, non-family HNW card, the member's spoken consent (recorded) and confirmation they are 18 or older; operators can't screen themselves; readings can only come from a device that passed today's check, is in calibration and is in service; readings are encrypted and visible to the kiosk only during the visit and for 12 hours after, with each view logged; every result says it is a screening check, not a diagnosis; ranges follow published guidance (ISH 2020 for BP, Asian BMI cut-offs) and need clinician sign-off; an urgent reading must have emergency advice recorded before the visit can finish; suggestions are general (a kind of doctor, never a named one) and the member decides; operators earn a flat fee per member per kiosk per day and a commission on memberships sold, never anything tied to suggestions; membership sales go through the payment gateway (no cash), return a one-time activation code and never reveal the buyer's number; kiosks go live only after HNW approves them with a verified operator and a calibrated device; payouts deduct TDS under section 194H; account deletion removes kiosk readings and suggestions.
+
+**Tests:** 298 API integration tests (20 new), 178 domain unit tests (12 new) and 29 new E2E checks (707 in total): device checks, a full visit through card scan, three readings, BMI, a doctor suggestion and finishing; a membership sale with its activation code; a maintenance ticket; earnings for the owner and a refusal for staff; the member's kiosk page; admin kiosks; support refused; and five phone layouts. Each run adds one sample visit and one Silver sale at the Kothrud kiosk.
+
+**Fixed while testing:** the kiosk, blood centre and school consoles could be wider than a phone screen when a page held a wide table.
+
+**Known gaps:** no camera QR scanner (a handheld scanner types into the card box) and no Bluetooth device link (readings are typed in); no cash sales; payouts are recorded in the ledger only until a payout provider is connected; the screening ranges and advice need review by a clinician before launch.
+
 ## 4. Next implementation tasks
-1. Phase 3: health kiosks (25); then Phase 4 AI & IoT (27); then the leftover membership (03) and hospital (05) screens.
+1. Phase 4 AI & IoT (27); then the leftover membership (03) and hospital (05) screens.
 2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.
 3. Use the new storage adapter for provider credential documents.
 4. Email and SMS notifications.
@@ -432,4 +449,4 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
 7. Flutter app shell against the same API.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, BSquare children's health and the school dashboard, fitness & lifestyle, community, wealth & finance with the financial partner dashboard, and the shared foundation are implemented and verified; 28 screens are still planned.
+> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, BSquare children's health and the school dashboard, fitness & lifestyle, community, wealth & finance with the financial partner dashboard, health kiosks, and the shared foundation are implemented and verified; 17 screens are still planned.
