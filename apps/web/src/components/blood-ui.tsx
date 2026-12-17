@@ -150,7 +150,7 @@ export function BloodBankShell({ me, children }: { me: Me; children: ReactNode }
   const select = (id: string) => { localStorage.setItem(BB_KEY, id); setSelected(id); };
   return (
     <BbContext.Provider value={{ org, orgs, canAdmin: rank >= RANK.ADMIN, canOperate: rank >= RANK.STAFF, select }}>
-      <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[260px_1fr]">
+      <div className="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="overflow-hidden rounded-3xl bg-navy-900 text-white shadow-card">
             <div className="relative isolate p-5">

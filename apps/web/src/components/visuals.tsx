@@ -80,6 +80,7 @@ export const ORG_IMAGE: Record<string, string> = {
   BLOOD_BANK: IMG.bloodDonation,
   SCHOOL: IMG.kidsSmiling,
   FINANCIAL_PARTNER: IMG.advisorMeeting,
+  KIOSK_OPERATOR: IMG.donorCheck,
   HNW: IMG.familyGenerations,
 };
 

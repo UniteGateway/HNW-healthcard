@@ -146,6 +146,12 @@ Member writes a post → contact details and selling are blocked, crisis words s
 ## Event ticket
 Member registers for a published event → the same per-event lock and capacity as website sign-ups → a ticket with a QR code → cancelling before the start frees the place.
 
+## Health kiosk visit
+Operator does the morning device checks → scans the member's card, reads the consent aloud and confirms they're an adult → takes readings on checked devices → reviews the results with the member (screening, not diagnosis) → suggests a kind of doctor if something is outside range (urgent readings need emergency advice recorded) → finishes the visit → the member gets the readings and suggestion in the app and can mark it as seen or not needed; the kiosk loses access after 12 hours.
+
+## Kiosk membership sale
+Operator reads the plan and price → buyer pays by card or UPI through the gateway → HNW issues a one-time activation code → buyer activates it under Membership → Redeem a gift membership → the operator's commission is posted to the ledger and paid out with TDS.
+
 ## Loan or card application
 Member checks indicative eligibility → applies to one partner with consent → uploads documents → partner reviews documents and KYC (verify, ask for more, or reject) → partner offers within its published rate range, with fees and a key fact statement (valid 7 days) or declines with a reason → member accepts or declines → partner records the disbursal or card issue with a reference → the member sees it in Transactions, with a 3-day cooling-off for loans.
 

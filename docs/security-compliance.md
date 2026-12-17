@@ -113,6 +113,14 @@
 * Adoption pages give information and links to CARA, Childline and district units only; HNW never matches children or passes on their details.
 * Account deletion removes wellness logs, devices, group memberships and volunteer sign-ups, and marks the person's posts and replies removed.
 
+## Health kiosks
+* Kiosk screening is a check, not a diagnosis; every result says so, and an urgent reading must have emergency advice recorded before the visit can finish. Suggestions name a kind of doctor, never a particular doctor or hospital, and operator earnings never depend on them.
+* A visit needs the member's spoken consent (stored as a KIOSK_SCREENING consent record) and confirmation they are 18 or older; children are screened only through BSquare.
+* Readings are encrypted. The kiosk sees them only during the visit and for 12 hours after, and each view is logged; after that only the member can see them. HNW admin and support never see readings.
+* Readings can only come from a registered device that passed today's check and is within calibration.
+* Membership buyers' phone numbers are masked to the operator; activation codes are shown once and stored only as a hash.
+* Account deletion removes kiosk readings and suggestions and replaces the name on past visits.
+
 ## Wealth & finance
 * HNW is a marketplace, not a lender, insurer, distributor or adviser, and never holds member money. Only partners with a verified RBI, IRDAI, SEBI or AMFI registration can publish, and every product is reviewed before it goes live; wording that promises guaranteed or risk-free returns is refused.
 * Members share details with one partner at a time, with a recorded consent (FINANCE_SHARE) that withdrawing revokes. Applicant details, profiles, leads and adviser topics are encrypted; PAN is shown masked and only the last four Aadhaar digits are ever collected.

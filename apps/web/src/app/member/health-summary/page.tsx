@@ -76,6 +76,7 @@ function Inner() {
               ))}</ul>
             )}
             {Object.keys(h.records.byKind).length > 0 && <p className="mt-4 text-xs text-slate-500">Vault: {Object.entries(h.records.byKind).map(([k, n]) => `${n} ${humanize(k).toLowerCase()}`).join(' · ')} · <Link href="/diagnostics/records" className="font-semibold text-orange">Open vault</Link></p>}
+            <p className="mt-2 text-xs text-slate-500">Had a check at an HNW health kiosk? <Link href="/kiosk-visits" className="font-semibold text-orange">See kiosk readings</Link></p>
           </CardBody>
         </Card>
       </div>

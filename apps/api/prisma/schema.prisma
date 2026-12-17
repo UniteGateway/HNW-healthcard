@@ -40,6 +40,7 @@ enum OrgType {
   BLOOD_BANK
   SCHOOL
   FINANCIAL_PARTNER
+  KIOSK_OPERATOR
   HNW
 }
 
@@ -217,6 +218,7 @@ model Organization {
   schoolNotices      SchoolNotice[]
   safeguardingCases  SafeguardingConcern[]
   bsqScreenings      BsqScreening[]
+  kiosks             Kiosk[]
 
   @@index([type, verificationStatus])
   @@index([city])
@@ -2868,6 +2870,7 @@ enum VoucherStatus {
 enum VoucherPurpose {
   EMPLOYEE
   GIFT
+  KIOSK
 }
 
 enum CorporateEmployeeStatus {
@@ -4079,4 +4082,187 @@ model FinanceEvent {
 
   @@index([userId, at])
   @@index([orgId, at])
+}
+
+/**
+ * ================================================================== Health kiosks (M25)
+ */
+
+/// A physical screening kiosk run by a verified kiosk operator. Goes live only after HNW approves it.
+model Kiosk {
+  id           String         @id @default(cuid())
+  code         String         @unique
+  orgId        String
+  org          Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name         String
+  addressLine  String
+  city         String
+  state        String
+  pincode      String
+  hours        String?
+  status       String         @default("PENDING")
+  reviewNote   String?
+  approvedAt   DateTime?
+  approvedById String?
+  isDemo       Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  devices      KioskDevice[]
+  sessions     KioskSession[]
+  sales        KioskSale[]
+  tickets      KioskTicket[]
+
+  @@index([orgId])
+  @@index([status])
+}
+
+model KioskDevice {
+  id               String             @id @default(cuid())
+  kioskId          String
+  kiosk            Kiosk              @relation(fields: [kioskId], references: [id], onDelete: Cascade)
+  type             String
+  make             String
+  model            String
+  serialNumber     String
+  calibratedAt     DateTime
+  calibrationDueAt DateTime
+  certificateRef   String
+  status           String             @default("ACTIVE")
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  checks           KioskDeviceCheck[]
+  measurements     KioskMeasurement[]
+  tickets          KioskTicket[]
+
+  @@unique([kioskId, serialNumber])
+}
+
+/// The operator's start-of-day self-test of a device against its control (e.g. control solution, test weight).
+model KioskDeviceCheck {
+  id          String      @id @default(cuid())
+  deviceId    String
+  device      KioskDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  checkedById String
+  result      String
+  note        String?
+  checkedAt   DateTime    @default(now())
+
+  @@index([deviceId, checkedAt])
+}
+
+/// One member's visit. Started from their card with their recorded consent.
+model KioskSession {
+  id             String             @id @default(cuid())
+  code           String             @unique
+  kioskId        String
+  kiosk          Kiosk              @relation(fields: [kioskId], references: [id], onDelete: Cascade)
+  userId         String
+  membershipId   String
+  holderMasked   String
+  operatorUserId String
+  status         String             @default("OPEN")
+  consentAt      DateTime
+  startedAt      DateTime           @default(now())
+  completedAt    DateTime?
+  /// Fee HNW owes the operator for this visit: 0 when another visit for the same member and kiosk was already paid that day.
+  feePaise       Int                @default(0)
+  isDemo         Boolean            @default(false)
+  measurements   KioskMeasurement[]
+  referral       KioskReferral?
+
+  @@index([kioskId, startedAt])
+  @@index([userId, startedAt])
+}
+
+/// A reading. Values are encrypted; only the flag is stored in clear for counts.
+model KioskMeasurement {
+  id           String       @id @default(cuid())
+  sessionId    String
+  session      KioskSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId       String
+  deviceId     String
+  device       KioskDevice  @relation(fields: [deviceId], references: [id])
+  type         String
+  valuesCipher String
+  flag         String
+  takenAt      DateTime     @default(now())
+
+  @@index([userId, takenAt])
+  @@index([sessionId])
+}
+
+/// A suggestion to see a doctor. The operator never books, diagnoses or prescribes.
+model KioskReferral {
+  id         String       @id @default(cuid())
+  sessionId  String       @unique
+  session    KioskSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId     String
+  specialty  String
+  urgency    String
+  noteCipher String?
+  reasons    String[]
+  status     String       @default("SUGGESTED")
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([userId])
+}
+
+/// A membership sold at a kiosk: one prepaid voucher whose code the buyer activates in the app.
+model KioskSale {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  kioskId          String
+  kiosk            Kiosk    @relation(fields: [kioskId], references: [id], onDelete: Cascade)
+  orgId            String
+  operatorUserId   String
+  voucherOrderId   String   @unique
+  voucherId        String   @unique
+  tier             String
+  buyerName        String
+  buyerPhoneCipher String
+  buyerMasked      String
+  basePaise        Int
+  totalPaise       Int
+  commissionPaise  Int
+  idempotencyKey   String   @unique
+  isDemo           Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@index([orgId, createdAt])
+}
+
+model KioskTicket {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  kioskId     String
+  kiosk       Kiosk        @relation(fields: [kioskId], references: [id], onDelete: Cascade)
+  deviceId    String?
+  device      KioskDevice? @relation(fields: [deviceId], references: [id])
+  category    String
+  description String
+  status      String       @default("OPEN")
+  resolution  String?
+  raisedById  String
+  resolvedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([kioskId, status])
+}
+
+/// A payout of accrued kiosk fees and commission to an operator (recorded; money moves once a payout provider is connected).
+model KioskPayout {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  orgId       String
+  grossPaise  Int
+  tdsPaise    Int
+  netPaise    Int
+  reference   String?
+  createdById String
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([orgId, createdAt])
 }

@@ -15,6 +15,7 @@ export const OrgType = {
   BLOOD_BANK: 'BLOOD_BANK',
   SCHOOL: 'SCHOOL',
   FINANCIAL_PARTNER: 'FINANCIAL_PARTNER',
+  KIOSK_OPERATOR: 'KIOSK_OPERATOR',
   HNW: 'HNW',
 } as const;
 export type OrgType = (typeof OrgType)[keyof typeof OrgType];
@@ -85,6 +86,7 @@ export const ORG_ALLOWED_KINDS: Record<OrgType, ResourceKind[]> = {
   BLOOD_BANK: [],
   SCHOOL: [],
   FINANCIAL_PARTNER: [],
+  KIOSK_OPERATOR: [],
   HNW: [],
 };
 
