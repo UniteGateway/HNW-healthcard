@@ -123,7 +123,7 @@ function AccountMenu() {
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
   if (!me) return null;
-  const initials = me.name.replace(/\(.*\)/, '').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const initials = me.name.replace(/\(.*\)/, '').trim().split(/\s+/).filter((w) => !/^(dr|mr|mrs|ms|miss|shri|smt|prof)\.?$/i.test(w)).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   return (
     <div className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 ring-1 ring-navy-100 hover:bg-soft">

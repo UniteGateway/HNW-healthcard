@@ -89,9 +89,9 @@ function Dashboard() {
     <div className="space-y-6">
       {a.status === 'SUSPENDED' && <Notice tone="danger" title="Your partner code is paused">{a.reviewNote ?? 'Contact HNW support.'} Commission already earned stays yours.</Notice>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="On hold" value={formatINR(t.HELD?.amountPaise ?? 0)} hint={`${t.HELD?.count ?? 0} sales · cooling-off`} icon={<Clock className="h-5 w-5" />} accent="gold" />
+        <Stat label="On hold" value={formatINR(t.HELD?.amountPaise ?? 0)} hint={`${t.HELD?.count ?? 0} ${(t.HELD?.count ?? 0) === 1 ? 'sale' : 'sales'} · cooling-off`} icon={<Clock className="h-5 w-5" />} accent="gold" />
         <Stat label="Ready to pay" value={formatINR(t.APPROVED?.amountPaise ?? 0)} hint={`Min payout ${formatINR(me.data!.minPayoutPaise ?? 0)}`} icon={<Wallet className="h-5 w-5" />} accent="orange" />
-        <Stat label="Paid to you" value={formatINR(t.PAID?.amountPaise ?? 0)} hint={`${t.PAID?.count ?? 0} sales`} icon={<BadgeIndianRupee className="h-5 w-5" />} accent="green" />
+        <Stat label="Paid to you" value={formatINR(t.PAID?.amountPaise ?? 0)} hint={`${t.PAID?.count ?? 0} ${(t.PAID?.count ?? 0) === 1 ? 'sale' : 'sales'}`} icon={<BadgeIndianRupee className="h-5 w-5" />} accent="green" />
         <Stat label="Sales this month" value={me.data!.salesThisMonth ?? 0} hint={rate} icon={<TrendingUp className="h-5 w-5" />} />
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
