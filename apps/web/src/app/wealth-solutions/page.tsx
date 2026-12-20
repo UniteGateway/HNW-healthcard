@@ -19,8 +19,8 @@ export default function WealthSolutions() {
           { icon: HandCoins, title: 'Medical and personal loans', text: 'Compare offers from partner lenders. Your details go to a lender only after you consent, and the lender decides.', status: 'partners' },
           { icon: Shield, title: 'Health insurance', text: 'Compare policies from licensed insurers and keep your policy documents in a secure vault.', status: 'partners' },
           { icon: Landmark, title: 'Bank partners', text: 'Co-branded cards and accounts are offered by partner banks under their own terms.', status: 'partners' },
-          { icon: PiggyBank, title: 'Savings goals', text: 'Set goals for medical costs or education and track progress. HNW never holds your money.', status: 'soon' },
-          { icon: Calculator, title: 'Calculators', text: 'EMI, insurance cover and savings calculators to understand the numbers before you decide.', status: 'soon' },
+          { icon: PiggyBank, title: 'Savings goals', text: 'Set goals for medical costs or education and track progress. HNW never holds your money.', href: '/wealth/savings-goals', status: 'live' },
+          { icon: Calculator, title: 'Calculators', text: 'EMI, insurance cover and savings calculators to understand the numbers before you decide.', href: '/wealth/calculators', status: 'live' },
           { icon: GraduationCap, title: 'Financial education', text: 'Plain-language guides on insurance terms, loans and budgeting for health.', href: '/news-and-blog', status: 'live' },
         ]} />
       </Section>
