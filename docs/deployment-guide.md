@@ -43,36 +43,46 @@ Demo limits: the Render free server sleeps after 15 minutes idle (first request 
 
 Before any real member uses it: remove `HNW_DEMO_MODE` and `SEED_DEMO_DATA`, connect real payment, SMS, email, video and storage providers, move to paid plans with backups, and complete `docs/go-live-checklist.md`.
 
-## Cloudflare Workers website (GitHub Actions)
+## Cloudflare (website + API server) via GitHub Actions
 
-The website can also run on Cloudflare Workers, built with OpenNext
-(`apps/web/open-next.config.ts`, `apps/web/wrangler.jsonc`). The workflow
-`.github/workflows/deploy-cloudflare.yml` builds and deploys it on every push to
-`main`, or by hand from **Actions → Deploy website to Cloudflare → Run workflow**.
+`.github/workflows/deploy-cloudflare.yml` deploys both parts to Cloudflare on every push
+to `main`, or by hand from **Actions → Deploy to Cloudflare → Run workflow**:
 
-It changes **only** the worker named by `CF_WORKER_NAME` (default `hnw-platform`,
-i.e. `https://hnw-platform.<subdomain>.workers.dev`). Other workers and sites on the
-Cloudflare account are not touched.
+1. **API server** — the NestJS server runs in a **Cloudflare Container** built from
+   `apps/api/Dockerfile`, behind the small gateway worker `apps/api/cloudflare/worker.ts`
+   (config `apps/api/wrangler.jsonc`, worker `hnw-platform-api`). On start the container
+   applies database migrations, optionally loads the sample data, then serves `/api`.
+2. **Website** — built with OpenNext (`apps/web/open-next.config.ts`,
+   `apps/web/wrangler.jsonc`) and deployed as worker `hnw-platform`, with its `/api`
+   requests forwarded to the API worker.
+
+Only these two workers are changed; other workers and sites on the account are not touched.
+Until the required secrets exist, the workflow skips with a warning and never fails a merge.
 
 One-time setup in GitHub → **Settings → Secrets and variables → Actions**:
 
 | Kind | Name | Value |
 |---|---|---|
-| Secret | `CLOUDFLARE_API_TOKEN` | A Cloudflare API token made from the **Edit Cloudflare Workers** template, limited to this account |
+| Secret | `CLOUDFLARE_API_TOKEN` | Token from the **Edit Cloudflare Workers** template, limited to this account |
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers & Pages → Account ID |
-| Variable | `API_URL` | The HNW server address the site should use, without a trailing `/` |
-| Variable | `CF_WORKER_NAME` | Optional; only if the worker isn't called `hnw-platform` |
-
-Until the two secrets and `API_URL` exist, the workflow skips the deploy and shows a
-warning; it never fails a merge.
+| Secret | `HNW_DATABASE_URL` | PostgreSQL connection string (Supabase → Connect → Session pooler, port 5432) |
+| Secret | `HNW_JWT_SECRET` | A long random string |
+| Secret | `HNW_PHI_ENCRYPTION_KEY` | 32 random bytes in base64. **If the database already holds data, reuse the key that server used**, or encrypted records become unreadable |
+| Secret (optional) | `ANTHROPIC_API_KEY` | Turns on the live AI assistant |
+| Variable (optional) | `SEED_DEMO_DATA` | `true` to load the fictional sample data at start (only needed for an empty database) |
+| Variable (optional) | `API_URL` | Use an API hosted elsewhere instead of deploying the container |
+| Variable (optional) | `CF_WORKER_NAME` / `CF_API_WORKER_NAME` | Other worker names than `hnw-platform` / `hnw-platform-api` |
+| Variable (optional) | `WEB_ORIGIN` | Only if the website isn't at `https://hnw-platform.<subdomain>.workers.dev` |
 
 Notes:
-- **The server isn't deployed by this workflow.** Only the website is. `API_URL` must
-  point at a running HNW server (Render via `render.yaml`, or any other host). The
-  server's `WEB_ORIGIN` and `WEBAUTHN_RP_ID` must match the workers.dev address.
-- **Size:** the compressed worker is about 7.6 MB, above the 3 MB limit of the free
-  Workers plan. It needs the Workers Paid plan (10 MB limit).
-- **Next.js version:** OpenNext refuses Next.js 15 after its support window, so the
-  build passes `--dangerouslyUseUnsupportedNextVersion`. Upgrading to Next.js 16 removes
-  the flag and should be planned before real users.
-- Never commit the API token. Store it only as a GitHub secret.
+- **Plan:** Cloudflare Containers and the 7.6 MB website bundle both need the **Workers
+  Paid** plan. The API container uses the `basic` size (¼ vCPU, 1 GiB) and sleeps after 30
+  minutes without requests, so the first request after that takes a few seconds longer.
+- **Files:** uploaded files live on the container's temporary disk and are lost when it
+  restarts, until cloud file storage is connected (see the go-live checklist).
+- **Scheduling:** Wrangler warns that "legacy container scheduling" is deprecated. The
+  warning doesn't block the deploy; moving to Durable Object scheduling needs a newer
+  `@cloudflare/containers` and is a follow-up.
+- **Next.js version:** OpenNext refuses Next.js 15 after its support window, so the build
+  passes `--dangerouslyUseUnsupportedNextVersion`. Plan a Next.js 16 upgrade before real users.
+- Never commit tokens or keys; keep them only as GitHub secrets.

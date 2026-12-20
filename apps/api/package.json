@@ -34,6 +34,8 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@cloudflare/containers": "0.3.7",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@nestjs/testing": "11.1.12",
     "@types/cookie-parser": "1.4.9",
     "@types/express": "5.0.3",
@@ -47,6 +49,7 @@
     "ts-jest": "29.4.1",
     "ts-node": "10.9.2",
     "tsc-watch": "7.1.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wrangler": "4.176.0"
   }
 }
