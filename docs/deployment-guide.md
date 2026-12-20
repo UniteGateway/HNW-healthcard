@@ -43,7 +43,37 @@ Demo limits: the Render free server sleeps after 15 minutes idle (first request 
 
 Before any real member uses it: remove `HNW_DEMO_MODE` and `SEED_DEMO_DATA`, connect real payment, SMS, email, video and storage providers, move to paid plans with backups, and complete `docs/go-live-checklist.md`.
 
-## Cloudflare (website + API server) via GitHub Actions
+## Cloudflare — live demo (direct Wrangler deploy)
+
+The live demo at `https://hnw-platform.akhilponnada26.workers.dev` is **one worker**,
+`hnw-platform` (`apps/web/wrangler.jsonc`, entry `apps/web/cloudflare/worker.mjs`):
+
+- Everything except `/api` is the website, built with OpenNext. It's loaded on the first
+  request so the worker stays within Cloudflare's start-up CPU limit.
+- `/api` goes to a Cloudflare Container (class `HnwApi`, application `hnw-platform-hnwapi`)
+  built from `apps/api/Dockerfile.demo`. That image holds the API plus a private PostgreSQL
+  and loads the fictional sample data on every start, so **data resets whenever the
+  container restarts** (after 30 minutes without requests, or on a deploy). It has no
+  internet access and uses sandbox providers only. Not for real patient data.
+- PostgreSQL inside the container uses a Unix socket and `mmap` shared memory, because
+  Cloudflare's microVMs have almost no `/dev/shm` and no TCP setup for it.
+
+Deploy from your own computer (Docker running, logged in with `npx wrangler login`):
+
+```bash
+docker build -f apps/api/Dockerfile.demo -t hnw-platform-hnwapi:<tag> .      # repo root
+cd apps/web
+npx wrangler containers push hnw-platform-hnwapi:<tag>
+# put the printed registry.cloudflare.com/... reference into "image" in wrangler.jsonc
+cd ../.. && pnpm build:packages && cd apps/web
+npx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion
+npx wrangler deploy --containers-rollout immediate
+```
+
+Only the `hnw-platform` worker and its container are changed; other sites on the account
+are untouched.
+
+## Cloudflare (website + API server) via GitHub Actions — alternative, manual only
 
 `.github/workflows/deploy-cloudflare.yml` deploys both parts to Cloudflare on every push
 to `main`, or by hand from **Actions → Deploy to Cloudflare → Run workflow**:

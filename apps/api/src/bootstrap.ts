@@ -12,6 +12,8 @@ export function configureApp<T extends INestApplication>(app: T): T {
   const http = app as unknown as NestExpressApplication;
   http.useBodyParser('json', { limit: '8mb' });
   http.useBodyParser('urlencoded', { extended: false, limit: '1mb' });
+  // Behind a proxy (Cloudflare worker, Render) the client address comes from X-Forwarded-For.
+  if (process.env.TRUST_PROXY) http.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
   app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000', credentials: true });
   app.enableShutdownHooks();
   return app;

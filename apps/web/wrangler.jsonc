@@ -1,12 +1,31 @@
 {
-  // HNW website on Cloudflare Workers, built with OpenNext.
-  // Deployed by .github/workflows/deploy-cloudflare.yml. The worker name can be
-  // overridden in that workflow with the CF_WORKER_NAME repository variable.
+  // HNW demo on Cloudflare: one worker serving the website (OpenNext) and, under /api,
+  // the API server in a Cloudflare Container (apps/api/Dockerfile.demo: API + private
+  // PostgreSQL + fictional sample data, reset whenever the container restarts).
+  //
+  // Deploy (see docs/deployment-guide.md → Cloudflare):
+  //   1. docker build -f apps/api/Dockerfile.demo -t hnw-platform-hnwapi:<tag> .   (repo root)
+  //   2. npx wrangler containers push hnw-platform-hnwapi:<tag>                   (apps/web)
+  //   3. set "image" below to the pushed reference
+  //   4. npx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion && npx wrangler deploy
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hnw-platform",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2025-09-01",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "hnw-platform" }],
+  "vars": { "WEB_ORIGIN": "https://hnw-platform.akhilponnada26.workers.dev" },
+  "containers": [
+    {
+      "class_name": "HnwApi",
+      "image": "registry.cloudflare.com/c17c23eb659cda5cda3279bdb18754ba/hnw-platform-hnwapi:demo-1797805329",
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "HNW_API", "class_name": "HnwApi" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HnwApi"] }],
+  "upload_source_maps": false,
   "observability": { "enabled": true }
 }

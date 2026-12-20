@@ -1,0 +1,22 @@
+# Self-contained HNW demo server for Cloudflare Containers: API + private PostgreSQL +
+# fictional sample data, reset on every container start. Not for real patient data.
+# Build from the repository root:  docker build -f apps/api/Dockerfile.demo .
+# Both stages use the same Debian base so Prisma's engines match the runtime's OpenSSL.
+FROM postgres:16-bookworm AS build
+COPY --from=node:22-slim /usr/local/ /usr/local/
+RUN npm install -g pnpm@10.28.0
+WORKDIR /app
+COPY . .
+RUN pnpm install --frozen-lockfile \
+  && pnpm build:packages \
+  && pnpm --filter @hnw/api build
+
+FROM postgres:16-bookworm
+COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=build /app /app
+COPY apps/api/cloudflare/demo-start.sh /usr/local/bin/hnw-demo-start
+ENV NODE_ENV=production PORT=4000 STORAGE_PROVIDER=local STORAGE_DIR=/tmp/hnw-storage \
+    SEED_DEMO_DATA=true HNW_DEMO_MODE=true
+EXPOSE 4000
+ENTRYPOINT []
+CMD ["hnw-demo-start"]

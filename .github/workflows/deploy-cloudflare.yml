@@ -19,9 +19,9 @@
 #     SEED_DEMO_DATA           "true" to load the fictional sample data on start (default "false")
 name: Deploy to Cloudflare
 
+# Manual only: the live demo is deployed directly with Wrangler as one worker
+# (apps/web/wrangler.jsonc + apps/api/Dockerfile.demo). See docs/deployment-guide.md.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
