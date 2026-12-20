@@ -121,7 +121,7 @@ function Room({ id }: { id: string }) {
       {act.error && <Notice tone="danger">{(act.error as Error).message}</Notice>}
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          {live && c.mode !== 'CHAT' && <CallStage consultId={c.id} mode={c.mode} otherName={c.patient?.patientName ?? 'Patient'} selfName={c.doctor.name} startedAt={c.startedAt} live />}
+          {live && c.mode !== 'CHAT' && <CallStage consultId={c.id} mode={c.mode} otherName={c.patient?.patientName ?? 'Patient'} selfName={c.doctor.name} startedAt={c.startedAt} live role="doctor" />}
           <Card>
             <CardHeader title="Patient summary" />
             <CardBody className="grid gap-3 text-sm sm:grid-cols-2">
@@ -134,7 +134,7 @@ function Room({ id }: { id: string }) {
             <CardHeader title="Reports shared by the patient" description="The patient can revoke access at any time." />
             <CardBody className="space-y-3">
               {c.shares.length === 0 ? <p className="text-sm text-slate-500">Nothing shared.</p> : c.shares.map((s) => (
-                <div key={s.id} className="rounded-2xl bg-soft p-3 text-sm"><p className="flex items-center gap-1.5 font-medium text-navy"><FileText className="h-4 w-4 text-orange" aria-hidden />{s.title}</p><p className="mt-1 whitespace-pre-wrap text-slate-700">{s.content}</p><p className="mt-1 text-xs text-slate-400">{fmtDateTime(s.createdAt)}</p></div>
+                <div key={s.id} className="rounded-2xl bg-soft p-3 text-sm"><p className="flex items-center gap-1.5 font-medium text-navy"><FileText className="h-4 w-4 text-orange" aria-hidden />{s.title}</p>{s.content && <p className="mt-1 whitespace-pre-wrap text-slate-700">{s.content}</p>}{s.hasFile && <a className="mt-1 inline-block text-sm font-medium text-orange-600 underline" href={`/api/tele/consults/${c.id}/shares/${s.id}/file`} target="_blank" rel="noreferrer">Open file</a>}<p className="mt-1 text-xs text-slate-400">{fmtDateTime(s.createdAt)}{s.hasFile ? ' · opening is recorded in the patient’s access history' : ''}</p></div>
               ))}
             </CardBody>
           </Card>

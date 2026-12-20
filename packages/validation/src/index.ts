@@ -25,3 +25,6 @@ export * from './wellness';
 export * from './community';
 export * from './wealth';
 export * from './kiosk';
+export * from './hospital-stay';
+export * from './legal';
+export * from './ai';

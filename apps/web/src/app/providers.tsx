@@ -1,6 +1,7 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { LangProvider } from '@/lib/i18n';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [qc] = useState(
@@ -11,5 +12,5 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }),
   );
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={qc}><LangProvider>{children}</LangProvider></QueryClientProvider>;
 }

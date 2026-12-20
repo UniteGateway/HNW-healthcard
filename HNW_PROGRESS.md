@@ -440,13 +440,27 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** no camera QR scanner (a handheld scanner types into the card box) and no Bluetooth device link (readings are typed in); no cash sales; payouts are recorded in the ledger only until a payout provider is connected; the screening ranges and advice need review by a clinician before launch.
 
-## 4. Next implementation tasks
-1. Phase 4 AI & IoT (27); then the leftover membership (03) and hospital (05) screens.
-2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.
-3. Use the new storage adapter for provider credential documents.
-4. Email and SMS notifications.
-5. Malware scanning for uploads; hospital overview, admission requests and analytics.
-6. A Redis socket adapter (also for passkey challenges), a scheduled worker for expiry, and CI with the test suites plus an axe accessibility scan.
-7. Flutter app shell against the same API.
+## 3u. Milestone report — last screens: hospital stays, calls, legal, languages, identity, and AI & IoT (Module 27)
+**Completed screens (29 newly working; all 469 now implemented, 0 partial, 0 planned):**
+- Hospitals & OPD (M05): map, bed request, admission assistance, discharge summary, billing, insurance coordination; hospital admission requests, overview and analytics (M16); lab equipment capacity (M18).
+- Telemedicine (M06/M17): audio and video calls (browser-to-browser WebRTC, signalled through the HNW server) and sharing vault files with the doctor.
+- Public website and onboarding (M01/M02): versioned legal documents with acceptance, Hindi and Marathi across menus and the member home, and identity verification with an admin review queue.
+- AI & IoT (M27, all 12): AI assistant, health summary, wellness ideas, symptom guidance, report explainer, money basics assistant, product discovery, doctor matching, wearable manager, device readings, health alert review, and AI privacy & transparency.
 
-> The full HNW platform is **not** complete. Module 29, membership and onboarding, hospital OPD booking, telemedicine, labs and medical records, support and privacy, the member dashboard and account set-up, the super admin console, the public website, hospital and doctor practice tools, the pharmacy and pharmacy dashboard, HNWmart and the seller dashboard, referral and cashback rewards, corporate memberships and gifting, the blood bank and blood centre dashboard, BSquare children's health and the school dashboard, fitness & lifestyle, community, wealth & finance with the financial partner dashboard, health kiosks, and the shared foundation are implemented and verified; 17 screens are still planned.
+**Database changes (additive):** migrations `hospital_stays`, `tele_share_records`, `legal_documents` and `ai_iot`: Admission, AdmissionBillItem, AdmissionPayment, LegalDocument, LegalAcceptance, AiSettings, AiInteraction, IotDevice, IotReading, HealthAlert.
+
+**Rules enforced (AI & IoT):** emergency and self-harm words are answered with 112/108 and Tele-MANAS before any model call and never reach the model; answers are filtered for diagnoses, doses and investment instructions; health records, device readings and the financial profile are used only with separate consents, all off by default; summaries, symptom guidance, report explanations and doctor matching are fixed rules, not model output; the live model (Claude) runs only when `AI_PROVIDER=claude` and a key are set, otherwise test-mode texts; device tokens are shown once and stored hashed; readings are encrypted, never seen by staff or partners, and an urgent alert needs a reason to dismiss; account deletion removes the AI log and devices.
+
+**Tests:** 324 API integration tests, 195 domain unit tests and 756 E2E checks (the last full run passed 755; the one failure was a check matching the agent's name in the header, which is now hidden at laptop widths; it was corrected to look for the page title and passes on its own), including an emergency question blocked from the model, consent refusal and approval for the health summary, symptom guidance, doctor matching, a device sending normal and high readings, the alert review, a disconnected device refused, the hospital-stay, legal and identity pages, and phone layouts.
+
+**Known gaps:** the live AI model, real identity partner, TURN relay for calls on strict networks, and connected devices all need your accounts (see `docs/go-live-checklist.md`).
+
+## 4. Next implementation tasks
+1. Connect real services when the owner provides accounts: Razorpay, SMS, email, TURN for calls, identity partner, AI key, file storage, hosting (`docs/go-live-checklist.md`).
+2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.
+3. Malware scanning for uploads; provider credential documents through the storage adapter.
+4. A Redis socket adapter, a scheduled worker for expiries and payouts, and CI with the test suites plus an axe accessibility scan.
+5. Flutter app against the same API.
+6. Legal, clinical and tax reviews before real users.
+
+> All 469 tracked screens are implemented and covered by tests with fictional sample data and test-mode stand-ins for outside services. The platform is **not** ready for real users: real payment, SMS, email, video relay, identity, AI and storage accounts, production hosting, the Flutter app and legal, clinical and tax reviews are still needed.

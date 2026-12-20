@@ -1,3 +1,4 @@
+import { LegalService } from '../legal/legal.service';
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
@@ -20,6 +21,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly audit: AuditService,
     private readonly rewards: RewardsService,
+    private readonly legal: LegalService,
   ) {}
 
   async register(input: RegisterInput, meta: { ip?: string; ua?: string }) {
@@ -43,6 +45,8 @@ export class AuthService {
     await this.audit.log({ actorUserId: user.id, action: 'auth.register', entityType: 'User', entityId: user.id, ipHash: hashIp(meta.ip) });
     // Single-level referral: recorded once the account exists; a bad code never blocks sign-up.
     if (input.referralCode) await this.rewards.onRegistered(user.id, input.referralCode);
+    // The sign-up form requires agreeing to the terms and privacy notice: keep which versions were accepted.
+    await this.legal.acceptAllRequired(user.id);
     return this.issueSession(user.id, meta);
   }
 

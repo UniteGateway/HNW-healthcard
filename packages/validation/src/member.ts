@@ -227,3 +227,13 @@ export function recommendations(f: RecommendationFacts): Recommendation[] {
   if (!f.twoFactor && f.passkeys === 0) out.push({ id: 'security', kind: 'security', priority: 65, title: 'Protect your health records', body: 'Turn on two-factor sign-in or add a passkey.', why: 'Your account uses a password only.', href: '/support/two-factor-authentication', cta: 'Secure my account' });
   return out.filter((r) => !f.dismissed.includes(r.id)).sort((a, b) => b.priority - a.priority);
 }
+
+/** Compares the name on an ID with the account name: every word of the shorter name must appear in the longer (initials allowed). */
+export function identityNameMatches(onDoc: string, account: string): boolean {
+  const words = (s: string) => s.toLowerCase().replace(/\(sample\)/g, '').replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
+  const a = words(onDoc), b = words(account);
+  if (!a.length || !b.length) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.every((w) => long.some((x) => x === w || (w.length === 1 && x.startsWith(w)) || (x.length === 1 && w.startsWith(x))));
+}
+export const identityDecisionSchema = z.object({ decision: z.enum(['VERIFIED', 'REJECTED']), note: z.string().trim().min(3).max(300) });

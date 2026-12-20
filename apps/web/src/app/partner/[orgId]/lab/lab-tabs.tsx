@@ -14,6 +14,7 @@ export function LabTabs({ orgId }: { orgId: string }) {
     [`${base}/tests`, 'Test catalogue'],
     [`${base}/slots`, 'Free slot allocation'],
     [`${base}/calendar`, 'Calendar'],
+    [`${base}/capacity`, 'Equipment capacity'],
     [`${base}/settlements`, 'Settlements'],
     [`${base}/analytics`, 'Analytics'],
   ] as const;

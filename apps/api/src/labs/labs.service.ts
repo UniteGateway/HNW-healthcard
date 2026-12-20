@@ -524,6 +524,43 @@ export class LabsService {
     return slots.map((s) => ({ id: s.id, kind: s.kind, startsAt: s.startsAt, endsAt: s.endsAt, capacity: s.capacity, booked: s.booked, memberFree: s.memberFree, freeBooked: s.freeBooked, cancelled: !!s.cancelledAt }));
   }
 
+  /** Equipment and slot capacity: how full each kind of slot is, past four weeks and next two, plus equipment listed for B2B hire. */
+  async capacity(user: AuthUser, orgId: string) {
+    await this.labOrg(user, orgId, 'STAFF', true);
+    const now = Date.now();
+    const past = new Date(now - 28 * DAY);
+    const ahead = new Date(now + 14 * DAY);
+    const [slots, modalities, resources] = await Promise.all([
+      this.prisma.labSlot.findMany({ where: { orgId, cancelledAt: null, startsAt: { gte: past, lt: ahead } }, select: { kind: true, startsAt: true, capacity: true, booked: true } }),
+      this.prisma.labTest.groupBy({ by: ['modality'], where: { orgId, active: true, modality: { not: null } }, _count: { _all: true }, orderBy: { modality: 'asc' } }),
+      this.prisma.resource.findMany({ where: { orgId, kind: { in: ['LAB_TEST_CAPACITY', 'EQUIPMENT_TIME', 'EQUIPMENT_RENTAL'] } }, select: { id: true, title: true, kind: true, status: true, capacity: true, bookings: { where: { status: { in: ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'SETTLED'] }, startsAt: { gte: past } }, select: { startsAt: true, endsAt: true } } } }),
+    ]);
+    const kinds = ['LAB_VISIT', 'HOME_COLLECTION', 'IMAGING'] as const;
+    const pct = (b: number, c: number) => (c ? Math.round((b / c) * 100) : 0);
+    const byKind = kinds.map((k) => {
+      const mine = slots.filter((x) => x.kind === k);
+      const done = mine.filter((x) => x.startsAt.getTime() < now);
+      const next = mine.filter((x) => x.startsAt.getTime() >= now);
+      const sum = (l: typeof mine, f: 'capacity' | 'booked') => l.reduce((t, x) => t + x[f], 0);
+      return {
+        kind: k,
+        past: { slots: done.length, places: sum(done, 'capacity'), booked: sum(done, 'booked'), utilizationPct: pct(sum(done, 'booked'), sum(done, 'capacity')) },
+        next: { slots: next.length, places: sum(next, 'capacity'), booked: sum(next, 'booked'), utilizationPct: pct(sum(next, 'booked'), sum(next, 'capacity')), fullSlots: next.filter((x) => x.booked >= x.capacity).length },
+      };
+    });
+    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => {
+      const l = slots.filter((x) => x.startsAt.getTime() < now && new Date(x.startsAt.getTime() + 330 * 60_000).getUTCDay() === i);
+      const c = l.reduce((t, x) => t + x.capacity, 0);
+      return { day: d, utilizationPct: pct(l.reduce((t, x) => t + x.booked, 0), c), places: c };
+    });
+    return {
+      byKind,
+      weekdays,
+      modalities: modalities.map((m) => ({ modality: m.modality, tests: (m._count as { _all: number })._all })),
+      equipment: resources.map((r) => ({ id: r.id, title: r.title, kind: r.kind, status: r.status, units: r.capacity, bookedHours28d: Math.round(r.bookings.reduce((t, b) => t + (Math.min(b.endsAt.getTime(), now) - b.startsAt.getTime()) / 3_600_000, 0)) })),
+    };
+  }
+
   async cancelSlot(user: AuthUser, orgId: string, slotId: string, reason: string) {
     await this.labOrg(user, orgId, 'ADMIN');
     const slot = await this.prisma.labSlot.findFirst({ where: { id: slotId, orgId } });

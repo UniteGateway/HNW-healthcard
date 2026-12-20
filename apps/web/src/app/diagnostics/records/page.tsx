@@ -8,7 +8,7 @@ import { RequireAuth } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { useVault } from '@/lib/labs';
 
-const SOURCE_LABEL = { UPLOAD: 'Uploaded by you', HNW_LAB: 'HNW lab report', HNW_TELE: 'HNW consultation' } as const;
+const SOURCE_LABEL = { UPLOAD: 'Uploaded by you', HNW_LAB: 'HNW lab report', HNW_TELE: 'HNW consultation', HNW_HOSPITAL: 'HNW hospital stay' } as const;
 
 function Inner() {
   const q = useVault();

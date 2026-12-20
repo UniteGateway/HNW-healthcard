@@ -50,6 +50,8 @@ import { WealthController } from './wealth/wealth.controller';
 import { WealthService } from './wealth/wealth.service';
 import { FinancePartnerService } from './wealth/finance-partner.service';
 import { KioskController } from './kiosk/kiosk.controller';
+import { HospitalStayController } from './hospital-stay/hospital-stay.controller';
+import { HospitalStayService } from './hospital-stay/hospital-stay.service';
 import { KioskService } from './kiosk/kiosk.service';
 import { CommunityService } from './community/community.service';
 import { SchoolService } from './bsquare/school.service';
@@ -62,9 +64,14 @@ import { MembershipController } from './membership/membership.controller';
 import { OpdService } from './opd/opd.service';
 import { TeleController } from './tele/tele.controller';
 import { TeleService } from './tele/tele.service';
+import { LegalController } from './legal/legal.controller';
+import { LegalService } from './legal/legal.service';
 import { VIDEO_PROVIDER, videoFactory } from './tele/video-provider';
 import { LabsController } from './labs/labs.controller';
 import { LabsService } from './labs/labs.service';
+import { AiController } from './ai/ai.controller';
+import { AiService } from './ai/ai.service';
+import { IotService } from './ai/iot.service';
 import { RecordsService } from './labs/records.service';
 import { SecurityController } from './security/security.controller';
 import { SecurityService } from './security/security.service';
@@ -101,7 +108,8 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     JwtModule.register({ global: true, secret: process.env.JWT_SECRET }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: process.env.NODE_ENV === 'test' ? 10_000 : 300 }]),
   ],
-  controllers: [
+  controllers: [AiController, 
+    LegalController,
     HealthController,
     LabsController,
     SecurityController,
@@ -117,6 +125,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     SuperAdminController, SiteController, PracticeController, PharmacyController, MartController, RewardsController, CorporateController, BloodController, BsquareController, WellnessController, CommunityController,
     WealthController,
     KioskController,
+    HospitalStayController,
     MembershipController,
     OpdController,
     TeleController,
@@ -129,6 +138,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     WealthService,
     FinancePartnerService,
     KioskService,
+    HospitalStayService,
     PrismaService,
     AuditService,
     NotificationsService,
@@ -151,10 +161,11 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     MembershipService,
     OpdService,
     TeleService,
+    LegalService,
     { provide: VIDEO_PROVIDER, useFactory: videoFactory },
     { provide: BLOB_STORE, useFactory: blobStoreFactory },
     StorageService,
-    LabsService,
+    LabsService, AiService, IotService,
     RecordsService,
     SecurityService,
     SupportService,

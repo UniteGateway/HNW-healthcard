@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import { Suspense, use, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, CheckCircle2, Clock3, FilePlus2, FileText, Gift, Repeat, Users } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, LoadingBlock, Modal, Notice, Textarea, buttonClass } from '@hnw/ui';
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, LoadingBlock, Modal, Notice, Select, Textarea, buttonClass } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth } from '@/lib/session';
 import { useRealtime } from '@/lib/realtime';
-import { fmtDateTime, fmtTime, formatINR } from '@/lib/format';
+import { fmtDate, fmtDateTime, fmtTime, formatINR } from '@/lib/format';
 import { KIND_LABEL, MODE_LABEL, hasRx, useConsult, type Consult } from '@/lib/tele';
 import { Avatar, CallStage, ChatPanel, ConsultBadge, ModeIcon, Stars, StatusPill, TeleUrgentNotice, patientLine } from '@/components/tele-ui';
 
@@ -57,8 +57,10 @@ function Shares({ c }: { c: Consult }) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [adding, setAdding] = useState(false);
+  const [recordId, setRecordId] = useState('');
+  const vault = useQuery({ queryKey: ['records', 'mine'], enabled: adding, queryFn: () => api<Array<{ id: string; title: string; recordDate: string; file: { name: string } | null }>>('/records') });
   const open = c.status === 'WAITING' || c.status === 'IN_CALL' || c.status === 'NOTES_PENDING';
-  const add = useMutation({ mutationFn: () => api(`/tele/consults/${c.id}/shares`, { body: { title, content } }), onSuccess: () => { setTitle(''); setContent(''); setAdding(false); qc.invalidateQueries({ queryKey: ['tele', 'consult', c.id] }); } });
+  const add = useMutation({ mutationFn: () => api(`/tele/consults/${c.id}/shares`, { body: recordId ? { recordId } : { title, content } }), onSuccess: () => { setTitle(''); setContent(''); setRecordId(''); setAdding(false); qc.invalidateQueries({ queryKey: ['tele', 'consult', c.id] }); } });
   const revoke = useMutation({ mutationFn: (sid: string) => api(`/tele/consults/${c.id}/shares/${sid}/revoke`, { method: 'POST' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['tele', 'consult', c.id] }) });
   return (
     <Card>
@@ -66,10 +68,15 @@ function Shares({ c }: { c: Consult }) {
       <CardBody className="space-y-3">
         {adding && (
           <form className="space-y-3 rounded-2xl bg-soft p-4" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-            <Field label="Report title" htmlFor="st" required><Input id="st" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Blood test, 2 Dec" /></Field>
-            <Field label="Results or notes" htmlFor="sc" hint="Type or paste the values. File uploads arrive with the Medical Vault." required><Textarea id="sc" rows={4} value={content} onChange={(e) => setContent(e.target.value)} /></Field>
+            <Field label="From your medical vault" htmlFor="sv" hint={vault.data && !vault.data.length ? 'Your vault is empty. Upload a report in Medical vault, or type the values below.' : 'The doctor can open this file until you revoke access, and for 7 days after the consultation.'}>
+              <Select id="sv" value={recordId} onChange={(e) => setRecordId(e.target.value)}><option value="">Type the values instead</option>{vault.data?.map((r) => <option key={r.id} value={r.id}>{r.title} · {fmtDate(r.recordDate)}{r.file ? ' · file' : ''}</option>)}</Select>
+            </Field>
+            {!recordId && <>
+              <Field label="Report title" htmlFor="st" required><Input id="st" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Blood test, 2 Dec" /></Field>
+              <Field label="Results or notes" htmlFor="sc" hint="Type or paste the values." required><Textarea id="sc" rows={4} value={content} onChange={(e) => setContent(e.target.value)} /></Field>
+            </>}
             {add.error && <Notice tone="danger">{(add.error as Error).message}</Notice>}
-            <div className="flex gap-2"><Button type="submit" loading={add.isPending} disabled={title.trim().length < 2 || content.trim().length < 2}>Share with doctor</Button><Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
+            <div className="flex gap-2"><Button type="submit" loading={add.isPending} disabled={!recordId && (title.trim().length < 2 || content.trim().length < 2)}>Share with doctor</Button><Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
           </form>
         )}
         {c.shares.length === 0 && !adding ? <p className="text-sm text-slate-500">No reports shared.</p> : c.shares.map((s) => (
@@ -77,6 +84,7 @@ function Shares({ c }: { c: Consult }) {
             <div className="min-w-0 text-sm">
               <p className="flex items-center gap-1.5 font-medium text-navy"><FileText className="h-4 w-4 text-orange" aria-hidden />{s.title}</p>
               {s.content && <p className="mt-1 whitespace-pre-wrap text-slate-600">{s.content}</p>}
+              {s.hasFile && <p className="mt-1 text-xs text-slate-500">From your medical vault{s.recordId ? <> · <Link className="underline" href={`/diagnostics/records/${s.recordId}`}>see who opened it</Link></> : null}</p>}
               <p className="mt-1 text-xs text-slate-400">Shared {fmtDateTime(s.createdAt)}{s.revokedAt ? ` · access revoked ${fmtDateTime(s.revokedAt)}` : ''}</p>
             </div>
             {!s.revokedAt && <Button size="sm" variant="ghost" loading={revoke.isPending && revoke.variables === s.id} onClick={() => revoke.mutate(s.id)}>Revoke</Button>}
@@ -132,7 +140,7 @@ function Room({ id }: { id: string }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           {c.status === 'WAITING' && <Waiting c={c} />}
-          {live && c.mode !== 'CHAT' && <CallStage consultId={c.id} mode={c.mode} otherName={c.doctor.name} selfName={c.patient?.patientName ?? 'You'} startedAt={c.startedAt} live />}
+          {live && c.mode !== 'CHAT' && <CallStage consultId={c.id} mode={c.mode} otherName={c.doctor.name} selfName={c.patient?.patientName ?? 'You'} startedAt={c.startedAt} live role="patient" />}
           {live && c.mode === 'CHAT' && <Notice tone="info" title={c.kind === 'SECOND_OPINION' ? 'The doctor is reviewing your case' : 'Your chat consultation has started'}>Reply in the chat. The doctor will write notes when finished.</Notice>}
           {c.status === 'NOTES_PENDING' && <Notice tone="info" title="The call has ended">{c.doctor.name} is writing your consultation notes. You can still send a message.</Notice>}
 

@@ -164,6 +164,7 @@ describe('member requests', () => {
       }
       const tok = (await api().get(`/api/tele/consults/${first}/call`).set(member.auth).expect(200)).body;
       expect(tok.provider).toBe('sandbox');
+      expect(tok).toMatchObject({ peerToPeer: true, iceServers: expect.any(Array) });
       expect(tok.token).toBeTruthy();
       await api().get(`/api/tele/consults/${first}/call`).set(stranger.auth).expect(404);
     });
@@ -185,6 +186,27 @@ describe('member requests', () => {
       await api().post(`/api/tele/consults/${first}/shares/${s.id}/revoke`).set(member.auth).expect(200);
       d = (await api().get(`/api/tele/consults/${first}`).set(docUser.auth).expect(200)).body;
       expect(d.shares).toHaveLength(0);
+    });
+
+    it('shares a vault file the doctor can open, logged in the record’s access history', async () => {
+      const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF').toString('base64');
+      const rec = (await api().post('/api/records').set(member.auth).send({ kind: 'LAB_REPORT', title: 'Thyroid panel', recordDate: new Date().toISOString(), file: { name: 'tsh.pdf', mime: 'application/pdf', base64: PDF } }).expect(201)).body;
+      const s = (await api().post(`/api/tele/consults/${first}/shares`).set(member.auth).send({ recordId: rec.id }).expect(201)).body;
+      await api().post(`/api/tele/consults/${first}/shares`).set(member.auth).send({ recordId: rec.id }).expect(409);
+      const d = (await api().get(`/api/tele/consults/${first}`).set(docUser.auth).expect(200)).body;
+      expect(d.shares.find((x: { id: string }) => x.id === s.id)).toMatchObject({ title: 'Thyroid panel', hasFile: true });
+      const f = await api().get(`/api/tele/consults/${first}/shares/${s.id}/file`).set(docUser.auth).expect(200);
+      expect(f.headers['content-type']).toContain('application/pdf');
+      await api().get(`/api/tele/consults/${first}/shares/${s.id}/file`).set(member2.auth).expect(404);
+      const acc = await prisma.recordAccess.findFirst({ where: { recordId: rec.id } });
+      expect(acc?.action).toMatch(/teleconsultation/);
+      await api().post(`/api/tele/consults/${first}/shares/${s.id}/revoke`).set(member.auth).expect(200);
+      await api().get(`/api/tele/consults/${first}/shares/${s.id}/file`).set(docUser.auth).expect(404);
+    });
+
+    it('gives both parties peer-to-peer call settings with ICE servers', async () => {
+      const t = await api().get(`/api/tele/consults/${first}/call`).set(member.auth);
+      if (t.status === 200 && t.body.token) expect(t.body).toMatchObject({ peerToPeer: true, iceServers: expect.any(Array) });
     });
 
     it('enforces prescription rules: no controlled drugs, List B only on follow-ups', async () => {

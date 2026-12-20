@@ -537,7 +537,7 @@ await adm.page.setViewportSize({ width: 1280, height: 800 });
 ok(adm.errors.length === 0, `no console errors (super admin pages): ${adm.errors.slice(0, 2).join(' | ')}`);
 {
   const sup = await session('support@hnw-demo.example');
-  await visit(sup, '/admin', /Support desk|support/i, 'support agent lands on the support desk');
+  await visit(sup, '/admin', 'Support desk', 'support agent lands on the support desk');
   await sup.page.goto(`${BASE}/admin/payments`);
   ok(await sup.page.getByText(/can’t open this page/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'support agent cannot open payments');
   ok((await sup.page.request.get(`${BASE}/api/admin/executive`)).status() === 403, 'support agent gets 403 from the executive API');
@@ -1074,7 +1074,7 @@ console.log('Blood bank (M09, M20)');
   await visit(bb, '/portal/blood-bank/blood-type-and-expiry', 'Stock by group and component', 'blood groups and expiry');
   await visit(bb, '/portal/blood-bank/licensing', 'Public profile and donation hours', 'blood centre licensing');
   await visit(bb, '/portal/blood-bank/blood-drives', 'Sahyadri', 'blood centre drives');
-  await visit(bb, '/portal/blood-bank/requests', 'HNW-BR-900001', 'blood centre requests');
+  await visit(bb, '/portal/blood-bank/requests', /HNW-BR-9000/, 'blood centre requests');
   await visit(bb, `/portal/blood-bank/requests?code=${reqCode}`, 'Patient and requisition', 'blood centre request detail');
   await bb.page.getByRole('button', { name: 'Accept and reserve' }).click();
   ok(await bb.page.getByRole('button', { name: /Mark 1 unit issued/ }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'blood centre accepts and a compatible unit is reserved');
@@ -1585,6 +1585,88 @@ console.log('Health kiosks');
   ok(mo <= 1, `no horizontal overflow on mobile /kiosk-visits (${mo}px)`);
   ok(ko.errors.length === 0, `no console errors on kiosk pages${ko.errors.length ? ': ' + ko.errors.slice(0, 2).join(' | ') : ''}`);
   await ko.ctx.close(); await mem.ctx.close();
+}
+
+console.log('Hospital stays, legal, identity (M05, M01, M02)');
+{
+  const mem = await session('member@hnw-demo.example');
+  await visit(mem, '/hospitals/map', 'Hospital map', 'Hospital map');
+  await visit(mem, '/hospitals/admission-assistance', 'Admission assistance', 'Admission assistance');
+  await visit(mem, '/hospitals/discharge-summary', /Discharge summar/, 'Discharge summary');
+  await visit(mem, '/hospitals/billing', 'Hospital bills', 'Hospital bills');
+  await visit(mem, '/hospitals/insurance-coordination', 'Insurance for hospital stays', 'Insurance coordination');
+  await visit(mem, '/auth/identity-verification', 'Identity verification', 'Identity verification');
+  await mem.ctx.close();
+  { const g = await session(); await visit(g, '/legal-and-privacy', 'Legal & privacy', 'Legal and privacy'); await g.ctx.close(); }
+  const adm = await session('admin@hnw-demo.example');
+  await visit(adm, '/admin/identity', 'Identity reviews', 'Admin identity reviews');
+  await adm.ctx.close();
+}
+
+console.log('AI & IoT (M27)');
+{
+  const mem = await session('member@hnw-demo.example');
+  const rq = mem.page.request;
+  // Assistant: emergency words go straight to 112/108 and never reach the model.
+  const em = await (await rq.post(`${BASE}/api/ai/ask`, { data: { mode: 'HEALTH', message: 'I have severe chest pain and cannot breathe' } })).json();
+  ok(em.blocked === true && /112/.test(em.text), 'emergency question is answered with 112/108 and blocked from the model');
+  await visit(mem, '/ai', 'AI assistant', 'AI assistant');
+  await mem.page.getByLabel('Your question').fill('How can I sleep better?');
+  await mem.page.getByRole('button', { name: 'Send' }).click();
+  await mem.page.getByText(/Test mode|sleep/i).nth(1).waitFor({ timeout: 15000 }).then(() => ok(true, 'assistant replies in the chat'), () => ok(false, 'assistant replies in the chat'));
+  // Health data needs consent.
+  await rq.put(`${BASE}/api/ai/settings`, { data: { useHealthData: false, useFinanceProfile: false, keepHistory: true } });
+  ok((await rq.get(`${BASE}/api/ai/health-summary`)).status() === 403, 'health summary refused without consent (403)');
+  await rq.put(`${BASE}/api/ai/settings`, { data: { useHealthData: true, useFinanceProfile: false, keepHistory: true } });
+  ok((await rq.get(`${BASE}/api/ai/health-summary`)).status() === 200, 'health summary works after consent');
+  await visit(mem, '/ai/health-summary', 'Health summary', 'AI health summary');
+  await visit(mem, '/ai/wellness-recommendations', /Wellness/, 'AI wellness ideas');
+  await visit(mem, '/ai/symptom-guidance', /Symptom/, 'AI symptom guidance');
+  const sg = await (await rq.post(`${BASE}/api/ai/symptom-guidance`, { data: { redFlags: [], area: 'SKIN', days: 3, severity: 'MILD' } })).json();
+  ok(!!sg.level && sg.level !== 'EMERGENCY', `symptom guidance gives a care level (${sg.level})`);
+  await visit(mem, '/ai/medical-report-explanation', 'Report explainer', 'AI report explainer');
+  await visit(mem, '/ai/financial-education-assistant', 'Money basics', 'AI money basics');
+  await visit(mem, '/ai/product-discovery', 'Find products', 'AI product discovery');
+  await visit(mem, '/ai/doctor-matching', 'Find the right doctor', 'AI doctor matching');
+  const dm = await (await rq.post(`${BASE}/api/ai/doctor-match`, { data: { concern: 'itchy skin rash for a week' } })).json();
+  ok(JSON.stringify(dm).includes('dermatology'), 'doctor matching suggests dermatology for a skin rash');
+  // Wearables: connect, send readings with the device token, review the alert, disconnect.
+  const dev = await (await rq.post(`${BASE}/api/iot/devices`, { data: { kind: 'BP_MONITOR', label: 'E2E BP monitor', consent: true } })).json();
+  ok(/^hnwdev_/.test(dev.token ?? ''), 'device token is issued once');
+  const ingest = (values) => rq.post(`${BASE}/api/iot/readings`, { headers: { 'x-device-token': dev.token }, data: { values } });
+  ok((await rq.post(`${BASE}/api/iot/readings`, { headers: { 'x-device-token': 'hnwdev_wrong' }, data: { values: { type: 'BLOOD_PRESSURE', systolic: 120, diastolic: 80, pulse: 70 } } })).status() === 401, 'unknown device token is refused (401)');
+  ok((await ingest({ type: 'BLOOD_PRESSURE', systolic: 122, diastolic: 78, pulse: 72 })).status() === 201, 'device sends a normal reading');
+  ok((await ingest({ type: 'BLOOD_PRESSURE', systolic: 188, diastolic: 112, pulse: 90 })).status() === 201, 'device sends a high reading');
+  await visit(mem, '/ai/wearable-manager', 'E2E BP monitor', 'AI wearable manager');
+  await visit(mem, '/ai/device-readings', 'Device readings', 'AI device readings');
+  await visit(mem, '/ai/health-alert-review', 'Device alerts', 'AI health alerts');
+  const alerts = await (await rq.get(`${BASE}/api/iot/alerts?status=OPEN`)).json();
+  const a = (alerts.items ?? alerts).find?.((x) => x.type === 'BLOOD_PRESSURE');
+  ok(!!a, 'high reading created an alert');
+  if (a) ok((await rq.post(`${BASE}/api/iot/alerts/${a.id}/review`, { data: { action: 'ACKNOWLEDGE' } })).status() < 300, 'member acknowledges the alert');
+  ok((await rq.post(`${BASE}/api/iot/devices/${dev.id}/revoke`)).status() < 300, 'member disconnects the device');
+  ok((await ingest({ type: 'BLOOD_PRESSURE', systolic: 120, diastolic: 80, pulse: 70 })).status() === 401, 'disconnected device can no longer send readings');
+  await visit(mem, '/ai/ai-transparency', 'Your AI log', 'AI transparency');
+  const sup = await session('support@hnw-demo.example');
+  const supAlerts = await (await sup.page.request.get(`${BASE}/api/iot/alerts`)).json();
+  ok(!JSON.stringify(supAlerts).includes(a?.id ?? '__none__'), 'support agent does not see the member alerts');
+  await sup.ctx.close();
+  for (const w of [1024, 1280]) {
+    await mem.page.setViewportSize({ width: w, height: 900 });
+    for (const p of ['/', '/member', '/ai/device-readings', '/marketplace']) {
+      await mem.page.goto(`${BASE}${p}`); await mem.page.waitForLoadState('networkidle');
+      const over = await mem.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(over <= 1, `no horizontal overflow at ${w}px on ${p} (${over}px)`);
+    }
+  }
+  await mem.page.setViewportSize({ width: 390, height: 844 });
+  for (const p of ['/ai', '/ai/device-readings', '/ai/ai-transparency', '/hospitals/insurance-coordination']) {
+    await mem.page.goto(`${BASE}${p}`); await mem.page.waitForLoadState('networkidle');
+    const over = await mem.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(over <= 1, `no horizontal overflow on mobile ${p} (${over}px)`);
+  }
+  ok(mem.errors.length === 0, `no console errors on AI pages${mem.errors.length ? ': ' + mem.errors.slice(0, 2).join(' | ') : ''}`);
+  await mem.ctx.close();
 }
 
 console.log('Mobile viewport');

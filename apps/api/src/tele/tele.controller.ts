@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
@@ -98,6 +99,16 @@ export class TeleController {
   @Post('consults/:id/shares')
   share(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() body: unknown) {
     return this.svc.share(u, id, parse(teleShareSchema, body));
+  }
+
+  @Get('consults/:id/shares/:shareId/file')
+  async sharedFile(@CurrentUser() u: AuthUser, @Param('id') id: string, @Param('shareId') shareId: string, @Res() res: Response) {
+    const f = await this.svc.sharedRecordFile(u, id, shareId);
+    res.setHeader('Content-Type', f.file.mime);
+    res.setHeader('Content-Disposition', `inline; filename="${f.file.name.replace(/"/g, '')}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(f.bytes);
   }
 
   @Post('consults/:id/shares/:shareId/revoke')

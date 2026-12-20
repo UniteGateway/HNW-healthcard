@@ -219,6 +219,31 @@ describe('deactivation, identity, saved services and directory', () => {
     expect(JSON.stringify(rows)).not.toContain('ABCDE');
   });
 
+  it('runs the sandbox identity check and sends name mismatches to an HNW reviewer', async () => {
+    const a = await makeUser(app);
+    const name = (await prisma.user.findUniqueOrThrow({ where: { id: a.user.id } })).name;
+    const ok = (await api().post('/api/me/identity').set(a.auth).send({ docType: 'PAN', number: 'ABCDE1234F', nameOnDoc: name, consent: true }).expect(201)).body;
+    expect(ok.status).toBe('VERIFIED');
+    await api().post('/api/me/identity').set(a.auth).send({ docType: 'PAN', number: 'ABCDE1234F', nameOnDoc: name, consent: true }).expect(409);
+
+    const b = await makeUser(app);
+    const bad = (await api().post('/api/me/identity').set(b.auth).send({ docType: 'VOTER_ID', number: 'ABC1230000', nameOnDoc: 'Someone', consent: true }).expect(201)).body;
+    expect(bad.status).toBe('REJECTED');
+    const review = (await api().post('/api/me/identity').set(b.auth).send({ docType: 'PAN', number: 'ABCDE1234F', nameOnDoc: 'Zz Unrelated Person', consent: true }).expect(201)).body;
+    expect(review.status).toBe('SUBMITTED');
+
+    await api().get('/api/admin/identity-checks').set(b.auth).expect(403);
+    const q = (await api().get('/api/admin/identity-checks').set(admin.auth).expect(200)).body;
+    const item = q.items.find((i: { id: string }) => i.id === review.id);
+    expect(item.nameMatches).toBe(false);
+    expect(JSON.stringify(q)).not.toContain('ABCDE1234F');
+    await api().post(`/api/admin/identity-checks/${review.id}/decide`).set(admin.auth).send({ decision: 'REJECTED', note: 'Name does not match the account' }).expect(201);
+    await api().post(`/api/admin/identity-checks/${review.id}/decide`).set(admin.auth).send({ decision: 'VERIFIED', note: 'Second try' }).expect(409);
+    const mine = (await api().get('/api/me/identity').set(b.auth).expect(200)).body;
+    expect(mine[0].status).toBe('REJECTED');
+    expect(await prisma.notification.count({ where: { userId: b.user.id, title: 'Identity check not approved' } })).toBe(1);
+  });
+
   it('saves only real, verified services and lists the directory of verified partners', async () => {
     await api().post('/api/me/saved').set(member.auth).send({ kind: 'HOSPITAL', refId: hospitalId }).expect(201);
     await api().post('/api/me/saved').set(member.auth).send({ kind: 'HOSPITAL', refId: hospitalId }).expect(201);

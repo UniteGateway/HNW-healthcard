@@ -288,6 +288,11 @@ describe('B2C hospital bed request', () => {
     expect(confirmed.body.status).toBe('CONFIRMED');
     expect(confirmed.body.patient.patientName).toBe('Asha Sample');
     expect(confirmed.body.notices.join(' ')).toMatch(/never guaranteed/);
+    // Confirming a member's bed opens a hospital stay record for the pre-admission steps
+    const stay = await prisma.admission.findUniqueOrThrow({ where: { bookingId: id } });
+    expect(stay).toMatchObject({ status: 'PRE_ADMISSION', source: 'BED_BOOKING', userId: member.user.id, hospitalOrgId: provider.id });
+    expect(stay.patientCipher).not.toContain('Asha');
+    await api().post(`/api/admissions/${stay.id}/cancel`).set(member.auth).send({ reason: 'Changed plans' }).expect(400);
 
     // Platform support can see the booking but not the patient's clinical details
     const support = await makeUser(app, { role: 'SUPPORT_AGENT' });

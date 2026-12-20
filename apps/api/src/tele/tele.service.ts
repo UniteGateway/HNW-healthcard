@@ -35,6 +35,7 @@ import { ACCOUNTS, LedgerService } from '../finance/ledger.service';
 import { PAYMENT_GATEWAY, type PaymentGateway } from '../finance/payment-gateway';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { VIDEO_PROVIDER, type VideoProvider } from './video-provider';
+import { StorageService } from '../storage/storage.service';
 
 const DAY = 86_400_000;
 const ACTIVE: TeleConsultStatus[] = ['WAITING', 'IN_CALL', 'NOTES_PENDING'];
@@ -80,6 +81,7 @@ export class TeleService {
     private readonly realtime: RealtimeGateway,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     @Inject(VIDEO_PROVIDER) private readonly video: VideoProvider,
+    private readonly storage: StorageService,
   ) {}
 
   /* ============================== discovery ============================== */
@@ -431,7 +433,7 @@ export class TeleService {
       prescription: c.prescription ? (rx ? { id: c.prescription.id, code: c.prescription.code, issuedAt: c.prescription.issuedAt, validUntil: c.prescription.validUntil, body: rx } : { restricted: true as const, code: c.prescription.code }) : null,
       shares: c.shares
         .filter((s) => role === 'patient' || (!s.revokedAt && role === 'doctor'))
-        .map((s) => ({ id: s.id, title: s.title, createdAt: s.createdAt, revokedAt: s.revokedAt, content: party && !s.revokedAt ? decryptJson<{ content: string }>(s.contentCipher).content : null })),
+        .map((s) => ({ id: s.id, title: s.title, createdAt: s.createdAt, revokedAt: s.revokedAt, recordId: s.recordId, hasFile: !!s.recordId, content: party && !s.revokedAt ? decryptJson<{ content: string }>(s.contentCipher).content || null : null })),
       feedback: c.feedback ? { rating: c.feedback.rating, comment: role === 'support' ? null : c.feedback.comment } : null,
       viewer: role,
       restricted: !party,
@@ -483,14 +485,41 @@ export class TeleService {
     return { id: m.id, createdAt: m.createdAt };
   }
 
-  async share(user: AuthUser, id: string, input: { title: string; content: string }) {
+  async share(user: AuthUser, id: string, input: { title?: string; content?: string; recordId?: string }) {
     const c = await this.load(id);
     if (c.userId !== user.id) throw new NotFoundException('Consultation not found');
     if (!ACTIVE.includes(c.status)) throw new ConflictException('Reports can be shared while the consultation is open');
-    const s = await this.prisma.teleShare.create({ data: { consultId: id, title: input.title, contentCipher: encryptJson({ content: input.content }) } });
+    let title = input.title ?? '';
+    let recordId: string | null = null;
+    if (input.recordId) {
+      const r = await this.prisma.medicalRecord.findFirst({ where: { id: input.recordId, userId: user.id, deletedAt: null }, select: { id: true, title: true, fileId: true, labBookingId: true } });
+      if (!r) throw new BadRequestException('That record isn’t in your vault');
+      if (await this.prisma.teleShare.count({ where: { consultId: id, recordId: r.id, revokedAt: null } })) throw new ConflictException('This record is already shared in this consultation');
+      recordId = r.id;
+      title = input.title || r.title;
+    }
+    const s = await this.prisma.teleShare.create({ data: { consultId: id, title, recordId, contentCipher: encryptJson({ content: input.content ?? '' }) } });
     await this.audit.log({ actorUserId: user.id, action: 'tele.report_shared', entityType: 'TeleConsult', entityId: id, orgId: c.orgId, metadata: { shareId: s.id } });
     this.ping(c.userId, c.provider.professional.userId, c.id);
     return { id: s.id };
+  }
+
+  /** The doctor opens a shared vault record's file. Allowed while the consultation is open and for 7 days after it ends. */
+  async sharedRecordFile(user: AuthUser, id: string, shareId: string) {
+    const c = await this.load(id);
+    if (this.roleOf(c, user) !== 'doctor') throw new NotFoundException('Consultation not found');
+    const s = c.shares.find((x) => x.id === shareId && !x.revokedAt && x.recordId);
+    if (!s) throw new NotFoundException('Shared report not found');
+    const ended = c.completedAt ?? c.endedAt;
+    if (!ACTIVE.includes(c.status) && (!ended || ended.getTime() < Date.now() - 7 * 86_400_000)) throw new ForbiddenException('Access to this report has ended');
+    const r = await this.prisma.medicalRecord.findFirst({ where: { id: s.recordId!, userId: c.userId, deletedAt: null } });
+    if (!r) throw new NotFoundException('The patient has removed this record');
+    let fileId = r.fileId;
+    if (!fileId && r.labBookingId) fileId = (await this.prisma.labReport.findUnique({ where: { bookingId: r.labBookingId } }))?.fileId ?? null;
+    if (!fileId) throw new NotFoundException('This record has no file');
+    await this.prisma.recordAccess.create({ data: { recordId: r.id, viewerUserId: user.id, viewerName: c.provider.professional.fullName, action: 'Opened file in a teleconsultation' } });
+    await this.audit.log({ actorUserId: user.id, action: 'tele.shared_record_opened', entityType: 'TeleConsult', entityId: id, orgId: c.orgId, metadata: { shareId, recordId: r.id } });
+    return this.storage.read(fileId);
   }
 
   async revokeShare(user: AuthUser, id: string, shareId: string) {

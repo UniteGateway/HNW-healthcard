@@ -71,3 +71,13 @@ describe('recommendations', () => {
     expect(recommendations({ ...base, followUpsDue: [{ kind: 'TELE', due: new Date('2027-02-01'), with: 'Dr B' }] })).toEqual([]);
   });
 });
+
+describe('identityNameMatches', () => {
+  it('accepts the same name, extra middle names and initials', async () => {
+    const { identityNameMatches } = await import('./member');
+    expect(identityNameMatches('Aarav Sharma', 'Aarav Sharma (Sample)')).toBe(true);
+    expect(identityNameMatches('Aarav Kumar Sharma', 'Aarav Sharma')).toBe(true);
+    expect(identityNameMatches('A Sharma', 'Aarav Sharma')).toBe(true);
+    expect(identityNameMatches('Rohan Mehta', 'Aarav Sharma')).toBe(false);
+  });
+});

@@ -127,3 +127,12 @@
 * Medical records are never shared with financial partners. For insurance, a short health declaration goes to the chosen insurer only if the member ticks the box; for medical loans only the hospital name and estimate.
 * Partner views of applications and documents are written to the audit log; support staff see names only. Callback contact details are wiped when a lead closes or expires after 30 days.
 * Account deletion removes the financial profile, goals, leads and self-added policies, and cancels open adviser sessions; records partners must keep by law stay with them.
+
+
+## AI & IoT
+* AI supports members and their doctors; it never diagnoses, prescribes or gives personal financial advice. Every answer carries that notice, and a filter removes any sentence that states a diagnosis, a medicine dose, a guaranteed return or an instruction to buy or sell an investment.
+* A safety check runs before any model call: emergency and self-harm words are answered with 112/108 and Tele-MANAS (14416) and are never sent to the model.
+* Health records, device readings and the financial profile are used only after the member switches each consent on; all three are off by default and can be switched off at any time. Product discovery never uses health data.
+* The live model is off unless `AI_PROVIDER=claude` and a key are set; otherwise fixed test-mode texts are used. Summaries, symptom guidance, report explanations and doctor matching are fixed, reviewable rules, not model output.
+* The AI log records what each feature used; question and answer text is kept (encrypted) only if the member chooses, and the member can delete it.
+* Device tokens are shown once and stored only as a hash; a revoked device is refused at once. Readings are encrypted, flagged against adult screening ranges and never shown to HNW staff or partners. An urgent alert tells the member to call 112/108; dismissing one needs a reason.

@@ -13,6 +13,7 @@
     "test": "dotenv -o -e .env.test -- prisma migrate deploy && dotenv -o -e .env.test -- jest --runInBand"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@hnw/validation": "workspace:*",
     "@nestjs/common": "11.1.12",
     "@nestjs/core": "11.1.12",

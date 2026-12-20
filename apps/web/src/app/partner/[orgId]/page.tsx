@@ -22,6 +22,7 @@ interface Dash {
   expiringCredentials: Array<{ id: string; type: CredentialType; expiresAt: string; professional: { fullName: string } | null; resource: { title: string } | null }>;
   beds: Array<{ id: string; title: string; capacity: number; censusAvailable: number | null; censusUpdatedAt: string | null; attributes: { bedType?: string }; status: string }>;
   professionals: Record<string, number>;
+  care: null | { opdToday: { booked: number; waiting: number; inConsultation: number; completed: number; noShow: number }; stays: { requested: number; planned: number; inHospital: number; billOpen: number; admittingSoon: number } };
 }
 
 function BedRow({ b, orgId, canOperate }: { b: Dash['beds'][number]; orgId: string; canOperate: boolean }) {
@@ -114,6 +115,29 @@ function MarketplaceDashboard() {
         {(org.type === 'HOSPITAL' || org.type === 'DIAGNOSTIC_LAB') && <Stat icon={<Send />} label="Open B2B requests you made" value={k.outgoingOpen} />}
         <Stat icon={<LayoutGrid />} accent="gold" label="Live listings" value={d.listingsByStatus.ACTIVE ?? 0} hint={Object.entries(d.listingsByStatus).filter(([s]) => s !== 'ACTIVE').map(([s, n]) => `${n} ${humanize(s).toLowerCase()}`).join(' · ') || undefined} />
       </div>
+
+      {d.care && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title="OPD today" action={<Link className="text-sm text-orange-600 underline" href={`${base}/opd`}>Open queue</Link>} />
+            <CardBody className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label="Booked" value={d.care.opdToday.booked} />
+              <Stat label="Waiting" value={d.care.opdToday.waiting} tone={d.care.opdToday.waiting ? 'alert' : 'default'} />
+              <Stat label="With doctor" value={d.care.opdToday.inConsultation} />
+              <Stat label="Seen" value={d.care.opdToday.completed} hint={d.care.opdToday.noShow ? `${d.care.opdToday.noShow} no-show` : undefined} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Inpatients" action={<Link className="text-sm text-orange-600 underline" href={`${base}/admissions`}>Admissions desk</Link>} />
+            <CardBody className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label="New requests" value={d.care.stays.requested} tone={d.care.stays.requested ? 'alert' : 'default'} />
+              <Stat label="Planned" value={d.care.stays.planned} hint={d.care.stays.admittingSoon ? `${d.care.stays.admittingSoon} in next 48 h` : undefined} />
+              <Stat label="In hospital" value={d.care.stays.inHospital} />
+              <Stat label="Bill open" value={d.care.stays.billOpen} />
+            </CardBody>
+          </Card>
+        </div>
+      )}
 
       {org.type === 'HOSPITAL' && (
         <Card>

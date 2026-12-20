@@ -43,6 +43,7 @@ import { MarketplaceService } from '../marketplace/marketplace.service';
 import { AvailabilityService } from '../resources/availability.service';
 import { ComplianceService } from '../providers/compliance.service';
 import { FinanceService } from '../finance/finance.service';
+import { HospitalStayService } from '../hospital-stay/hospital-stay.service';
 
 type Party = 'REQUESTER' | 'PROVIDER';
 const RANK = { VIEWER: 1, STAFF: 2, ADMIN: 3, OWNER: 4 } as const;
@@ -527,6 +528,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       const gaps = await this.evaluateSystemChecks(tx, bookingId);
       if (gaps.length) throw new UnprocessableEntityException({ message: 'Compliance checklist incomplete', gaps: gaps.map((g) => ({ code: g.code, label: g.label, party: g.party })) });
       const u = await this.applyTransition(tx, b, 'CONFIRM_ADMISSION', to, user.id, {}, 'Bed verified and admission confirmed by hospital');
+      const info = await tx.bookingPatientInfo.findUnique({ where: { bookingId } });
+      await HospitalStayService.openFromBooking(tx, b, info?.ciphertext ?? null);
       await this.notifyRequester(tx, b, 'Admission confirmed', `${b.code}: the hospital has confirmed the bed and admission.`);
       return u;
     });
@@ -583,6 +586,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       });
       if (calc.refundPaise > 0) await this.finance.refund(tx, bookingId, calc.refundPaise, `${calc.reason}. ${reason}`, 'CANCELLATION');
       const u = await this.applyTransition(tx, b, 'CANCEL', to, user.id, { cancelledBy, cancelledAt: new Date(), decisionReason: reason }, `${cancelledBy.toLowerCase()} cancelled: ${reason}. ${paid > 0 ? calc.reason : ''}`.trim());
+      await HospitalStayService.cancelForBooking(tx, bookingId, cancelledBy);
       if (cancelledBy === 'REQUESTER') {
         await this.notify.notifyOrg(b.providerOrgId, 'Booking cancelled', `${b.code} was cancelled by the requester.`, `/partner/${b.providerOrgId}/bookings/${b.id}`, tx);
       } else {

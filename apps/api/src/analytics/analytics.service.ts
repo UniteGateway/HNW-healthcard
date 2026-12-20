@@ -75,6 +75,56 @@ export class AnalyticsService {
       expiringCredentials: expiring,
       beds,
       professionals: Object.fromEntries((professionals as Array<{ verificationStatus: string; _count: { _all: number } }>).map((p) => [p.verificationStatus, p._count._all])),
+      care: org.type === 'HOSPITAL' ? await this.careToday(orgId) : null,
+    };
+  }
+
+  /** Today's OPD and inpatient picture for a hospital. Counts only — no patient data. */
+  private async careToday(orgId: string) {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start.getTime() + 86_400_000);
+    const [opd, stays, nextAdmissions] = await Promise.all([
+      this.prisma.appointment.groupBy({ by: ['status'], where: { orgId, slot: { startsAt: { gte: start, lt: end } } }, _count: { _all: true } }),
+      this.prisma.admission.groupBy({ by: ['status'], where: { hospitalOrgId: orgId, status: { in: ['REQUESTED', 'PRE_ADMISSION', 'ADMITTED', 'DISCHARGED'] } }, _count: { _all: true } }),
+      this.prisma.admission.count({ where: { hospitalOrgId: orgId, status: 'PRE_ADMISSION', plannedFor: { gte: start, lt: new Date(start.getTime() + 2 * 86_400_000) } } }),
+    ]);
+    const o = Object.fromEntries(opd.map((r) => [r.status, r._count._all])) as Record<string, number>;
+    const a = Object.fromEntries(stays.map((r) => [r.status, r._count._all])) as Record<string, number>;
+    return {
+      opdToday: { booked: Object.values(o).reduce((x, y) => x + y, 0) - (o.CANCELLED ?? 0), waiting: o.CHECKED_IN ?? 0, inConsultation: o.IN_CONSULTATION ?? 0, completed: o.COMPLETED ?? 0, noShow: o.NO_SHOW ?? 0 },
+      stays: { requested: a.REQUESTED ?? 0, planned: a.PRE_ADMISSION ?? 0, inHospital: a.ADMITTED ?? 0, billOpen: a.DISCHARGED ?? 0, admittingSoon: nextAdmissions },
+    };
+  }
+
+  /** Six months of OPD and inpatient activity for a hospital. */
+  private async careTrends(orgId: string) {
+    const since = new Date();
+    since.setMonth(since.getMonth() - 5, 1);
+    since.setHours(0, 0, 0, 0);
+    const [appts, admissions, payments] = await Promise.all([
+      this.prisma.appointment.findMany({ where: { orgId, status: { in: ['COMPLETED', 'NO_SHOW'] }, slot: { startsAt: { gte: since } } }, select: { status: true, slot: { select: { startsAt: true } } } }),
+      this.prisma.admission.findMany({ where: { hospitalOrgId: orgId, admittedAt: { gte: since } }, select: { admittedAt: true, dischargedAt: true } }),
+      this.prisma.admissionPayment.findMany({ where: { admission: { hospitalOrgId: orgId }, createdAt: { gte: since } }, select: { createdAt: true, amountPaise: true, source: true } }),
+    ]);
+    const months: string[] = [];
+    for (let d = new Date(since); months.length < 6; d.setMonth(d.getMonth() + 1)) months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const rows = new Map(months.map((m) => [m, { month: m, opdCompleted: 0, opdNoShow: 0, admissions: 0, discharges: 0, collectedPaise: 0 }]));
+    for (const x of appts) { const r = rows.get(key(x.slot.startsAt)); if (r) x.status === 'COMPLETED' ? r.opdCompleted++ : r.opdNoShow++; }
+    for (const x of admissions) {
+      const r = rows.get(key(x.admittedAt!)); if (r) r.admissions++;
+      if (x.dischargedAt) { const d = rows.get(key(x.dischargedAt)); if (d) d.discharges++; }
+    }
+    for (const x of payments) { const r = rows.get(key(x.createdAt)); if (r) r.collectedPaise += x.amountPaise; }
+    const done = admissions.filter((x) => x.dischargedAt);
+    const alos = done.length ? Math.round((done.reduce((t, x) => t + (x.dischargedAt!.getTime() - x.admittedAt!.getTime()), 0) / done.length / 86_400_000) * 10) / 10 : null;
+    const seen = appts.length;
+    return {
+      byMonth: [...rows.values()],
+      averageStayDays: alos,
+      noShowPct: seen ? Math.round((appts.filter((x) => x.status === 'NO_SHOW').length / seen) * 100) : null,
+      insurerSharePct: payments.length ? Math.round((payments.filter((p) => p.source === 'INSURER').reduce((t, p) => t + p.amountPaise, 0) / Math.max(1, payments.reduce((t, p) => t + p.amountPaise, 0))) * 100) : null,
     };
   }
 
@@ -163,6 +213,7 @@ export class AnalyticsService {
       bookingsByStatus: Object.fromEntries(byStatus.map((s) => [s.status, s._count._all])),
       channelMix: byType.map((t) => ({ channel: t.requesterType === 'ORGANIZATION' ? 'B2B' : 'B2C', bookings: t._count._all, valuePaise: t._sum.totalPaise ?? 0 })),
       settlements: { grossPaise: settlements._sum.grossPaise ?? 0, commissionPaise: settlements._sum.commissionPaise ?? 0, netPaise: settlements._sum.netPaise ?? 0 },
+      care: (await this.prisma.organization.findUnique({ where: { id: orgId }, select: { type: true } }))?.type === 'HOSPITAL' ? await this.careTrends(orgId) : null,
     };
   }
 

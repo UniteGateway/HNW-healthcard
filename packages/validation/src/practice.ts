@@ -52,6 +52,9 @@ export const PATIENT_ACCESS_ACTIONS: Record<string, string> = {
   'pharmacy.order_viewed': 'Opened a medicine order',
   'pharmacy.rx_viewed': 'Opened a prescription for a medicine order',
   'pharmacy.h1_register_viewed': 'Viewed the Schedule H1 register',
+  'admission.viewed': 'Opened a hospital stay',
+  'admission.list_viewed': 'Viewed the admissions list',
+  'admission.discharge_written': 'Wrote a discharge summary',
 };
 
 export const doctorProfileSchema = z.object({

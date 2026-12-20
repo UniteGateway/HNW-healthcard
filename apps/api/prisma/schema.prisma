@@ -1368,6 +1368,8 @@ model TeleShare {
   consult       TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
   title         String
   contentCipher String
+  /// A record from the member's medical vault shared into the consultation (file opened by the doctor is logged).
+  recordId      String?
   revokedAt     DateTime?
   createdAt     DateTime    @default(now())
 
@@ -1459,6 +1461,7 @@ enum RecordSource {
   UPLOAD
   HNW_LAB
   HNW_TELE
+  HNW_HOSPITAL
 }
 
 /// A test a lab offers. Imaging (MRI/CT/X-ray) always needs a prescription, whatever requiresPrescription says.
@@ -4265,4 +4268,199 @@ model KioskPayout {
   createdAt   DateTime @default(now())
 
   @@index([orgId, createdAt])
+}
+
+/**
+ * ============================== Hospital stays (Modules 05 & 16) ==============================
+ * An admission comes from a member's confirmed hospital-bed booking or a request for help with a planned stay.
+ * Patient details and the discharge summary are encrypted; the hospital bills and records payments itself.
+ */
+model Admission {
+  id                      String              @id @default(cuid())
+  code                    String              @unique
+  userId                  String
+  hospitalOrgId           String
+  bookingId               String?             @unique
+  source                  String // BED_BOOKING | ASSISTANCE
+  status                  String              @default("REQUESTED")
+  /// Encrypted: patient name, age, sex, guardian and the reason for admission.
+  patientCipher           String
+  plannedFor              DateTime
+  /// Encrypted: the hospital's pre-admission instructions.
+  instructionsCipher      String?
+  estimatePaise           Int?
+  ward                    String?
+  admittingProfessionalId String?
+  checklist               Json                @default("[]")
+  paymentMode             String              @default("SELF_PAY")
+  policyId                String?
+  claimId                 String?
+  /// { insurerName, policyLast4, preauth: { status, approvedPaise, history[] } }
+  insurance               Json                @default("{}")
+  /// Encrypted discharge summary, signed by a verified doctor of the hospital.
+  dischargeCipher         String?
+  signingProfessionalId   String?
+  medicalRecordId         String?
+  billFinalisedAt         DateTime?
+  declineReason           String?
+  cancelReason            String?
+  cancelledBy             String?
+  admittedAt              DateTime?
+  dischargedAt            DateTime?
+  closedAt                DateTime?
+  isDemo                  Boolean             @default(false)
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  billItems               AdmissionBillItem[]
+  payments                AdmissionPayment[]
+
+  @@index([hospitalOrgId, status])
+  @@index([userId])
+}
+
+model AdmissionBillItem {
+  id          String    @id @default(cuid())
+  admissionId String
+  admission   Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  category    String
+  description String
+  quantity    Int
+  unitPaise   Int
+  taxBps      Int       @default(0)
+  addedById   String
+  voidedAt    DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([admissionId])
+}
+
+model AdmissionPayment {
+  id           String    @id @default(cuid())
+  admissionId  String
+  admission    Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  source       String // PATIENT | INSURER
+  method       String
+  amountPaise  Int
+  reference    String?
+  recordedById String
+  createdAt    DateTime  @default(now())
+
+  @@index([admissionId])
+}
+
+/// A version of a legal document (terms, privacy notice, refund rules…). Published versions are never edited.
+model LegalDocument {
+  id            String    @id @default(cuid())
+  slug          String
+  version       Int
+  title         String
+  body          String
+  summary       String?
+  status        String    @default("DRAFT")
+  effectiveAt   DateTime?
+  createdById   String
+  publishedById String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([slug, version])
+  @@index([slug, status])
+}
+
+/// A member's acceptance of one version of a legal document. Kept as evidence; never deleted with the account's other data.
+model LegalAcceptance {
+  id          String   @id @default(cuid())
+  userId      String
+  documentId  String
+  slug        String
+  version     Int
+  acceptedAt  DateTime @default(now())
+
+  @@unique([userId, documentId])
+  @@index([userId, slug])
+}
+
+/**
+ * ============================== AI & IoT (Module 27) ==============================
+ */
+
+/// The member's choices for the AI assistant. Absent row = nothing allowed beyond general questions.
+model AiSettings {
+  userId            String   @id
+  useHealthData     Boolean  @default(false)
+  useFinanceProfile Boolean  @default(false)
+  keepHistory       Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+/// One AI answer, for the member's transparency log. Question and answer are encrypted and deleted with the account.
+model AiInteraction {
+  id           String   @id @default(cuid())
+  userId       String
+  feature      String
+  mode         String   @default("GENERAL")
+  provider     String
+  model        String?
+  /// Encrypted { question, answer } — absent when the member turned history off.
+  contentCipher String?
+  dataUsed     String[]
+  safetyFlags  String[]
+  blocked      Boolean  @default(false)
+  latencyMs    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// A home device the member connected. The device sends readings with a token shown once; only its hash is kept.
+model IotDevice {
+  id         String       @id @default(cuid())
+  userId     String
+  kind       String
+  label      String
+  tokenHash  String       @unique
+  tokenHint  String
+  status     String       @default("ACTIVE") // ACTIVE | REVOKED
+  lastSeenAt DateTime?
+  createdAt  DateTime     @default(now())
+  revokedAt  DateTime?
+  readings   IotReading[]
+
+  @@index([userId])
+}
+
+model IotReading {
+  id           String       @id @default(cuid())
+  deviceId     String
+  device       IotDevice    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  userId       String
+  type         String
+  /// Encrypted measurement values.
+  valuesCipher String
+  flag         String
+  source       String       @default("DEVICE") // DEVICE | MANUAL
+  takenAt      DateTime
+  createdAt    DateTime     @default(now())
+  alerts       HealthAlert[]
+
+  @@index([userId, takenAt])
+  @@index([deviceId, createdAt])
+}
+
+/// Raised when a device reading is outside the screening range. Only the member sees it, unless they share it with a doctor.
+model HealthAlert {
+  id         String     @id @default(cuid())
+  userId     String
+  readingId  String
+  reading    IotReading @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  type       String
+  level      String // ATTENTION | URGENT
+  title      String
+  advice     String
+  status     String     @default("OPEN") // OPEN | ACKNOWLEDGED | DISMISSED | SHARED
+  note       String?
+  reviewedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([userId, status])
 }
