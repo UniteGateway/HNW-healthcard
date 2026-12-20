@@ -1,15 +1,23 @@
-# Deploys the HNW website to Cloudflare Workers (OpenNext) on every push to main,
-# or by hand from the Actions tab.
+# Deploys HNW to Cloudflare on every push to main, or by hand from the Actions tab:
+#   1. the API server as a Cloudflare Container (worker "hnw-platform-api"), then
+#   2. the website on Workers with OpenNext (worker "hnw-platform").
+# Only these two workers are changed. Other sites on the Cloudflare account are never touched.
 #
-# Set these once in GitHub → Settings → Secrets and variables → Actions:
-#   Secrets:   CLOUDFLARE_API_TOKEN   (token with "Edit Cloudflare Workers" permission)
-#              CLOUDFLARE_ACCOUNT_ID  (Cloudflare dashboard → Workers & Pages → Account ID)
-#   Variables: API_URL                (the HNW server address, e.g. https://hnw-api.onrender.com)
-#              CF_WORKER_NAME         (optional; defaults to hnw-platform)
-#
-# The job only touches the one worker named above. Other sites on the
-# Cloudflare account are never changed.
-name: Deploy website to Cloudflare
+# One-time setup in GitHub → Settings → Secrets and variables → Actions:
+#   Secrets (required)
+#     CLOUDFLARE_API_TOKEN     token from the "Edit Cloudflare Workers" template (Containers need Workers Paid)
+#     CLOUDFLARE_ACCOUNT_ID    Cloudflare dashboard → Workers & Pages → Account ID
+#     HNW_DATABASE_URL         PostgreSQL connection string (Supabase → Connect → Session pooler)
+#     HNW_JWT_SECRET           long random string
+#     HNW_PHI_ENCRYPTION_KEY   32 random bytes, base64 — reuse the existing key if the database already has data
+#   Secrets (optional)
+#     ANTHROPIC_API_KEY        enables the live AI assistant
+#   Variables (optional)
+#     CF_WORKER_NAME           website worker, default hnw-platform
+#     CF_API_WORKER_NAME       API worker, default hnw-platform-api
+#     API_URL                  use an API hosted elsewhere and skip deploying the API container
+#     SEED_DEMO_DATA           "true" to load the fictional sample data on start (default "false")
+name: Deploy to Cloudflare
 
 on:
   push:
@@ -23,58 +31,109 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME || 'hnw-platform' }}
+  CF_API_WORKER_NAME: ${{ vars.CF_API_WORKER_NAME || 'hnw-platform-api' }}
+  WRANGLER_SEND_METRICS: 'false'
+  WRANGLER_HIDE_BANNER: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+
 jobs:
-  deploy:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      API_URL: ${{ vars.API_URL }}
-      CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME || 'hnw-platform' }}
-      WRANGLER_SEND_METRICS: 'false'
-      NEXT_TELEMETRY_DISABLED: '1'
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      deploy_api: ${{ steps.check.outputs.deploy_api }}
     steps:
-      - name: Check settings
-        id: check
+      - id: check
+        env:
+          HAS_DB: ${{ secrets.HNW_DATABASE_URL != '' && secrets.HNW_JWT_SECRET != '' && secrets.HNW_PHI_ENCRYPTION_KEY != '' }}
+          EXTERNAL_API: ${{ vars.API_URL }}
         run: |
           missing=""
           [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
-          [ -n "$API_URL" ] || missing="$missing API_URL"
+          if [ -z "$EXTERNAL_API" ] && [ "$HAS_DB" != "true" ]; then
+            missing="$missing HNW_DATABASE_URL/HNW_JWT_SECRET/HNW_PHI_ENCRYPTION_KEY"
+          fi
           if [ -n "$missing" ]; then
-            echo "::warning::Cloudflare deploy skipped. Add these in Settings → Secrets and variables → Actions:$missing"
+            echo "::warning::Cloudflare deploy skipped. Add in Settings → Secrets and variables → Actions:$missing"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+          if [ -z "$EXTERNAL_API" ]; then echo "deploy_api=true" >> "$GITHUB_OUTPUT"; else echo "deploy_api=false" >> "$GITHUB_OUTPUT"; fi
 
+  api:
+    needs: check
+    if: needs.check.outputs.ready == 'true' && needs.check.outputs.deploy_api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
       - uses: actions/checkout@v4
-        if: steps.check.outputs.ready == 'true'
-
       - uses: pnpm/action-setup@v4
-        if: steps.check.outputs.ready == 'true'
-
       - uses: actions/setup-node@v4
-        if: steps.check.outputs.ready == 'true'
         with:
           node-version: 22
           cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Deploy API container
+        id: deploy
+        working-directory: apps/api
+        env:
+          HNW_DATABASE_URL: ${{ secrets.HNW_DATABASE_URL }}
+          HNW_JWT_SECRET: ${{ secrets.HNW_JWT_SECRET }}
+          HNW_PHI_ENCRYPTION_KEY: ${{ secrets.HNW_PHI_ENCRYPTION_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SEED_DEMO_DATA: ${{ vars.SEED_DEMO_DATA || 'false' }}
+          WEB_ORIGIN_VAR: ${{ vars.WEB_ORIGIN }}
+        run: |
+          set -euo pipefail
+          secrets=$(mktemp)
+          trap 'rm -f "$secrets"' EXIT
+          jq -n \
+            --arg db "$HNW_DATABASE_URL" --arg jwt "$HNW_JWT_SECRET" --arg phi "$HNW_PHI_ENCRYPTION_KEY" \
+            --arg ai "$ANTHROPIC_API_KEY" \
+            '{DATABASE_URL:$db, JWT_SECRET:$jwt, PHI_ENCRYPTION_KEY:$phi} + (if $ai != "" then {ANTHROPIC_API_KEY:$ai} else {} end)' > "$secrets"
+          # First pass learns the workers.dev address; WEB_ORIGIN is the website worker on the same subdomain.
+          out=$(npx wrangler deploy --name "$CF_API_WORKER_NAME" --secrets-file "$secrets" --containers-rollout immediate \
+                --var SEED_DEMO_DATA:"$SEED_DEMO_DATA" --var HNW_DEMO_MODE:true 2>&1 | tee /dev/stderr)
+          url=$(printf '%s' "$out" | grep -oE "https://$CF_API_WORKER_NAME\.[a-z0-9-]+\.workers\.dev" | head -1)
+          [ -n "$url" ] || { echo "::error::Could not read the API address from wrangler output"; exit 1; }
+          origin="${WEB_ORIGIN_VAR:-${url/$CF_API_WORKER_NAME./$CF_WORKER_NAME.}}"
+          npx wrangler deploy --name "$CF_API_WORKER_NAME" --containers-rollout none \
+            --var SEED_DEMO_DATA:"$SEED_DEMO_DATA" --var HNW_DEMO_MODE:true \
+            --var WEB_ORIGIN:"$origin" --var WEBAUTHN_RP_ID:"${origin#https://}"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "API: $url  (website origin $origin)" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Install
-        if: steps.check.outputs.ready == 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Build shared packages
-        if: steps.check.outputs.ready == 'true'
-        run: pnpm build:packages
-
+  web:
+    needs: [check, api]
+    if: always() && needs.check.outputs.ready == 'true' && (needs.api.result == 'success' || needs.api.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
       - name: Build website for Cloudflare
-        if: steps.check.outputs.ready == 'true'
         working-directory: apps/web
-        run: npx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion
-
-      - name: Deploy worker
-        if: steps.check.outputs.ready == 'true'
+        env:
+          API_URL: ${{ vars.API_URL || needs.api.outputs.url }}
+        run: |
+          [ -n "$API_URL" ] || { echo "::error::No API address"; exit 1; }
+          npx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion
+      - name: Deploy website
         working-directory: apps/web
-        run: npx wrangler deploy --name "$CF_WORKER_NAME"
+        run: |
+          npx wrangler deploy --name "$CF_WORKER_NAME" | tee deploy.log
+          grep -oE "https://[a-z0-9.-]+\.workers\.dev" deploy.log | head -1 | sed 's/^/Website: /' >> "$GITHUB_STEP_SUMMARY"

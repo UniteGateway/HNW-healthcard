@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/.open-next
+**/.wrangler
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/.storage
+.git
+preview
+tests
+*.zip
+*.pdf
