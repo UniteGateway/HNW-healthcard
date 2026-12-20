@@ -1,0 +1,4 @@
+import type { IotDeviceKind, MeasurementType, MeasurementValues, ReadingFlag } from '@hnw/validation';
+export interface IotDevice { id: string; kind: IotDeviceKind; label: string; tokenHint: string; status: 'ACTIVE' | 'REVOKED'; lastSeenAt: string | null; createdAt: string; revokedAt: string | null; readings: number }
+export interface IotReadingRow { id: string; type: MeasurementType; values: MeasurementValues; text: string; flag: ReadingFlag; label: string; source: 'DEVICE' | 'MANUAL'; takenAt: string; device: { label: string; kind: IotDeviceKind } }
+export interface HealthAlertRow { id: string; type: MeasurementType; level: 'ATTENTION' | 'URGENT'; title: string; advice: string; status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED'; note: string | null; reviewedAt: string | null; createdAt: string }

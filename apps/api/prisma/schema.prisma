@@ -4379,3 +4379,88 @@ model LegalAcceptance {
   @@unique([userId, documentId])
   @@index([userId, slug])
 }
+
+/**
+ * ============================== AI & IoT (Module 27) ==============================
+ */
+
+/// The member's choices for the AI assistant. Absent row = nothing allowed beyond general questions.
+model AiSettings {
+  userId            String   @id
+  useHealthData     Boolean  @default(false)
+  useFinanceProfile Boolean  @default(false)
+  keepHistory       Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+/// One AI answer, for the member's transparency log. Question and answer are encrypted and deleted with the account.
+model AiInteraction {
+  id           String   @id @default(cuid())
+  userId       String
+  feature      String
+  mode         String   @default("GENERAL")
+  provider     String
+  model        String?
+  /// Encrypted { question, answer } — absent when the member turned history off.
+  contentCipher String?
+  dataUsed     String[]
+  safetyFlags  String[]
+  blocked      Boolean  @default(false)
+  latencyMs    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// A home device the member connected. The device sends readings with a token shown once; only its hash is kept.
+model IotDevice {
+  id         String       @id @default(cuid())
+  userId     String
+  kind       String
+  label      String
+  tokenHash  String       @unique
+  tokenHint  String
+  status     String       @default("ACTIVE") // ACTIVE | REVOKED
+  lastSeenAt DateTime?
+  createdAt  DateTime     @default(now())
+  revokedAt  DateTime?
+  readings   IotReading[]
+
+  @@index([userId])
+}
+
+model IotReading {
+  id           String       @id @default(cuid())
+  deviceId     String
+  device       IotDevice    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  userId       String
+  type         String
+  /// Encrypted measurement values.
+  valuesCipher String
+  flag         String
+  source       String       @default("DEVICE") // DEVICE | MANUAL
+  takenAt      DateTime
+  createdAt    DateTime     @default(now())
+  alerts       HealthAlert[]
+
+  @@index([userId, takenAt])
+  @@index([deviceId, createdAt])
+}
+
+/// Raised when a device reading is outside the screening range. Only the member sees it, unless they share it with a doctor.
+model HealthAlert {
+  id         String     @id @default(cuid())
+  userId     String
+  readingId  String
+  reading    IotReading @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  type       String
+  level      String // ATTENTION | URGENT
+  title      String
+  advice     String
+  status     String     @default("OPEN") // OPEN | ACKNOWLEDGED | DISMISSED | SHARED
+  note       String?
+  reviewedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([userId, status])
+}

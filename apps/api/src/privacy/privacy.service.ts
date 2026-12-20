@@ -215,7 +215,7 @@ export class PrivacyService {
       for (const m of ['address', 'passkey', 'savedService', 'identityCheck', 'emailToken'] as const) await (tx[m] as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { userId } });
       await tx.supportTicket.deleteMany({ where: { userId, kind: { not: 'GRIEVANCE' } } });
       // Wellness logs are personal and not needed by law: they go. Community posts stay readable only as "Deleted member".
-      for (const m of ['wellnessProfile', 'bodyMeasurement', 'workoutLog', 'sleepLog', 'moodEntry', 'mindfulSession', 'wearableLink', 'challengeParticipant', 'offerInterest', 'groupMember', 'volunteerSignup', 'financeProfile', 'savingsGoal', 'financeLead', 'kioskMeasurement', 'kioskReferral'] as const) await (tx[m] as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { userId } });
+      for (const m of ['wellnessProfile', 'bodyMeasurement', 'workoutLog', 'sleepLog', 'moodEntry', 'mindfulSession', 'wearableLink', 'challengeParticipant', 'offerInterest', 'groupMember', 'volunteerSignup', 'financeProfile', 'savingsGoal', 'financeLead', 'kioskMeasurement', 'kioskReferral', 'aiInteraction', 'healthAlert', 'iotReading', 'iotDevice', 'aiSettings'] as const) await (tx[m] as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { userId } });
       await tx.kioskSession.updateMany({ where: { userId }, data: { holderMasked: 'Deleted account' } });
       // Policies added by hand are the member's own notes; applications and HNW-issued policies stay with the regulated partner.
       await tx.insurancePolicy.deleteMany({ where: { userId, source: 'EXTERNAL' } });
