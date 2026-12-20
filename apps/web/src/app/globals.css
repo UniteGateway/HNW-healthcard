@@ -3,8 +3,15 @@
 @tailwind utilities;
 
 :root { color-scheme: light; }
-html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-body { @apply bg-soft text-ink; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent; }
+body { @apply bg-soft text-ink; font-feature-settings: 'cv11', 'ss01'; letter-spacing: -0.006em; }
+h1, h2, h3 { letter-spacing: -0.02em; }
+@layer utilities {
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .glass { @apply bg-white/75 backdrop-blur-xl backdrop-saturate-150; }
+}
 :focus-visible { outline: 2px solid #F07828; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 /* Member display settings (Settings → Accessibility). Sizes are in rem, so the root size scales the whole UI. */

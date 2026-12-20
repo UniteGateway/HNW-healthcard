@@ -33,7 +33,7 @@ export async function seedAgents(prisma: PrismaClient) {
 
   // Attribute a handful of existing sample orders (never the agent's own) at different ages.
   const orders = await prisma.membershipOrder.findMany({ where: { status: 'SUCCEEDED', paidAt: { not: null }, userId: { not: agentUser.id }, user: { isDemo: true } }, include: { plan: true, membership: { select: { holderName: true } } }, orderBy: { paidAt: 'desc' }, take: 7 });
-  const ages = [2, 6, 11, 20, 28, 40, 55];
+  const ages = [45, 20, 3, 11, 28, 55, 6];
   const paidRows: string[] = [];
   for (let i = 0; i < orders.length; i++) {
     const o = orders[i]!;

@@ -229,3 +229,10 @@ Public: `GET /legal`, `GET /legal/:slug` (current version). Members: `GET /me/le
 ## AI & IoT (Module 27)
 AI (members): `GET/PUT /ai/settings` (useHealthData, useFinanceProfile, keepHistory), `POST /ai/ask` (mode GENERAL, HEALTH or FINANCE; 20 a minute; emergency and crisis words are answered by the safety check and never reach the model), `GET /ai/health-summary` and `GET /ai/wellness` (403 without health-data consent), `POST /ai/symptom-guidance` (rule-based care level and online doctors), `GET /ai/reports`, `GET /ai/reports/:id/explain` (own released reports; consent required), `POST /ai/discover` (HNWmart search; never uses health data), `POST /ai/doctor-match` (specialty suggestion and available doctors), `GET /ai/transparency`, `DELETE /ai/history`.
 Devices: `GET/POST /iot/devices` (token returned once; at most 8), `POST /iot/devices/:id/revoke`, `POST /iot/readings` (public; header `x-device-token`; 30 a minute; reading type must match the device; no future or older-than-7-day readings), `POST /iot/readings/manual`, `GET /iot/readings?type=&days=`, `GET /iot/alerts?status=`, `POST /iot/alerts/:id/review` (ACKNOWLEDGE, DISMISS with a note for urgent alerts, BOOK_DOCTOR).
+
+## Sales partners
+Public: `GET /agents/program` (rates per card, hold days, TDS, minimum payout, code of conduct), `GET /agents/validate/:code` (30/min; first name or business name only).
+Member: `POST /agents/apply` (verified mobile, PAN, code of conduct), `GET /agents/me`, `GET /agents/me/sales`, `GET /agents/me/payouts`, `PUT /agents/me/payout-details` (UPI or bank, encrypted).
+Checkout, renewal and upgrade accept an optional `agentCode`.
+Admin (`agents.manage`): `GET /admin/agents?status=`, `POST /admin/agents/:id/review` (APPROVE, REJECT, SUSPEND, REINSTATE; optional `commissionBps`), `PUT /admin/agents/settings`, `POST /admin/agents/commissions/:id/reverse`, `POST /admin/agents/:id/payout`, `GET /admin/agents/:id/sales`.
+Kiosk: `POST /kiosk/sessions` now accepts the full card link as `card`.

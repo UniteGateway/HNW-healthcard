@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy, Settings, Users, CalendarDays, Globe } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy, Settings, Users, CalendarDays, Globe, ShoppingBag, UserRound } from 'lucide-react';
 import { cn } from '@hnw/ui';
 import { useLang, useT } from '@/lib/i18n';
 import { api } from '@/lib/api';
@@ -164,9 +164,9 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [path]);
   const isActive = (m: (typeof MENUS)[number]) => (m.href ? (m.href === '/' ? path === '/' : path.startsWith(m.href)) : !!m.items?.some((i) => path.startsWith(i.href)));
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-navy-100/50 bg-white/90 backdrop-blur-xl">
+    <header className="no-print glass sticky top-0 z-40 border-b border-black/[0.06]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">{tr('Skip to content')}</a>
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[68px]">
         <Wordmark />
         <nav className="hidden items-center lg:flex" aria-label="Primary">
           {MENUS.map((m) =>
@@ -182,7 +182,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <LangSwitch />
-          <Link href="/marketplace/search" aria-label="Search" className="hidden h-10 w-10 sm:grid place-items-center rounded-full ring-1 ring-navy-100 text-navy hover:bg-soft"><Search className="h-[18px] w-[18px]" /></Link>
+          <Link href="/marketplace/search" aria-label="Search" className="hidden h-10 w-10 sm:grid place-items-center rounded-full bg-black/[0.04] text-navy hover:bg-black/[0.08]"><Search className="h-[18px] w-[18px]" /></Link>
           {me ? (
             <>
               <Link href="/notifications" className="relative grid h-10 w-10 place-items-center rounded-full text-navy hover:bg-soft" aria-label={`Notifications (${me.unreadNotifications} unread)`}>
@@ -203,7 +203,7 @@ export function SiteHeader() {
         </div>
       </div>
       {open && (
-        <nav className="max-h-[75vh] overflow-y-auto border-t border-navy-50 bg-white px-4 py-3 lg:hidden" aria-label="Mobile">
+        <nav className="max-h-[75vh] overflow-y-auto border-t border-black/[0.06] bg-white/95 px-4 py-3 lg:hidden" aria-label="Mobile">
           <Link href="/marketplace/search" className="flex items-center gap-2 rounded-xl px-3 py-2 font-semibold text-navy hover:bg-soft sm:hidden"><Search className="h-4 w-4" /> Search</Link>
           {MENUS.map((m) => (
             <div key={m.label} className="py-1">
@@ -256,5 +256,41 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+const TABS = [
+  { href: '/member', label: 'Home', icon: Home, match: (p: string) => p === '/member' || p.startsWith('/member/') },
+  { href: '/health-solutions', label: 'Care', icon: Stethoscope, match: (p: string) => ['/health-solutions', '/hospitals', '/telemedicine', '/diagnostics', '/pharmacy', '/records', '/blood-bank'].some((x) => p.startsWith(x)) },
+  { href: '/membership/digital-card', label: 'Card', icon: QrCode, match: (p: string) => p.startsWith('/membership') },
+  { href: '/mart', label: 'Shop', icon: ShoppingBag, match: (p: string) => p.startsWith('/mart') || p.startsWith('/rewards') },
+  { href: '/member/settings', label: 'Me', icon: UserRound, match: (p: string) => p.startsWith('/notifications') || p.startsWith('/support') || p.startsWith('/agents') },
+];
+const NO_TABS = ['/admin', '/partner', '/portal', '/login', '/register', '/auth'];
+
+/** iOS-style bottom tab bar for signed-in members on phones. Hidden on staff and provider consoles. */
+export function MobileTabBar() {
+  const { data: me } = useMe();
+  const path = usePathname();
+  if (!me || NO_TABS.some((x) => path.startsWith(x))) return null;
+  return (
+    <>
+      <div aria-hidden className="h-[calc(64px+env(safe-area-inset-bottom))] lg:hidden" />
+      <nav aria-label="Quick navigation" className="no-print glass fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.08] pb-safe lg:hidden">
+        <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
+          {TABS.map((t) => {
+            const active = t.match(path);
+            return (
+              <li key={t.href}>
+                <Link href={t.href} aria-current={active ? 'page' : undefined} className={cn('flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition active:scale-95', active ? 'text-orange-600' : 'text-slate-500')}>
+                  <t.icon className={cn('h-6 w-6', active && 'stroke-[2.25]')} aria-hidden />
+                  {t.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }

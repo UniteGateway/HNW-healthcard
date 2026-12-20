@@ -7,7 +7,7 @@ import { IMG, WelcomeBanner } from '@/components/visuals';
 import { MembershipCard } from '@/components/membership-card';
 import { api } from '@/lib/api';
 import { RequireAuth } from '@/lib/session';
-import { fmtDateTime, formatINR } from '@/lib/format';
+import { fmtDateTime, formatINR, firstName } from '@/lib/format';
 import { useRealtime } from '@/lib/realtime';
 import { LinkButton } from '@/components/link-button';
 import { BookingStatusBadge, UrgencyBadge } from '@/components/status';
@@ -55,7 +55,7 @@ export default function MyBookings() {
             image={IMG.familyHome}
             eyebrow="HNW member"
             title="My bookings"
-            description={`Hello ${me.name.split(' ')[0]} — requests you made as an HNW member. Organisation (B2B) bookings live in the provider portal.`}
+            description={`Hello ${firstName(me.name)} — requests you made as an HNW member. Organisation (B2B) bookings live in the provider portal.`}
             actions={<LinkButton href="/marketplace" variant="accent">New request</LinkButton>}
             aside={<div className="hidden w-64 rotate-[-4deg] drop-shadow-2xl lg:block"><MembershipCard tier="PLATINUM" holder={me.name} /></div>}
           />

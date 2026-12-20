@@ -136,3 +136,11 @@
 * The live model is off unless `AI_PROVIDER=claude` and a key are set; otherwise fixed test-mode texts are used. Summaries, symptom guidance, report explanations and doctor matching are fixed, reviewable rules, not model output.
 * The AI log records what each feature used; question and answer text is kept (encrypted) only if the member chooses, and the member can delete it.
 * Device tokens are shown once and stored only as a hash; a revoked device is refused at once. Readings are encrypted, flagged against adult screening ranges and never shown to HNW staff or partners. An urgent alert tells the member to call 112/108; dismissing one needs a reason.
+
+## Sales partners
+- Single-level commission only: income comes from a partner's own card sales, never from recruiting (no joining fee, no downline). Own-code purchases are refused.
+- PAN is encrypted (only the last 4 characters are shown); bank or UPI details are encrypted and changing them sends a security notice. Admins see a masked hint only.
+- Partners see buyers by initials; no contact details, health or membership data.
+- Commission is held through the refund window and can be reversed; payouts deduct TDS under s.194H and post to the ledger.
+- Account deletion suspends the partner and removes payout details; PAN and payout history are kept for tax records.
+- Camera QR scanning runs in the browser; video frames are not uploaded. Every card check is audit-logged as before.

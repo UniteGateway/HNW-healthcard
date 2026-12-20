@@ -8,7 +8,7 @@ import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Inpu
 import { TIER_LABELS, type MembershipTier } from '@hnw/validation';
 import { api } from '@/lib/api';
 import { RequireAuth } from '@/lib/session';
-import { fmtDate, formatINR } from '@/lib/format';
+import { fmtDate, formatINR, firstName } from '@/lib/format';
 import { IMG, WelcomeBanner } from '@/components/visuals';
 import { AgentStatusBadge, CommissionBadge, pct, type AgentProgram, type AgentView, type Commission, type Totals } from '@/components/agent-ui';
 
@@ -141,7 +141,7 @@ export default function AgentDashboardPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <RequireAuth>{(me) => (
         <>
-          <WelcomeBanner image={IMG.partnerHandshake} eyebrow="Sales partner dashboard" title={`Hello, ${me.name.replace(/\s*\(Sample\)/, '').split(' ')[0]}`} description="Your code, sales, commission and payouts in one place." />
+          <WelcomeBanner image={IMG.partnerHandshake} eyebrow="Sales partner dashboard" title={`Hello, ${firstName(me.name)}`} description="Your code, sales, commission and payouts in one place." />
           <div className="mt-6"><Dashboard /></div>
         </>
       )}</RequireAuth>

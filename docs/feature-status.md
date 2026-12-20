@@ -296,3 +296,13 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 
 ## Modules 01–28
 All 469 tracked screens are implemented (`screen-inventory.md`). Items marked ⏳ above need outside accounts or partner integrations.
+
+## Sales partners, QR scanning and design refresh
+| Feature | Status |
+|---|---|
+| Sales partner application, approval, code, link and QR | Working (sample data) |
+| Commission on card sales with hold, TDS payout, reversal, ledger | Working; payouts recorded in test mode |
+| Partner code at checkout, renewal and upgrade | Working |
+| Gift and corporate card sales credited to partners | Not built |
+| Camera QR scanning at card desks and kiosks | Working in browsers with camera access; manual entry kept |
+| Apple-style design refresh and mobile tab bar | Done across shared components |

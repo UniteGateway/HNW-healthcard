@@ -58,3 +58,8 @@
 
 Automated accessibility (axe) scan, visual regression, payment-adapter contract tests against a real sandbox, load tests on search and approval, migration up/down tests in CI, and UI-driven E2E of the full booking flow (today the flow is covered at the API level and the E2E test checks that each page renders).
 * **Public website (M01):** 7 API tests (content permissions and drafts, slug stability, story consent, started events, encrypted and audited enquiries, concurrent event capacity and duplicates, job applications, corporate validation, retention purge, verified-only network) and E2E checks of all 20 public pages, contact and event forms, the honeypot, publishing an article, the enquiry inbox for support agents and five phone layouts.
+
+## Sales partners and QR scanning
+- API `test/agents.spec.ts`: application rules, approval, attribution and idempotency, own/invalid/pending/suspended codes, hold and release, payout with TDS and balanced ledger, minimum payout, reversal, single level, support role refused, account deletion.
+- API `test/kiosk.spec.ts`: a full card link starts the same kiosk visit.
+- E2E: partner landing and programme API, link remembered, partner dashboard and QR, pending partner, admin queue and settings, support refused, card desk camera button and manual entry, mobile tab bar and overflow checks. The camera itself can't run headless, so scanning is checked manually on a phone.

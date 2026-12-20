@@ -8,7 +8,7 @@ import { useT } from '@/lib/i18n';
 import { RequireAuth, type Me } from '@/lib/session';
 import type { MyMembership } from '@/lib/membership';
 import { fmtValid } from '@/lib/membership';
-import { ago, fmtDate, fmtDateTime, formatINR } from '@/lib/format';
+import { ago, fmtDate, fmtDateTime, formatINR, firstName } from '@/lib/format';
 import { MembershipCard } from '@/components/membership-card';
 import { BenefitBalances } from '@/components/membership-ui';
 import { BookingStatusBadge } from '@/components/status';
@@ -78,7 +78,7 @@ function Dashboard({ me }: { me: Me }) {
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const h = q.data!;
   const m = h.membership;
-  const first = h.profile.name.replace(/\s*\(.*\)/, '').split(' ')[0];
+  const first = firstName(h.profile.name);
   const todo = h.checklist.filter((c) => !c.done);
   const counted = m?.benefits.filter((b) => b.remaining != null) ?? [];
   return (
