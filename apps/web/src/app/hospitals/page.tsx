@@ -51,6 +51,7 @@ function SearchInner() {
         <OpdUrgentNotice />
         <div className="flex items-baseline justify-between">
           <h2 className="text-xl font-semibold text-navy">{res.data ? `${res.data.length} hospital${res.data.length === 1 ? '' : 's'}` : 'Hospitals'}{city && ` in ${city}`}</h2>
+          <Link href="/hospitals/map" className="text-sm font-medium text-orange-600 hover:underline">Map view</Link>
           {(city || specialty || q) && <button className="text-sm font-medium text-orange-600 hover:underline" onClick={() => { setText(''); router.replace('/hospitals'); }}>Clear filters</button>}
         </div>
         {res.isLoading ? <LoadingBlock rows={6} /> : res.error ? <ErrorState error={res.error} onRetry={() => res.refetch()} /> : res.data!.length === 0 ? (

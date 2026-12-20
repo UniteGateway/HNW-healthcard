@@ -144,3 +144,28 @@ describe('declines, cancellations and limits', () => {
     expect(chk.body.blockers.join(' ')).toMatch(/hospital stays? not yet closed/);
   });
 });
+
+describe('hospital dashboard and analytics', () => {
+  it('adds OPD and inpatient counts for hospitals, without patient data', async () => {
+    const d = await api().get(`/api/orgs/${hospitalId}/dashboard`).set(staff.auth).expect(200);
+    expect(d.body.care.opdToday).toMatchObject({ booked: expect.any(Number), waiting: expect.any(Number) });
+    expect(d.body.care.stays).toMatchObject({ requested: expect.any(Number), inHospital: expect.any(Number) });
+    expect(JSON.stringify(d.body.care)).not.toContain('Asha');
+    const a = await api().get(`/api/orgs/${hospitalId}/analytics`).set(viewer.auth).expect(200);
+    expect(a.body.care.byMonth).toHaveLength(6);
+    expect(a.body.care.byMonth.reduce((t: number, m: { admissions: number }) => t + m.admissions, 0)).toBeGreaterThan(0);
+    expect([403, 404]).toContain((await api().get(`/api/orgs/${hospitalId}/analytics`).set(otherOwner.auth)).status);
+  });
+});
+
+describe('lab equipment capacity', () => {
+  it('reports slot use by type and is staff-only', async () => {
+    const lab = await makeVerifiedOrg(otherOwner.user.id, 'DIAGNOSTIC_LAB', { name: 'Cap Lab' });
+    const start = new Date(Date.now() - 2 * DAY);
+    await prisma.labSlot.create({ data: { orgId: lab.id, kind: 'LAB_VISIT', startsAt: start, endsAt: new Date(start.getTime() + 3_600_000), capacity: 10, booked: 7 } });
+    const r = await api().get(`/api/orgs/${lab.id}/lab/capacity`).set(otherOwner.auth).expect(200);
+    expect(r.body.byKind.find((k: { kind: string }) => k.kind === 'LAB_VISIT').past).toMatchObject({ places: 10, booked: 7, utilizationPct: 70 });
+    expect(r.body.weekdays).toHaveLength(7);
+    expect([403, 404]).toContain((await api().get(`/api/orgs/${lab.id}/lab/capacity`).set(member.auth)).status);
+  });
+});

@@ -206,6 +206,9 @@ export class LabsController {
     return this.svc.createSlots(u, orgId, b);
   }
 
+  @Get('orgs/:orgId/lab/capacity')
+  capacity(@CurrentUser() u: AuthUser, @Param('orgId') orgId: string) { return this.svc.capacity(u, orgId); }
+
   @Get('orgs/:orgId/lab/calendar')
   calendar(@CurrentUser() u: AuthUser, @Param('orgId') orgId: string, @Query('from') from?: string, @Query('days') days?: string) {
     const f = from && /^\d{4}-\d{2}-\d{2}$/.test(from) ? new Date(new Date(`${from}T00:00:00Z`).getTime() - 330 * 60_000) : new Date(Date.now() - 3_600_000);
