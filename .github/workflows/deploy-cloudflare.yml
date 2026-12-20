@@ -1,0 +1,80 @@
+# Deploys the HNW website to Cloudflare Workers (OpenNext) on every push to main,
+# or by hand from the Actions tab.
+#
+# Set these once in GitHub → Settings → Secrets and variables → Actions:
+#   Secrets:   CLOUDFLARE_API_TOKEN   (token with "Edit Cloudflare Workers" permission)
+#              CLOUDFLARE_ACCOUNT_ID  (Cloudflare dashboard → Workers & Pages → Account ID)
+#   Variables: API_URL                (the HNW server address, e.g. https://hnw-api.onrender.com)
+#              CF_WORKER_NAME         (optional; defaults to hnw-platform)
+#
+# The job only touches the one worker named above. Other sites on the
+# Cloudflare account are never changed.
+name: Deploy website to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      API_URL: ${{ vars.API_URL }}
+      CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME || 'hnw-platform' }}
+      WRANGLER_SEND_METRICS: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Check settings
+        id: check
+        run: |
+          missing=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$API_URL" ] || missing="$missing API_URL"
+          if [ -n "$missing" ]; then
+            echo "::warning::Cloudflare deploy skipped. Add these in Settings → Secrets and variables → Actions:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: pnpm/action-setup@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        if: steps.check.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        if: steps.check.outputs.ready == 'true'
+        run: pnpm build:packages
+
+      - name: Build website for Cloudflare
+        if: steps.check.outputs.ready == 'true'
+        working-directory: apps/web
+        run: npx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion
+
+      - name: Deploy worker
+        if: steps.check.outputs.ready == 'true'
+        working-directory: apps/web
+        run: npx wrangler deploy --name "$CF_WORKER_NAME"

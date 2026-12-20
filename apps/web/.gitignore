@@ -1,0 +1,5 @@
+
+# Cloudflare (OpenNext) build output
+.open-next/
+.wrangler/
+.dev.vars
