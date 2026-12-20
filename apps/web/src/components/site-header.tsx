@@ -50,6 +50,8 @@ const MENUS: Array<{ label: string; href?: string; items?: NavItem[] }> = [
       { label: 'Become a partner', href: '/partner/register', desc: 'Hospitals, labs, doctors, agencies, equipment', live: true },
       { label: 'Provider portal', href: '/partner', desc: 'Manage listings, requests and settlements', live: true },
       { label: 'Partner categories', href: '/partner-categories', live: true },
+      { label: 'Sales partner programme', href: '/agents', desc: 'Earn commission selling HNW cards', live: true },
+      { label: 'Sales partner dashboard', href: '/agents/dashboard', live: true },
     ],
   },
 ];
@@ -226,7 +228,7 @@ const FOOT = [
   { h: 'Health', l: [['Health solutions', '/health-solutions'], ['Infrastructure Marketplace', '/marketplace'], ['Hospital network', '/hospital-network'], ['Doctor network', '/doctor-network'], ['Diagnostic network', '/diagnostic-network'], ['Telemedicine', '/telemedicine'], ['Health camps & events', '/health-camp-and-events']] },
   { h: 'Wealth & Lifestyle', l: [['Wealth solutions', '/wealth-solutions'], ['HNWmart', '/mart'], ['Rewards', '/rewards'], ['Wellness', '/wellness'], ['BSquare Children', '/bsquare'], ['News & blog', '/news-and-blog']] },
   { h: 'Membership', l: [['How HNW works', '/how-hnw-works'], ['Plans', '/membership'], ['Benefits', '/membership-benefits'], ['Compare cards', '/membership-comparison'], ['Gift a card', '/gift-a-card'], ['Corporate', '/corporate-membership'], ['Success stories', '/success-stories']] },
-  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Partner categories', '/partner-categories'], ['Become a partner', '/partner/register'], ['Careers', '/careers'], ['Contact us', '/contact-us'], ['FAQ', '/faq'], ['Help centre', '/support'], ['Grievances', '/support/grievance-tracker'], ['Emergency numbers', '/support/emergency-directory'], ['Legal & privacy', '/legal-and-privacy'], ['Roadmap', '/roadmap']] },
+  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Partner categories', '/partner-categories'], ['Become a partner', '/partner/register'], ['Sales partner programme', '/agents'], ['Careers', '/careers'], ['Contact us', '/contact-us'], ['FAQ', '/faq'], ['Help centre', '/support'], ['Grievances', '/support/grievance-tracker'], ['Emergency numbers', '/support/emergency-directory'], ['Legal & privacy', '/legal-and-privacy'], ['Roadmap', '/roadmap']] },
 ];
 
 export function SiteFooter() {

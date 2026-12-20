@@ -1018,10 +1018,13 @@ model MembershipOrder {
   failureReason  String?
   idempotencyKey String              @unique
   paidAt         DateTime?
+  /// Sales partner whose code or link was used (one per order; never changes the price).
+  agentId        String?
   createdAt      DateTime            @default(now())
 
   @@index([membershipId])
   @@index([userId])
+  @@index([agentId])
 }
 
 model BenefitUsage {
@@ -4463,4 +4466,80 @@ model HealthAlert {
   createdAt  DateTime   @default(now())
 
   @@index([userId, status])
+}
+
+
+/// Sales partners: individual agents and marketing businesses paid a one-time, single-level commission on cards they sell.
+model SalesAgent {
+  id            String            @id @default(cuid())
+  userId        String            @unique
+  code          String            @unique
+  kind          String
+  displayName   String
+  businessName  String?
+  gstin         String?
+  panLast4      String
+  /// Encrypted full PAN (needed for TDS returns).
+  panCipher     String
+  city          String
+  channel       String?
+  status        String            @default("PENDING")
+  /// Agreed rate overriding the plan rate, basis points.
+  commissionBps Int?
+  /// Encrypted bank or UPI details.
+  payoutCipher  String?
+  payoutHint    String?
+  reviewNote    String?
+  reviewedAt    DateTime?
+  reviewedById  String?
+  codeAcceptedAt DateTime
+  isDemo        Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  commissions   AgentCommission[]
+  payouts       AgentPayout[]
+
+  @@index([status])
+}
+
+model AgentCommission {
+  id          String      @id @default(cuid())
+  agentId     String
+  agent       SalesAgent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  orderId     String      @unique
+  orderCode   String
+  orderKind   String
+  tier        String
+  buyerInitials String
+  basePaise   Int
+  rateBps     Int
+  amountPaise Int
+  status      String      @default("HELD")
+  releaseAt   DateTime
+  payoutId    String?
+  payout      AgentPayout? @relation(fields: [payoutId], references: [id])
+  reversedReason String?
+  isDemo      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  @@index([agentId, status])
+  @@index([status, releaseAt])
+}
+
+model AgentPayout {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  agentId     String
+  agent       SalesAgent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  grossPaise  Int
+  tdsPaise    Int
+  netPaise    Int
+  method      String
+  reference   String?
+  createdById String
+  isDemo      Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  commissions AgentCommission[]
+
+  @@index([agentId])
 }

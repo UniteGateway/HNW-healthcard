@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorState, LoadingBlock, Notice, buttonClass } from '@hnw/ui';
 import { membershipPrice, RENEWAL_WINDOW_DAYS, addMonths } from '@hnw/validation';
 import { api } from '@/lib/api';
+import { AgentCodeField } from '@/components/agent-ui';
 import { RequireAuth } from '@/lib/session';
 import { newKey, useMyMembership, fmtValid, type MembershipOrder } from '@/lib/membership';
 import { fmtDate, formatINR } from '@/lib/format';
@@ -17,9 +18,10 @@ function Renewal() {
   const router = useRouter();
   const q = useMyMembership();
   const key = useMemo(() => newKey(), []);
+  const [agentCode, setAgentCode] = useState('');
   const pay = useMutation({
     mutationFn: async () => {
-      const o = await api<MembershipOrder>('/membership/renew', { body: { idempotencyKey: key } });
+      const o = await api<MembershipOrder>('/membership/renew', { body: { idempotencyKey: key, agentCode: agentCode.trim() || undefined } });
       await api(`/membership/orders/${o.id}/pay`, { body: {} });
       return o;
     },
@@ -46,6 +48,7 @@ function Renewal() {
               <div className="flex justify-between"><dt className="text-slate-600">GST</dt><dd>{formatINR(price.gstPaise)}</dd></div>
               <div className="flex justify-between border-t border-navy-50 pt-2 font-bold text-navy"><dt>Total</dt><dd>{formatINR(price.totalPaise)}</dd></div>
             </dl>
+            <div className="mt-4 max-w-sm"><AgentCodeField value={agentCode} onChange={setAgentCode} /></div>
             {pay.error && <Notice tone="danger" className="mt-4">{(pay.error as Error).message}</Notice>}
             <Button variant="accent" className="mt-5" loading={pay.isPending} onClick={() => pay.mutate()}>Renew and pay {formatINR(price.totalPaise)}</Button>
           </>

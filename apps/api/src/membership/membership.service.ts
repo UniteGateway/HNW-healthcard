@@ -16,6 +16,7 @@ import {
   type MembershipCheckoutInput,
 } from '@hnw/validation';
 import { PrismaService, Tx } from '../common/prisma.service';
+import { AgentsService } from '../agents/agents.service';
 import { RewardsService } from '../rewards/rewards.service';
 import { AuditService } from '../common/audit.service';
 import { NotificationsService } from '../common/notifications.service';
@@ -58,6 +59,7 @@ export class MembershipService {
     private readonly ledger: LedgerService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     private readonly rewards: RewardsService,
+    private readonly agents: AgentsService,
   ) {}
 
   /* ------------------------------ public catalogue ------------------------------ */
@@ -200,6 +202,7 @@ export class MembershipService {
     const current = await this.prisma.membership.findFirst({ where: { userId: user.id, status: { in: ['ACTIVE', 'PAID'] } } });
     if (current) throw new ConflictException('You already have an active membership. Use upgrade or renewal instead.');
     const price = membershipPrice(plan.pricePaise, plan.gstRateBps);
+    const agentId = await this.agents.attribute(user.id, input.agentCode);
     return this.prisma.$transaction(async (tx) => {
       // Re-use an abandoned unpaid card rather than piling up pending ones.
       await tx.membership.updateMany({ where: { userId: user.id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
@@ -207,14 +210,14 @@ export class MembershipService {
         data: { cardNumber: newCardNumber(), verifyToken: randomBytes(24).toString('base64url'), userId: user.id, planId: plan.id, holderName: input.holderName, city: input.city },
       });
       const order = await tx.membershipOrder.create({
-        data: { code: await this.orderCode(tx), membershipId: membership.id, userId: user.id, planId: plan.id, kind: 'NEW', basePaise: price.basePaise, gstRateBps: plan.gstRateBps, gstPaise: price.gstPaise, totalPaise: price.totalPaise, idempotencyKey: input.idempotencyKey },
+        data: { code: await this.orderCode(tx), membershipId: membership.id, userId: user.id, planId: plan.id, kind: 'NEW', basePaise: price.basePaise, gstRateBps: plan.gstRateBps, gstPaise: price.gstPaise, totalPaise: price.totalPaise, idempotencyKey: input.idempotencyKey, agentId },
       });
       await this.audit.log({ actorUserId: user.id, action: 'membership.checkout', entityType: 'MembershipOrder', entityId: order.id, metadata: { tier: plan.tier } }, tx);
       return order;
     });
   }
 
-  async renew(user: AuthUser, idempotencyKey: string) {
+  async renew(user: AuthUser, idempotencyKey: string, agentCode?: string) {
     const prior = await this.prisma.membershipOrder.findUnique({ where: { idempotencyKey } });
     if (prior) return prior;
     const m = await this.prisma.membership.findFirst({ where: { userId: user.id, status: { in: ['ACTIVE', 'EXPIRED'] } }, include: { plan: true }, orderBy: { createdAt: 'desc' } });
@@ -222,9 +225,10 @@ export class MembershipService {
     if (!canRenew(m.endsAt)) throw new BadRequestException('Renewal opens 30 days before your membership expires');
     const plan = await this.purchasablePlan(m.plan.tier);
     const price = membershipPrice(plan.pricePaise, plan.gstRateBps);
+    const agentId = await this.agents.attribute(user.id, agentCode);
     return this.prisma.$transaction(async (tx) =>
       tx.membershipOrder.create({
-        data: { code: await this.orderCode(tx), membershipId: m.id, userId: user.id, planId: plan.id, kind: 'RENEWAL', basePaise: price.basePaise, gstRateBps: plan.gstRateBps, gstPaise: price.gstPaise, totalPaise: price.totalPaise, idempotencyKey },
+        data: { code: await this.orderCode(tx), membershipId: m.id, userId: user.id, planId: plan.id, kind: 'RENEWAL', basePaise: price.basePaise, gstRateBps: plan.gstRateBps, gstPaise: price.gstPaise, totalPaise: price.totalPaise, idempotencyKey, agentId },
       }),
     );
   }
@@ -240,13 +244,14 @@ export class MembershipService {
     return { membership: m, plan, price: membershipPrice(plan.pricePaise, plan.gstRateBps, credit) };
   }
 
-  async upgrade(user: AuthUser, tier: MembershipTier, idempotencyKey: string) {
+  async upgrade(user: AuthUser, tier: MembershipTier, idempotencyKey: string, agentCode?: string) {
     const prior = await this.prisma.membershipOrder.findUnique({ where: { idempotencyKey } });
     if (prior) return prior;
     const { membership, plan, price } = await this.upgradeQuote(user, tier);
+    const agentId = await this.agents.attribute(user.id, agentCode);
     return this.prisma.$transaction(async (tx) =>
       tx.membershipOrder.create({
-        data: { code: await this.orderCode(tx), membershipId: membership.id, userId: user.id, planId: plan.id, kind: 'UPGRADE', basePaise: price.basePaise, creditPaise: price.creditPaise, gstRateBps: plan.gstRateBps, gstPaise: price.gstPaise, totalPaise: price.totalPaise, idempotencyKey },
+        data: { code: await this.orderCode(tx), membershipId: membership.id, userId: user.id, planId: plan.id, kind: 'UPGRADE', basePaise: price.basePaise, creditPaise: price.creditPaise, gstRateBps: plan.gstRateBps, gstPaise: price.gstPaise, totalPaise: price.totalPaise, idempotencyKey, agentId },
       }),
     );
   }
@@ -298,6 +303,8 @@ export class MembershipService {
     }).then(async (paid) => {
       // A referred member's first paid membership qualifies their referral (idempotent).
       await this.rewards.onMembershipPaid(user.id, order.id);
+      // A sales partner's code earns a held, single-level commission (idempotent).
+      await this.agents.onOrderPaid(order.id);
       return paid;
     });
   }

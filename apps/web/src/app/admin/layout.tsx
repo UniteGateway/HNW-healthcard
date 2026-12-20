@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
   Activity, BarChart3, Inbox, Newspaper, Scale, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, Fingerprint, LayoutGrid,
-  Building2, MonitorSmartphone, Droplet, MessagesSquare, Trophy, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, Landmark, type LucideIcon,
+  Building2, MonitorSmartphone, Droplet, MessagesSquare, Trophy, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, Landmark, Handshake, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
 import { ROLE_LABEL, can, type AdminPermission } from '@hnw/validation';
@@ -48,6 +48,7 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
   { title: 'Membership', items: [
     { href: '/admin/marketplace/membership', label: 'Plans & agreements', icon: CreditCard, perm: 'members.view' },
     { href: '/admin/marketplace/card-deliveries', label: 'Printed cards', icon: Truck, perm: 'members.view' },
+    { href: '/admin/agents', label: 'Sales partners', icon: Handshake, perm: 'agents.manage' },
   ] },
   { title: 'Rewards', items: [
     { href: '/admin/rewards', label: 'Rewards & withdrawals', icon: Gift, perm: 'rewards.manage' },

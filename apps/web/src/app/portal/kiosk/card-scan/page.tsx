@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, ScanLine, ShieldCheck } from 'lucide-react';
 import { Button, Card, CardBody, CardHeader, Field, Input, Notice } from '@hnw/ui';
+import { ScanButton } from '@/components/qr-scanner';
 import { api, ApiError } from '@/lib/api';
 import { KioskHeader, LiveKioskGate, useKiosk, type Session } from '@/components/kiosk-ui';
 import { LinkButton } from '@/components/link-button';
@@ -33,7 +34,8 @@ function Scan() {
       <Card>
         <CardHeader title="1. Identify the member" description="Scan the QR on their HNW card or app with the kiosk scanner, or type the card number." />
         <CardBody className="space-y-5">
-          <Field label="Card QR or card number" htmlFor="card" hint="A handheld scanner types the QR code into this box.">
+          <ScanButton label="Scan card with camera" onResult={setCard} />
+                    <Field label="Card QR or card number" htmlFor="card" hint="A handheld scanner types the QR code into this box.">
             <div className="relative"><ScanLine className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" /><Input id="card" autoFocus autoComplete="off" value={card} onChange={(e) => setCard(e.target.value)} className="pl-10 font-mono" placeholder="Scan or type" /></div>
           </Field>
           <fieldset className="space-y-3 rounded-2xl bg-soft p-4">

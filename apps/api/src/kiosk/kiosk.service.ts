@@ -232,7 +232,9 @@ export class KioskService {
 
   /** Identifies a member from their own card's QR token, or card number. Family cards aren't used at kiosks. */
   private async memberByCard(card: string) {
-    const c = card.trim();
+    // A camera scan gives the full card link (…/membership/qr-verification?t=TOKEN); take the token from it.
+    let c = card.trim();
+    try { c = new URL(c).searchParams.get('t') ?? c; } catch { /* not a link */ }
     const m = await this.prisma.membership.findFirst({ where: { OR: [{ verifyToken: c }, { cardNumber: c.replace(/\s/g, '') }] }, include: { plan: { select: { name: true, tier: true } }, user: { select: { id: true, deactivatedAt: true, disabledAt: true, deletedAt: true } } } });
     if (m) return m;
     const fc = await this.prisma.familyCard.findFirst({ where: { OR: [{ verifyToken: c }, { cardNumber: c.replace(/\s/g, '') }] }, select: { id: true } });

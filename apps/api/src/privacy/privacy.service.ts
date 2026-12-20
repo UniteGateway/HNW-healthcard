@@ -217,6 +217,8 @@ export class PrivacyService {
       // Wellness logs are personal and not needed by law: they go. Community posts stay readable only as "Deleted member".
       for (const m of ['wellnessProfile', 'bodyMeasurement', 'workoutLog', 'sleepLog', 'moodEntry', 'mindfulSession', 'wearableLink', 'challengeParticipant', 'offerInterest', 'groupMember', 'volunteerSignup', 'financeProfile', 'savingsGoal', 'financeLead', 'kioskMeasurement', 'kioskReferral', 'aiInteraction', 'healthAlert', 'iotReading', 'iotDevice', 'aiSettings'] as const) await (tx[m] as { deleteMany: (a: object) => Promise<unknown> }).deleteMany({ where: { userId } });
       await tx.kioskSession.updateMany({ where: { userId }, data: { holderMasked: 'Deleted account' } });
+      // Sales partner: the account stops earning; PAN and payout history stay for tax records (s.194H), bank details go.
+      await tx.salesAgent.updateMany({ where: { userId }, data: { status: 'SUSPENDED', payoutCipher: null, payoutHint: null, reviewNote: 'Account deleted' } });
       // Policies added by hand are the member's own notes; applications and HNW-issued policies stay with the regulated partner.
       await tx.insurancePolicy.deleteMany({ where: { userId, source: 'EXTERNAL' } });
       await tx.advisorBooking.updateMany({ where: { userId, status: { in: ['REQUESTED', 'CONFIRMED'] } }, data: { status: 'CANCELLED' } });

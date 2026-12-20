@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, HeartPulse, IndianRupee, LayoutGrid, Pill, Receipt, School, Send, ShieldCheck, ShoppingBag, Star, Stethoscope, Users } from 'lucide-react';
+import { BarChart3, BedDouble, Building2, CalendarClock, Eye, FileCheck2, FlaskConical, Gauge, HeartPulse, IndianRupee, LayoutGrid, Pill, Receipt, School, Send, ShieldCheck, ShoppingBag, Star, Stethoscope, Users, QrCode } from 'lucide-react';
 import { ErrorState, LoadingBlock, Notice, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { RequireAuth, isStaff, type Me } from '@/lib/session';
@@ -63,6 +63,7 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
     ...(ctx.canAdmin || isStaff(me) ? [{ href: `${base}/staff`, label: 'Staff & permissions', icon: ShieldCheck }] : []),
   ] : pharmacy ? [
     { href: `${base}/pharmacy`, label: 'Pharmacy dashboard', icon: Pill },
+    ...(org.verificationStatus === 'VERIFIED' ? [{ href: '/membership/qr-verification', label: 'Scan member card', icon: QrCode }] : []),
     { href: `${base}/professionals`, label: 'Pharmacists', icon: Users },
     { href: `${base}/verification`, label: 'Verification & licences', icon: FileCheck2 },
     { href: `${base}/profile`, label: 'Profile', icon: Building2 },
@@ -73,6 +74,7 @@ function Shell({ orgId, me, children }: { orgId: string; me: Me; children: React
     ] : []),
   ] : [
     { href: base, label: 'Dashboard', icon: Gauge },
+    ...(org.verificationStatus === 'VERIFIED' ? [{ href: '/membership/qr-verification', label: 'Scan member card', icon: QrCode }] : []),
     ...(org.type === 'HOSPITAL' ? [{ href: `${base}/opd`, label: 'OPD clinic', icon: Stethoscope }, { href: `${base}/admissions`, label: 'Admissions desk', icon: HeartPulse }] : []),
     ...(org.type === 'DIAGNOSTIC_LAB' ? [{ href: `${base}/lab`, label: 'Lab operations', icon: FlaskConical }] : []),
     ...(['HOSPITAL', 'DOCTOR_PRACTICE', 'DIAGNOSTIC_LAB'].includes(org.type) ? [{ href: `${base}/camps`, label: 'School camps', icon: School }] : []),

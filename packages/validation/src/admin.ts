@@ -32,6 +32,7 @@ export const ADMIN_PERMISSIONS = {
   'wellness.manage': { label: 'Run wellness challenges and lifestyle offers', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
   'finance.manage': { label: 'Review financial partners and approve their products', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
   'kiosks.manage': { label: 'Approve kiosks, set kiosk fees and record operator payouts', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
+  'agents.manage': { label: 'Approve sales partners, set card commission and record partner payouts', roles: ['PLATFORM_ADMIN', 'SUPER_ADMIN'] },
   'roles.manage': { label: 'Give or remove staff roles', roles: ['SUPER_ADMIN'] },
 } as const satisfies Record<string, { label: string; roles: readonly (typeof STAFF_ROLES)[number][] }>;
 export type AdminPermission = keyof typeof ADMIN_PERMISSIONS;

@@ -79,6 +79,9 @@ describe('screening visit', () => {
     // Scanning again returns the same open visit.
     const again = await api().post('/api/kiosk/sessions').set(staff.auth).send({ kioskId, card: token, memberConsent: true, adultConfirmed: true }).expect(201);
     expect(again.body.id).toBe(sessionId);
+    // A camera scan sends the whole card link; the token is taken from it.
+    const viaLink = await api().post('/api/kiosk/sessions').set(staff.auth).send({ kioskId, card: `https://www.hnw.one/membership/qr-verification?t=${token}`, memberConsent: true, adultConfirmed: true }).expect(201);
+    expect(viaLink.body.id).toBe(sessionId);
   });
   it('refuses readings until the device passes today’s check', async () => {
     const r = await api().post(`/api/kiosk/sessions/${sessionId}/measurements`).set(staff.auth).send({ deviceId: devices.BP_MONITOR, values: { type: 'BLOOD_PRESSURE', systolic: 150, diastolic: 95, pulse: 78 } }).expect(400);

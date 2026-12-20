@@ -53,3 +53,6 @@ Photographs are from [Pexels](https://www.pexels.com) under the [Pexels License]
 | `hospital-reception.webp` | Hospital reception desk | Unsplash · https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d |
 | `xray.webp` | Doctor reviewing an X-ray | Unsplash · https://images.unsplash.com/photo-1530497610245-94d3c16cda28 |
 | `salad-bowl.webp` | Colourful salad bowl | Unsplash · https://images.unsplash.com/photo-1512621776951-a57141f2eefd |
+| `partner-consult.webp` | Two women talking at a desk | Unsplash · https://images.unsplash.com/photo-1551836022-d5d88e9218df |
+| `partner-success.webp` | Colleagues celebrating with a high five | Unsplash · https://images.unsplash.com/photo-1600880292203-757bb62b4baf |
+| `partner-handshake.webp` | Business handshake | Unsplash · https://images.unsplash.com/photo-1521791136064-7986c2920216 |

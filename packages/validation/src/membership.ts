@@ -178,11 +178,13 @@ export const membershipCheckoutSchema = z.object({
   holderName: z.string().trim().min(2).max(120),
   city: z.string().trim().min(2).max(80),
   idempotencyKey: z.string().min(8).max(100),
+  /** Sales partner code from their link or typed at checkout (optional; never changes the price). */
+  agentCode: z.string().trim().max(20).optional(),
 });
 export type MembershipCheckoutInput = z.infer<typeof membershipCheckoutSchema>;
 export const membershipPaySchema = z.object({ simulateFailure: z.boolean().optional() });
-export const membershipUpgradeSchema = z.object({ tier: zMembershipTier, idempotencyKey: z.string().min(8).max(100) });
-export const membershipRenewSchema = z.object({ idempotencyKey: z.string().min(8).max(100) });
+export const membershipUpgradeSchema = z.object({ tier: zMembershipTier, idempotencyKey: z.string().min(8).max(100), agentCode: z.string().trim().max(20).optional() });
+export const membershipRenewSchema = z.object({ idempotencyKey: z.string().min(8).max(100), agentCode: z.string().trim().max(20).optional() });
 export const cardVerifySchema = z.object({ token: z.string().min(16).max(200), orgId: z.string().min(1) });
 export const benefitRedeemSchema = z.object({ token: z.string().min(16).max(200), orgId: z.string().min(1), benefitId: z.string().min(1), note: z.string().trim().max(300).optional() });
 export type BenefitRedeemInput = z.infer<typeof benefitRedeemSchema>;

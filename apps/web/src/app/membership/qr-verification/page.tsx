@@ -11,6 +11,7 @@ import { RequireAuth, type Me } from '@/lib/session';
 import { fmtDate } from '@/lib/format';
 import { MembershipCard } from '@/components/membership-card';
 import type { MyBenefit } from '@/lib/membership';
+import { ScanButton } from '@/components/qr-scanner';
 
 interface Verification { valid: boolean; status: string; holder: string; cardLast4: string; tier: MembershipTier; planName: string; city: string; validUntil: string | null; isDemo: boolean; verifiedBy: string; benefits: Omit<MyBenefit, 'providerOrgId'>[] }
 
@@ -29,15 +30,15 @@ function Desk({ me }: { me: Me }) {
   const [orgId, setOrgId] = useState(orgs[0]?.id ?? '');
   const [raw, setRaw] = useState(params.get('t') ?? '');
   const [note, setNote] = useState('');
-  const verify = useMutation({ mutationFn: () => api<Verification>('/membership/verify', { body: { token: tokenFrom(raw), orgId } }) });
+  const verify = useMutation({ mutationFn: (token?: string) => api<Verification>('/membership/verify', { body: { token: tokenFrom(token ?? raw), orgId } }) });
   // A QR scanned with a phone camera opens this page with ?t=…; verify it straight away.
   const autoRan = useRef(false);
   useEffect(() => {
-    if (!autoRan.current && params.get('t') && orgId) { autoRan.current = true; verify.mutate(); }
+    if (!autoRan.current && params.get('t') && orgId) { autoRan.current = true; verify.mutate(undefined); }
   }, [params, orgId, verify]);
   const redeem = useMutation({
     mutationFn: (benefitId: string) => api<{ remaining: number | null }>('/membership/redeem', { body: { token: tokenFrom(raw), orgId, benefitId, note: note || undefined } }),
-    onSuccess: () => { setNote(''); verify.mutate(); },
+    onSuccess: () => { setNote(''); verify.mutate(undefined); },
   });
   if (!orgs.length) {
     return (
@@ -50,9 +51,11 @@ function Desk({ me }: { me: Me }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
       <Card className="h-fit p-6">
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); redeem.reset(); verify.mutate(); }}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); redeem.reset(); verify.mutate(undefined); }}>
           <Field label="Verifying for" htmlFor="org"><Select id="org" value={orgId} onChange={(e) => setOrgId(e.target.value)}>{orgs.map((o) => <option key={o.id} value={o.id}>{o.displayName}</option>)}</Select></Field>
-          <Field label="Card QR code" htmlFor="tok" hint="Scan with your desk scanner or paste the code from the member's QR.">
+          <ScanButton onResult={(t) => { setRaw(t); redeem.reset(); verify.mutate(t); }} />
+          <div className="flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
+          <Field label="Card QR code" htmlFor="tok" hint="Use a handheld scanner or paste the code from the member's QR.">
             <Input id="tok" value={raw} onChange={(e) => setRaw(e.target.value)} placeholder="Scan or paste QR code" autoComplete="off" />
           </Field>
           <Button type="submit" variant="accent" className="w-full" loading={verify.isPending} disabled={tokenFrom(raw).length < 16}><ScanLine className="h-4 w-4" /> Verify card</Button>
