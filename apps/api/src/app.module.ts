@@ -50,6 +50,8 @@ import { WealthController } from './wealth/wealth.controller';
 import { WealthService } from './wealth/wealth.service';
 import { FinancePartnerService } from './wealth/finance-partner.service';
 import { KioskController } from './kiosk/kiosk.controller';
+import { HospitalStayController } from './hospital-stay/hospital-stay.controller';
+import { HospitalStayService } from './hospital-stay/hospital-stay.service';
 import { KioskService } from './kiosk/kiosk.service';
 import { CommunityService } from './community/community.service';
 import { SchoolService } from './bsquare/school.service';
@@ -117,6 +119,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     SuperAdminController, SiteController, PracticeController, PharmacyController, MartController, RewardsController, CorporateController, BloodController, BsquareController, WellnessController, CommunityController,
     WealthController,
     KioskController,
+    HospitalStayController,
     MembershipController,
     OpdController,
     TeleController,
@@ -129,6 +132,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     WealthService,
     FinancePartnerService,
     KioskService,
+    HospitalStayService,
     PrismaService,
     AuditService,
     NotificationsService,

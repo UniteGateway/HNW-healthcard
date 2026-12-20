@@ -36,7 +36,7 @@ export interface LabReportView {
   tests: Array<{ testId: string; name: string; remarks: string | null; rows: Array<{ key: string; name: string; unit: string | null; low: number | null; high: number | null; value: string | null; flag: ResultFlag }> }>;
 }
 export interface ResultPoint { bookingId: string; code: string; lab: string; at: string; test: string; key: string; name: string; unit: string | null; value: string; numeric: number | null; low: number | null; high: number | null; flag: ResultFlag }
-export interface VaultRecord { id: string; kind: RecordKind; source: 'UPLOAD' | 'HNW_LAB' | 'HNW_TELE'; title: string; recordDate: string; provider: string | null; notes: string | null; file: { name: string; mime: string; sizeBytes: number } | null; labBookingId: string | null; isDemo: boolean; createdAt: string; activeShares?: number }
+export interface VaultRecord { id: string; kind: RecordKind; source: 'UPLOAD' | 'HNW_LAB' | 'HNW_TELE' | 'HNW_HOSPITAL'; title: string; recordDate: string; provider: string | null; notes: string | null; file: { name: string; mime: string; sizeBytes: number } | null; labBookingId: string | null; isDemo: boolean; createdAt: string; activeShares?: number }
 export interface VaultRecordDetail extends VaultRecord { shares: Array<{ id: string; doctor: string; specialty: string | null; expiresAt: string; revokedAt: string | null; active: boolean }>; accesses: Array<{ viewer: string; action: string; at: string }> }
 export interface ConsentHistory {
   shares: Array<{ id: string; doctor: string; specialty: string | null; org: string | null; purpose: string; createdAt: string; expiresAt: string; revokedAt: string | null; active: boolean; records: Array<{ id: string; title: string }>; views: number }>;

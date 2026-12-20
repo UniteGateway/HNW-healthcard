@@ -1459,6 +1459,7 @@ enum RecordSource {
   UPLOAD
   HNW_LAB
   HNW_TELE
+  HNW_HOSPITAL
 }
 
 /// A test a lab offers. Imaging (MRI/CT/X-ray) always needs a prescription, whatever requiresPrescription says.
@@ -4265,4 +4266,82 @@ model KioskPayout {
   createdAt   DateTime @default(now())
 
   @@index([orgId, createdAt])
+}
+
+/**
+ * ============================== Hospital stays (Modules 05 & 16) ==============================
+ * An admission comes from a member's confirmed hospital-bed booking or a request for help with a planned stay.
+ * Patient details and the discharge summary are encrypted; the hospital bills and records payments itself.
+ */
+model Admission {
+  id                      String              @id @default(cuid())
+  code                    String              @unique
+  userId                  String
+  hospitalOrgId           String
+  bookingId               String?             @unique
+  source                  String // BED_BOOKING | ASSISTANCE
+  status                  String              @default("REQUESTED")
+  /// Encrypted: patient name, age, sex, guardian and the reason for admission.
+  patientCipher           String
+  plannedFor              DateTime
+  /// Encrypted: the hospital's pre-admission instructions.
+  instructionsCipher      String?
+  estimatePaise           Int?
+  ward                    String?
+  admittingProfessionalId String?
+  checklist               Json                @default("[]")
+  paymentMode             String              @default("SELF_PAY")
+  policyId                String?
+  claimId                 String?
+  /// { insurerName, policyLast4, preauth: { status, approvedPaise, history[] } }
+  insurance               Json                @default("{}")
+  /// Encrypted discharge summary, signed by a verified doctor of the hospital.
+  dischargeCipher         String?
+  signingProfessionalId   String?
+  medicalRecordId         String?
+  billFinalisedAt         DateTime?
+  declineReason           String?
+  cancelReason            String?
+  cancelledBy             String?
+  admittedAt              DateTime?
+  dischargedAt            DateTime?
+  closedAt                DateTime?
+  isDemo                  Boolean             @default(false)
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  billItems               AdmissionBillItem[]
+  payments                AdmissionPayment[]
+
+  @@index([hospitalOrgId, status])
+  @@index([userId])
+}
+
+model AdmissionBillItem {
+  id          String    @id @default(cuid())
+  admissionId String
+  admission   Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  category    String
+  description String
+  quantity    Int
+  unitPaise   Int
+  taxBps      Int       @default(0)
+  addedById   String
+  voidedAt    DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([admissionId])
+}
+
+model AdmissionPayment {
+  id           String    @id @default(cuid())
+  admissionId  String
+  admission    Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  source       String // PATIENT | INSURER
+  method       String
+  amountPaise  Int
+  reference    String?
+  recordedById String
+  createdAt    DateTime  @default(now())
+
+  @@index([admissionId])
 }

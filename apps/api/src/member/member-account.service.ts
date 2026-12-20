@@ -194,18 +194,20 @@ export class MemberAccountService {
   /* ------------------------------ deactivation ------------------------------ */
   async deactivationCheck(user: AuthUser) {
     const now = new Date();
-    const [appointments, consults, labs, bookings, owned] = await Promise.all([
+    const [appointments, consults, labs, bookings, owned, stays] = await Promise.all([
       this.prisma.appointment.count({ where: { userId: user.id, status: { in: ['BOOKED', 'CHECKED_IN', 'IN_CONSULTATION'] }, slot: { endsAt: { gt: now } } } }),
       this.prisma.teleConsult.count({ where: { userId: user.id, status: { in: ['WAITING', 'IN_CALL'] } } }),
       this.prisma.labBooking.count({ where: { userId: user.id, status: { in: ['BOOKED', 'COLLECTED', 'PROCESSING'] } } }),
       this.prisma.booking.count({ where: { requesterUserId: user.id, status: { in: ['REQUESTED', 'CONTRACT_PENDING', 'PAYMENT_PENDING', 'AWAITING_ADMISSION_CONFIRMATION', 'CONFIRMED', 'IN_PROGRESS'] } } }),
       this.prisma.orgMembership.count({ where: { userId: user.id, role: 'OWNER' } }),
+      this.prisma.admission.count({ where: { userId: user.id, status: { in: ['REQUESTED', 'PRE_ADMISSION', 'ADMITTED', 'DISCHARGED'] } } }),
     ]);
     const blockers: string[] = [];
     if (appointments) blockers.push(`${appointments} upcoming hospital appointment${appointments > 1 ? 's' : ''}`);
     if (consults) blockers.push(`${consults} open teleconsultation${consults > 1 ? 's' : ''}`);
     if (labs) blockers.push(`${labs} lab booking${labs > 1 ? 's' : ''} in progress`);
     if (bookings) blockers.push(`${bookings} marketplace booking${bookings > 1 ? 's' : ''} in progress`);
+    if (stays) blockers.push(`${stays} hospital stay${stays > 1 ? 's' : ''} not yet closed`);
     if (owned) blockers.push('you own a provider organisation — hand it over first');
     return { blockers, canDeactivate: blockers.length === 0 };
   }
