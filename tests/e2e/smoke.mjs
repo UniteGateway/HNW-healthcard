@@ -1669,6 +1669,65 @@ console.log('AI & IoT (M27)');
   await mem.ctx.close();
 }
 
+
+console.log('Sales partners, QR desk and mobile tab bar');
+{
+  const pubA = await session();
+  await visit(pubA, '/agents', 'Earn by helping families choose HNW', 'sales partner landing');
+  ok(await pubA.page.getByText('Commission per card').count() > 0, 'landing shows the commission table');
+  const prog = await (await pubA.page.request.get(`${BASE}/api/agents/program`)).json();
+  ok(prog.plans?.length > 0 && prog.codeOfConduct?.length >= 5, 'programme API lists rates and the code of conduct');
+  const v = await (await pubA.page.request.get(`${BASE}/api/agents/validate/HNWA-KD7P4M`)).json();
+  ok(v.valid === true && !/Deshmukh/.test(JSON.stringify(v)), 'active sample code validates and shows a first name only');
+  // A shared link is remembered for checkout.
+  await pubA.page.goto(`${BASE}/membership?agent=HNWA-KD7P4M`); await pubA.page.waitForLoadState('networkidle');
+  const stored = await pubA.page.evaluate(() => localStorage.getItem('hnw.agentCode'));
+  ok(/HNWA-KD7P4M/.test(stored ?? ''), 'partner link is remembered in the browser');
+  await pubA.ctx.close();
+
+  const ag = await session('agent@hnw-demo.example');
+  await visit(ag, '/agents/dashboard', 'Your code and link', 'sales partner dashboard');
+  ok(await ag.page.getByText('HNWA-KD7P4M').count() > 0, 'dashboard shows the partner code');
+  ok(await ag.page.locator('svg[aria-label^="QR code for"]').count() === 1, 'dashboard shows a QR of the share link');
+  const sales = await (await ag.page.request.get(`${BASE}/api/agents/me/sales`)).json();
+  ok(Array.isArray(sales) && sales.length > 0 && sales.every((c) => /^[A-Z]\. ?[A-Z]?\.?/.test(c.buyerInitials)), 'sales list shows buyers by initials only');
+  ok(ag.errors.length === 0, `no console errors on partner dashboard${ag.errors.length ? ': ' + ag.errors.slice(0, 2).join(' | ') : ''}`);
+  await ag.ctx.close();
+
+  const mk = await session('marketing@hnw-demo.example');
+  await visit(mk, '/agents/dashboard', 'Waiting for review', 'pending partner sees review status');
+  await mk.ctx.close();
+
+  const adm = await session('admin@hnw-demo.example');
+  await visit(adm, '/admin/agents', 'Sales partners', 'admin sales partners');
+  ok(await adm.page.getByText('CareReach Marketing LLP (Sample)').count() > 0, 'pending business partner is in the review queue');
+  ok(await adm.page.getByText('Programme settings').count() > 0, 'admin can see programme settings');
+  await adm.ctx.close();
+  const supA = await session('support@hnw-demo.example');
+  ok((await supA.page.request.get(`${BASE}/api/admin/agents`)).status() === 403, 'support agent cannot open sales partner admin (403)');
+  await supA.ctx.close();
+
+  const hd = await session('hospital@hnw-demo.example');
+  await visit(hd, '/membership/qr-verification', 'Member card verification', 'card desk with camera scanner');
+  ok(await hd.page.getByRole('button', { name: 'Scan with camera' }).count() === 1, 'card desk offers camera scanning');
+  ok(await hd.page.getByLabel('Card QR code').count() === 1, 'manual QR entry still available');
+  await hd.ctx.close();
+
+  const mobT = await browser.newContext({ ...playwright.devices['iPhone 13'] });
+  const tp = await mobT.newPage();
+  await tp.goto(`${BASE}/login`); await tp.getByLabel('Email').fill('member@hnw-demo.example'); await tp.getByLabel('Password').fill(PASSWORD);
+  await tp.getByRole('button', { name: 'Sign in', exact: true }).click(); await tp.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 }).catch(() => {});
+  await tp.goto(`${BASE}/member`); await tp.waitForLoadState('networkidle');
+  const tabs = tp.getByRole('navigation', { name: 'Quick navigation' });
+  ok(await tabs.count() === 1 && await tabs.getByRole('link', { name: 'Card' }).count() === 1, 'mobile tab bar shows for members');
+  for (const p of ['/agents', '/agents/dashboard', '/membership/renewal', '/membership/upgrade']) {
+    await tp.goto(`${BASE}${p}`); await tp.waitForLoadState('networkidle');
+    const over = await tp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(over <= 1, `no horizontal overflow on mobile ${p} (${over}px)`);
+  }
+  await mobT.close();
+}
+
 console.log('Mobile viewport');
 const mob = await browser.newContext({ ...playwright.devices['iPhone 13'] });
 const mp = await mob.newPage();

@@ -135,3 +135,9 @@ Migration `health_kiosks`. Organisation type **KIOSK_OPERATOR**; voucher purpose
 
 ## Hospital stays, legal documents, identity and AI & IoT
 Migrations `hospital_stays`, `tele_share_records`, `legal_documents` and `ai_iot` (all additive). **Admission** (member and hospital; status from request to discharge; encrypted patient details; bed verification; payment mode and insurance details; pre-authorisation; encrypted discharge summary by a verified doctor), **AdmissionBillItem** and **AdmissionPayment**. **LegalDocument** (slug, version, body, published time) and **LegalAcceptance**. **IdentityCheck** (document type, last four characters only, SUBMITTED, VERIFIED or REJECTED, review note). **AiSettings** (one per member; health data, financial profile and history consents, all off by default), **AiInteraction** (feature, mode, provider, model, encrypted question and answer only if history is kept, data used, safety flags, blocked). **IotDevice** (kind, label, sha256 hash of the token and its last characters, ACTIVE or REVOKED), **IotReading** (type, encrypted values, flag, source DEVICE or MANUAL, time taken), **HealthAlert** (reading, level, advice, OPEN, ACKNOWLEDGED or DISMISSED, note). None of the AI or device tables feed analytics; account deletion removes them.
+
+## Sales partners
+- `SalesAgent` — one per user: code, kind (INDIVIDUAL/BUSINESS), display and business name, GSTIN, `panCipher` + `panLast4`, city, channel, status (PENDING/ACTIVE/SUSPENDED/REJECTED), optional agreed `commissionBps`, `payoutCipher` + `payoutHint`, review fields.
+- `AgentCommission` — one per paid membership order (`orderId` unique): order code and kind, tier, buyer initials, base, rate, amount, status (HELD/APPROVED/PAID/REVERSED), `releaseAt`, payout link, reversal reason.
+- `AgentPayout` — code, gross, TDS, net, method, reference, created by.
+- `MembershipOrder.agentId` — partner credited for the sale.

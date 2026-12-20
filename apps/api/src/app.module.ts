@@ -69,6 +69,8 @@ import { LegalService } from './legal/legal.service';
 import { VIDEO_PROVIDER, videoFactory } from './tele/video-provider';
 import { LabsController } from './labs/labs.controller';
 import { LabsService } from './labs/labs.service';
+import { AgentsController } from './agents/agents.controller';
+import { AgentsService } from './agents/agents.service';
 import { AiController } from './ai/ai.controller';
 import { AiService } from './ai/ai.service';
 import { IotService } from './ai/iot.service';
@@ -108,7 +110,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     JwtModule.register({ global: true, secret: process.env.JWT_SECRET }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: process.env.NODE_ENV === 'test' ? 10_000 : 300 }]),
   ],
-  controllers: [AiController, 
+  controllers: [AiController, AgentsController, 
     LegalController,
     HealthController,
     LabsController,
@@ -165,7 +167,7 @@ import { EMAIL_GATEWAY, emailFactory } from './member/email-gateway';
     { provide: VIDEO_PROVIDER, useFactory: videoFactory },
     { provide: BLOB_STORE, useFactory: blobStoreFactory },
     StorageService,
-    LabsService, AiService, IotService,
+    LabsService, AiService, AgentsService, IotService,
     RecordsService,
     SecurityService,
     SupportService,

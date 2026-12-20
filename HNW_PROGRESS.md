@@ -455,6 +455,24 @@ The admin console now has one side menu, grouped and filtered by role. `/admin` 
 
 **Known gaps:** the live AI model, real identity partner, TURN relay for calls on strict networks, and connected devices all need your accounts (see `docs/go-live-checklist.md`).
 
+## 3v. Milestone report — sales partner commissions, camera QR scanning and an Apple-style refresh
+
+**Sales partners (agents and marketing partners).** Individuals and businesses apply at `/agents/apply` (verified mobile, PAN stored encrypted, code of conduct). HNW staff approve them at `/admin/agents`, optionally with an agreed rate. Each partner gets a code (`HNWA-XXXXXX`), a share link and a QR. Members enter the code at checkout, renewal or upgrade; a shared link is remembered in the browser for 30 days. The price never changes.
+- Commission: a rate per card on the fee before GST (defaults 10/10/12/15% for Oxygen/Silver/Gold/Platinum, editable by admins, max 30%).
+- Held for 15 days (minimum 7) while refunds are possible, then ready to pay; payouts deduct TDS (2%, s.194H, to be confirmed by a CA), have a ₹500 minimum, and post to the double-entry ledger (expense → partner payable → TDS payable + clearing).
+- **Single level only.** Nothing is paid for recruiting other partners; a partner can't use their own code; suspended or pending codes are refused. Admins can reverse a held or ready commission (e.g. after a refund).
+- Members are shown to partners by initials only. Deleting a partner's account suspends them and removes bank details; PAN and payout history stay for tax records.
+- API: `GET /agents/program`, `GET /agents/validate/:code`, `POST /agents/apply`, `GET /agents/me`, `/agents/me/sales`, `/agents/me/payouts`, `PUT /agents/me/payout-details`; admin `GET /admin/agents`, `POST /admin/agents/:id/review`, `PUT /admin/agents/settings`, `POST /admin/agents/commissions/:id/reverse`, `POST /admin/agents/:id/payout`, `GET /admin/agents/:id/sales` (permission `agents.manage`).
+- Database: `SalesAgent`, `AgentCommission`, `AgentPayout`, `MembershipOrder.agentId` (migration `20261224090000_sales_agents`).
+- Sample data: active partner `agent@hnw-demo.example` (HNWA-KD7P4M) with held, ready and paid commission; pending business `marketing@hnw-demo.example`.
+- Not yet: gift and corporate card sales aren't attributed to partners; payouts are recorded only until a payout provider is connected; the partner agreement needs legal review.
+
+**Camera QR scanning.** Partner card desks (`/membership/qr-verification`) and kiosks (`/portal/kiosk/card-scan`) can scan a member card with the device camera (built-in BarcodeDetector, jsQR fallback). Video stays on the device. Manual and handheld-scanner entry remain. Provider dashboards have a "Scan member card" shortcut. The kiosk now accepts a full card link as well as the token.
+
+**Design refresh.** Inter typeface, Apple-style neutrals (#F5F5F7 background, #1D1D1F text), softer shadows, 22px card corners, 44px touch targets on phones, segmented tabs that scroll, dialogs that open as bottom sheets on phones, a frosted header and an iOS-style bottom tab bar (Home, Care, Card, Shop, Me) for signed-in members on phones. Three more royalty-free Unsplash photos (credited in `apps/web/public/images/CREDITS.md`).
+
+**Tests.** API 23 suites; agents spec covers apply, approve, attribution, own/invalid/suspended codes, hold and release, payout with TDS and ledger balance, minimum payout, reversal, single level, support refused, account deletion. Kiosk spec covers the card link. E2E adds the partner landing, link capture, dashboard, admin queue, card desk camera button and mobile tab bar.
+
 ## 4. Next implementation tasks
 1. Connect real services when the owner provides accounts: Razorpay, SMS, email, TURN for calls, identity partner, AI key, file storage, hosting (`docs/go-live-checklist.md`).
 2. Membership GST invoice and cancellation refunds (Module 03), and refunds of unused vouchers.

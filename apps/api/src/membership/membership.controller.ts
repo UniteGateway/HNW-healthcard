@@ -68,8 +68,8 @@ export class MembershipController {
   }
 
   @Post('membership/renew')
-  renew(@CurrentUser() u: AuthUser, @Body(zbody(membershipRenewSchema)) body: { idempotencyKey: string }) {
-    return this.svc.renew(u, body.idempotencyKey);
+  renew(@CurrentUser() u: AuthUser, @Body(zbody(membershipRenewSchema)) body: { idempotencyKey: string; agentCode?: string }) {
+    return this.svc.renew(u, body.idempotencyKey, body.agentCode);
   }
 
   @Get('membership/upgrade-quote')
@@ -82,8 +82,8 @@ export class MembershipController {
   }
 
   @Post('membership/upgrade')
-  upgrade(@CurrentUser() u: AuthUser, @Body(zbody(membershipUpgradeSchema)) body: { tier: MembershipTier; idempotencyKey: string }) {
-    return this.svc.upgrade(u, body.tier, body.idempotencyKey);
+  upgrade(@CurrentUser() u: AuthUser, @Body(zbody(membershipUpgradeSchema)) body: { tier: MembershipTier; idempotencyKey: string; agentCode?: string }) {
+    return this.svc.upgrade(u, body.tier, body.idempotencyKey, body.agentCode);
   }
 
   /* provider desk */

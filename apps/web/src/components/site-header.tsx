@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy, Settings, Users, CalendarDays, Globe } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy, Settings, Users, CalendarDays, Globe, ShoppingBag, UserRound } from 'lucide-react';
 import { cn } from '@hnw/ui';
 import { useLang, useT } from '@/lib/i18n';
 import { api } from '@/lib/api';
@@ -50,6 +50,8 @@ const MENUS: Array<{ label: string; href?: string; items?: NavItem[] }> = [
       { label: 'Become a partner', href: '/partner/register', desc: 'Hospitals, labs, doctors, agencies, equipment', live: true },
       { label: 'Provider portal', href: '/partner', desc: 'Manage listings, requests and settlements', live: true },
       { label: 'Partner categories', href: '/partner-categories', live: true },
+      { label: 'Sales partner programme', href: '/agents', desc: 'Earn commission selling HNW cards', live: true },
+      { label: 'Sales partner dashboard', href: '/agents/dashboard', live: true },
     ],
   },
 ];
@@ -121,7 +123,7 @@ function AccountMenu() {
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
   if (!me) return null;
-  const initials = me.name.replace(/\(.*\)/, '').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const initials = me.name.replace(/\(.*\)/, '').trim().split(/\s+/).filter((w) => !/^(dr|mr|mrs|ms|miss|shri|smt|prof)\.?$/i.test(w)).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   return (
     <div className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 ring-1 ring-navy-100 hover:bg-soft">
@@ -162,9 +164,9 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [path]);
   const isActive = (m: (typeof MENUS)[number]) => (m.href ? (m.href === '/' ? path === '/' : path.startsWith(m.href)) : !!m.items?.some((i) => path.startsWith(i.href)));
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-navy-100/50 bg-white/90 backdrop-blur-xl">
+    <header className="no-print glass sticky top-0 z-40 border-b border-black/[0.06]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">{tr('Skip to content')}</a>
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[68px]">
         <Wordmark />
         <nav className="hidden items-center lg:flex" aria-label="Primary">
           {MENUS.map((m) =>
@@ -180,7 +182,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <LangSwitch />
-          <Link href="/marketplace/search" aria-label="Search" className="hidden h-10 w-10 sm:grid place-items-center rounded-full ring-1 ring-navy-100 text-navy hover:bg-soft"><Search className="h-[18px] w-[18px]" /></Link>
+          <Link href="/marketplace/search" aria-label="Search" className="hidden h-10 w-10 sm:grid place-items-center rounded-full bg-black/[0.04] text-navy hover:bg-black/[0.08]"><Search className="h-[18px] w-[18px]" /></Link>
           {me ? (
             <>
               <Link href="/notifications" className="relative grid h-10 w-10 place-items-center rounded-full text-navy hover:bg-soft" aria-label={`Notifications (${me.unreadNotifications} unread)`}>
@@ -201,7 +203,7 @@ export function SiteHeader() {
         </div>
       </div>
       {open && (
-        <nav className="max-h-[75vh] overflow-y-auto border-t border-navy-50 bg-white px-4 py-3 lg:hidden" aria-label="Mobile">
+        <nav className="max-h-[75vh] overflow-y-auto border-t border-black/[0.06] bg-white/95 px-4 py-3 lg:hidden" aria-label="Mobile">
           <Link href="/marketplace/search" className="flex items-center gap-2 rounded-xl px-3 py-2 font-semibold text-navy hover:bg-soft sm:hidden"><Search className="h-4 w-4" /> Search</Link>
           {MENUS.map((m) => (
             <div key={m.label} className="py-1">
@@ -226,7 +228,7 @@ const FOOT = [
   { h: 'Health', l: [['Health solutions', '/health-solutions'], ['Infrastructure Marketplace', '/marketplace'], ['Hospital network', '/hospital-network'], ['Doctor network', '/doctor-network'], ['Diagnostic network', '/diagnostic-network'], ['Telemedicine', '/telemedicine'], ['Health camps & events', '/health-camp-and-events']] },
   { h: 'Wealth & Lifestyle', l: [['Wealth solutions', '/wealth-solutions'], ['HNWmart', '/mart'], ['Rewards', '/rewards'], ['Wellness', '/wellness'], ['BSquare Children', '/bsquare'], ['News & blog', '/news-and-blog']] },
   { h: 'Membership', l: [['How HNW works', '/how-hnw-works'], ['Plans', '/membership'], ['Benefits', '/membership-benefits'], ['Compare cards', '/membership-comparison'], ['Gift a card', '/gift-a-card'], ['Corporate', '/corporate-membership'], ['Success stories', '/success-stories']] },
-  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Partner categories', '/partner-categories'], ['Become a partner', '/partner/register'], ['Careers', '/careers'], ['Contact us', '/contact-us'], ['FAQ', '/faq'], ['Help centre', '/support'], ['Grievances', '/support/grievance-tracker'], ['Emergency numbers', '/support/emergency-directory'], ['Legal & privacy', '/legal-and-privacy'], ['Roadmap', '/roadmap']] },
+  { h: 'Company', l: [['About HNW', '/about-hnw'], ['Partner categories', '/partner-categories'], ['Become a partner', '/partner/register'], ['Sales partner programme', '/agents'], ['Careers', '/careers'], ['Contact us', '/contact-us'], ['FAQ', '/faq'], ['Help centre', '/support'], ['Grievances', '/support/grievance-tracker'], ['Emergency numbers', '/support/emergency-directory'], ['Legal & privacy', '/legal-and-privacy'], ['Roadmap', '/roadmap']] },
 ];
 
 export function SiteFooter() {
@@ -254,5 +256,41 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+const TABS = [
+  { href: '/member', label: 'Home', icon: Home, match: (p: string) => p === '/member' || p.startsWith('/member/') },
+  { href: '/health-solutions', label: 'Care', icon: Stethoscope, match: (p: string) => ['/health-solutions', '/hospitals', '/telemedicine', '/diagnostics', '/pharmacy', '/records', '/blood-bank'].some((x) => p.startsWith(x)) },
+  { href: '/membership/digital-card', label: 'Card', icon: QrCode, match: (p: string) => p.startsWith('/membership') },
+  { href: '/mart', label: 'Shop', icon: ShoppingBag, match: (p: string) => p.startsWith('/mart') || p.startsWith('/rewards') },
+  { href: '/member/settings', label: 'Me', icon: UserRound, match: (p: string) => p.startsWith('/notifications') || p.startsWith('/support') || p.startsWith('/agents') },
+];
+const NO_TABS = ['/admin', '/partner', '/portal', '/login', '/register', '/auth'];
+
+/** iOS-style bottom tab bar for signed-in members on phones. Hidden on staff and provider consoles. */
+export function MobileTabBar() {
+  const { data: me } = useMe();
+  const path = usePathname();
+  if (!me || NO_TABS.some((x) => path.startsWith(x))) return null;
+  return (
+    <>
+      <div aria-hidden className="h-[calc(64px+env(safe-area-inset-bottom))] lg:hidden" />
+      <nav aria-label="Quick navigation" className="no-print glass fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.08] pb-safe lg:hidden">
+        <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
+          {TABS.map((t) => {
+            const active = t.match(path);
+            return (
+              <li key={t.href}>
+                <Link href={t.href} aria-current={active ? 'page' : undefined} className={cn('flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition active:scale-95', active ? 'text-orange-600' : 'text-slate-500')}>
+                  <t.icon className={cn('h-6 w-6', active && 'stroke-[2.25]')} aria-hidden />
+                  {t.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }

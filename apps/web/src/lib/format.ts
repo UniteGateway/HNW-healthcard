@@ -26,3 +26,9 @@ export const toLocalInput = (d: Date) => {
   return ist.toISOString().slice(0, 16);
 };
 export const fromLocalInput = (v: string) => new Date(`${v}:00+05:30`);
+
+/** First name for greetings, skipping titles (Dr, Mr, Ms, Mrs, Shri, Smt) and the "(Sample)" marker. */
+export const firstName = (name: string | null | undefined) => {
+  const parts = (name ?? '').replace(/\s*\(.*?\)/g, '').trim().split(/\s+/);
+  return (parts[0] && /^(dr|mr|mrs|ms|miss|shri|smt|prof)\.?$/i.test(parts[0]) ? parts[1] : parts[0]) ?? '';
+};

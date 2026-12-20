@@ -7,6 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorState, LoadingBlock, Notice, buttonClass, cn } from '@hnw/ui';
 import { TIER_ORDER, type MembershipTier } from '@hnw/validation';
 import { api } from '@/lib/api';
+import { AgentCodeField } from '@/components/agent-ui';
 import { RequireAuth } from '@/lib/session';
 import { newKey, useMyMembership, usePlans, type MembershipOrder, type Price } from '@/lib/membership';
 import { formatINR } from '@/lib/format';
@@ -23,9 +24,10 @@ function Upgrade() {
   const target = picked && higher.some((p) => p.tier === picked) ? picked : higher[0]?.tier;
   const quote = useQuery({ queryKey: ['upgrade-quote', target], queryFn: () => api<{ to: { tier: MembershipTier; name: string }; price: Price }>(`/membership/upgrade-quote?tier=${target}`), enabled: !!target && mine.data?.status === 'ACTIVE' });
   const key = useMemo(() => newKey(), [target]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [agentCode, setAgentCode] = useState('');
   const pay = useMutation({
     mutationFn: async () => {
-      const o = await api<MembershipOrder>('/membership/upgrade', { body: { tier: target, idempotencyKey: key } });
+      const o = await api<MembershipOrder>('/membership/upgrade', { body: { tier: target, idempotencyKey: key, agentCode: agentCode.trim() || undefined } });
       await api(`/membership/orders/${o.id}/pay`, { body: {} });
       return o;
     },
@@ -62,6 +64,7 @@ function Upgrade() {
             <div className="flex justify-between border-t border-navy-50 pt-2 text-base font-bold text-navy"><dt>To pay now</dt><dd>{formatINR(quote.data.price.totalPaise)}</dd></div>
           </dl>
         )}
+        <div className="mt-4 max-w-sm"><AgentCodeField value={agentCode} onChange={setAgentCode} /></div>
         {pay.error && <Notice tone="danger" className="mt-4">{(pay.error as Error).message}</Notice>}
         <Button variant="accent" className="mt-5" loading={pay.isPending} disabled={!quote.data} onClick={() => pay.mutate()}>Upgrade and pay{quote.data ? ` ${formatINR(quote.data.price.totalPaise)}` : ''}</Button>
         <p className="mt-2 text-xs text-slate-500">Test-mode payment. Benefit usage counters restart with the new term.</p>

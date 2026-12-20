@@ -28,3 +28,4 @@ export * from './kiosk';
 export * from './hospital-stay';
 export * from './legal';
 export * from './ai';
+export * from './agents';

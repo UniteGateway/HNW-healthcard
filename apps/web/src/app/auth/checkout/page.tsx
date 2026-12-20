@@ -12,6 +12,7 @@ import { newKey, useMyMembership, usePlans, type MembershipOrder } from '@/lib/m
 import { formatINR } from '@/lib/format';
 import { MembershipCard } from '@/components/membership-card';
 import { Steps } from '@/components/checkout-steps';
+import { AgentCodeField, clearAgentCode } from '@/components/agent-ui';
 
 const CITIES = ['Pune', 'Mumbai', 'Bengaluru', 'Hyderabad', 'Chennai', 'New Delhi', 'Ahmedabad', 'Kolkata', 'Jaipur', 'Kochi'];
 
@@ -24,13 +25,14 @@ function Checkout({ me }: { me: Me }) {
   const mine = useMyMembership();
   const [holderName, setHolder] = useState(me.name.replace(/\s*\(Sample\)/, ''));
   const [city, setCity] = useState('');
+  const [agentCode, setAgentCode] = useState('');
   const effectiveCity = city || profile.data?.city || 'Pune';
   const plans = usePlans(effectiveCity);
   const plan = plans.data?.find((p) => p.tier === tier);
   const key = useMemo(() => newKey(), []);
   const pay = useMutation({
     mutationFn: async (simulateFailure: boolean) => {
-      const order = await api<MembershipOrder>('/membership/checkout', { body: { tier, holderName, city: effectiveCity, idempotencyKey: key } });
+      const order = await api<MembershipOrder>('/membership/checkout', { body: { tier, holderName, city: effectiveCity, idempotencyKey: key, agentCode: agentCode.trim() || undefined } });
       try {
         await api(`/membership/orders/${order.id}/pay`, { body: { simulateFailure } });
       } finally {
@@ -38,7 +40,7 @@ function Checkout({ me }: { me: Me }) {
       }
       return order;
     },
-    onSuccess: (o) => router.push(`/auth/payment-confirmation?order=${o.id}`),
+    onSuccess: (o) => { clearAgentCode(); router.push(`/auth/payment-confirmation?order=${o.id}`); },
   });
   if (plans.isLoading || mine.isLoading) return <LoadingBlock rows={6} />;
   if (plans.error) return <ErrorState error={plans.error} />;
@@ -53,6 +55,7 @@ function Checkout({ me }: { me: Me }) {
           <Field label="Home city" htmlFor="city" hint="Benefits depend on partner agreements in your city." required>
             <Select id="city" value={effectiveCity} onChange={(e) => setCity(e.target.value)}>{CITIES.map((c) => <option key={c}>{c}</option>)}</Select>
           </Field>
+          <AgentCodeField value={agentCode} onChange={setAgentCode} />
           <div className="rounded-2xl bg-soft p-4 ring-1 ring-navy-100/60">
             <p className="flex items-center gap-2 text-sm font-semibold text-navy"><Lock className="h-4 w-4 text-orange" aria-hidden /> Payment</p>
             <p className="mt-1 text-xs text-slate-600">Test mode: no real money moves. In production, payment is collected by a licensed payment aggregator and card details never reach HNW.</p>
