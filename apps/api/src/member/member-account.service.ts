@@ -6,6 +6,8 @@ import {
   type AccessibilityPrefs, type NotificationCategory, type NotificationChannel, type ProfileDetailsInput, type QuickActionCode,
 } from '@hnw/validation';
 import { PrismaService } from '../common/prisma.service';
+import { identityNameMatches } from '@hnw/validation';
+import { kycCheck } from './kyc-provider';
 import { AuditService } from '../common/audit.service';
 import { NotificationsService } from '../common/notifications.service';
 import { AuthUser } from '../common/auth.decorators';
@@ -229,16 +231,53 @@ export class MemberAccountService {
   }
 
   /**
-   * Records an identity verification request. A licensed KYC provider (e.g. DigiLocker or a CKYC-registered partner) must
-   * do the actual check; until one is configured the request stays SUBMITTED. Only the last 4 characters are kept.
+   * Records an identity verification request and runs it through the KYC adapter (sandbox until a licensed provider is
+   * connected). Only the last 4 characters of the document number are kept. Name mismatches go to a person at HNW.
    */
   async submitIdentity(user: AuthUser, input: { docType: string; number: string; nameOnDoc: string }) {
-    const pending = await this.prisma.identityCheck.count({ where: { userId: user.id, status: 'SUBMITTED' } });
+    const [pending, verified, me] = await Promise.all([
+      this.prisma.identityCheck.count({ where: { userId: user.id, status: 'SUBMITTED' } }),
+      this.prisma.identityCheck.count({ where: { userId: user.id, status: 'VERIFIED' } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { name: true } }),
+    ]);
     if (pending) throw new ConflictException('You already have a request waiting for review');
+    if (verified) throw new ConflictException('Your identity is already verified');
     const clean = input.number.replace(/\s/g, '');
-    const row = await this.prisma.identityCheck.create({ data: { userId: user.id, docType: input.docType, last4: clean.slice(-4), nameOnDoc: input.nameOnDoc, provider: process.env.KYC_PROVIDER ?? 'sandbox' } });
-    await this.audit.log({ actorUserId: user.id, action: 'identity.submitted', entityType: 'IdentityCheck', entityId: row.id, metadata: { docType: input.docType } });
+    const r = kycCheck({ ...input, accountName: me.name });
+    const status = r.outcome === 'REVIEW' ? 'SUBMITTED' : r.outcome;
+    const row = await this.prisma.identityCheck.create({
+      data: { userId: user.id, docType: input.docType, last4: clean.slice(-4), nameOnDoc: input.nameOnDoc, provider: r.provider, status, note: r.reason, reviewedAt: status === 'SUBMITTED' ? null : new Date() },
+    });
+    await this.audit.log({ actorUserId: user.id, action: 'identity.submitted', entityType: 'IdentityCheck', entityId: row.id, metadata: { docType: input.docType, outcome: r.outcome } });
     return row;
+  }
+
+  /* ---------------------------- identity review (admin) ---------------------------- */
+  async identityQueue(status = 'SUBMITTED') {
+    const rows = await this.prisma.identityCheck.findMany({
+      where: status === 'ALL' ? {} : { status }, orderBy: { createdAt: status === 'SUBMITTED' ? 'asc' : 'desc' }, take: 100,
+      include: { user: { select: { id: true, name: true, email: true, phone: true } } },
+    });
+    const counts = await this.prisma.identityCheck.groupBy({ by: ['status'], _count: true });
+    return {
+      counts: Object.fromEntries(counts.map((c) => [c.status, c._count])),
+      items: rows.map((r) => ({
+        id: r.id, docType: r.docType, last4: r.last4, nameOnDoc: r.nameOnDoc, status: r.status, provider: r.provider, note: r.note, createdAt: r.createdAt, reviewedAt: r.reviewedAt,
+        member: { id: r.user.id, fullName: r.user.name, email: r.user.email, phone: r.user.phone ? `••••••${r.user.phone.slice(-4)}` : null },
+        nameMatches: identityNameMatches(r.nameOnDoc, r.user.name),
+      })),
+    };
+  }
+
+  async decideIdentity(actor: AuthUser, id: string, input: { decision: 'VERIFIED' | 'REJECTED'; note: string }) {
+    const row = await this.prisma.identityCheck.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException();
+    if (row.status !== 'SUBMITTED') throw new ConflictException('This request has already been decided');
+    const done = await this.prisma.identityCheck.updateMany({ where: { id, status: 'SUBMITTED' }, data: { status: input.decision, note: input.note, reviewedAt: new Date() } });
+    if (!done.count) throw new ConflictException('This request has already been decided');
+    await this.audit.log({ actorUserId: actor.id, action: `identity.${input.decision.toLowerCase()}`, entityType: 'IdentityCheck', entityId: id, metadata: { userId: row.userId } });
+    await this.notify.notifyUsers([row.userId], input.decision === 'VERIFIED' ? 'Identity verified' : 'Identity check not approved', input.decision === 'VERIFIED' ? 'Your identity check is complete.' : `Reason: ${input.note}. You can submit again.`, '/auth/identity-verification', undefined, 'SECURITY');
+    return { id, status: input.decision };
   }
 
   async findUser(id: string) {

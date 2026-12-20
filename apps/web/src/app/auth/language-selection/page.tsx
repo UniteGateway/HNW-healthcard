@@ -8,16 +8,19 @@ import { LANGUAGES } from '@hnw/validation';
 import { api } from '@/lib/api';
 import { useMe } from '@/lib/session';
 import { AuthShell } from '@/components/auth-shell';
+import { useLang } from '@/lib/i18n';
 import { LANG_KEY, getLang, t } from '@/lib/member';
 
 export default function LanguageSelection() {
   const router = useRouter();
   const me = useMe();
+  const ctx = useLang();
   const [lang, setLang] = useState('en');
   useEffect(() => setLang(getLang()), []);
   const save = useMutation({
     mutationFn: async () => {
       window.localStorage.setItem(LANG_KEY, lang);
+      ctx.setLang(lang as Parameters<typeof ctx.setLang>[0]);
       if (me.data) await api('/me/details', { method: 'PATCH', body: { language: lang } });
     },
     onSuccess: () => router.push(me.data ? '/member/settings' : '/auth/welcome-walkthrough'),

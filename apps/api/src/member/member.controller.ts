@@ -5,8 +5,8 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
   accessibilitySchema, addressSchema, cardDeliverySchema, cardDeliveryStatusSchema, cardReplacementSchema, deactivationSchema, emailTokenSchema,
-  familyMemberSchema, identitySchema, notificationPrefsSchema, otpPasswordResetSchema, passwordResetSchema, profileDetailsSchema, quickActionsSchema,
-  recoveryRequestSchema, savedServiceSchema,
+  familyMemberSchema, identityDecisionSchema, identitySchema, notificationPrefsSchema, otpPasswordResetSchema, passwordResetSchema, profileDetailsSchema, quickActionsSchema,
+  recoveryRequestSchema, savedServiceSchema, ADMIN_PERMISSIONS, rolesFor,
   type AccessibilityPrefs, type AddressInput, type FamilyMemberInput, type ProfileDetailsInput,
 } from '@hnw/validation';
 import { zbody } from '../common/zod.pipe';
@@ -18,6 +18,7 @@ import { FamilyService } from './family.service';
 import { PasskeyService } from './passkey.service';
 import { InsightsService } from './insights.service';
 
+const Can = (p: keyof typeof ADMIN_PERMISSIONS) => PlatformRoles(...rolesFor(p));
 const ceremonySchema = z.object({ ceremony: z.string().min(10), response: z.record(z.any()), name: z.string().trim().max(60).optional() });
 const renameSchema = z.object({ name: z.string().trim().min(1).max(60) });
 type Ceremony = z.infer<typeof ceremonySchema>;
@@ -71,6 +72,8 @@ export class MemberController {
     return r;
   }
   @Get('me/identity') identity(@CurrentUser() u: AuthUser) { return this.account.identityChecks(u); }
+  @Can('members.manage') @Get('admin/identity-checks') identityQueue(@Query('status') status?: string) { return this.account.identityQueue(status || 'SUBMITTED'); }
+  @Can('members.manage') @Post('admin/identity-checks/:id/decide') decideIdentity(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(zbody(identityDecisionSchema)) b: z.infer<typeof identityDecisionSchema>) { return this.account.decideIdentity(u, id, b); }
   @Post('me/identity') submitIdentity(@CurrentUser() u: AuthUser, @Body(zbody(identitySchema)) b: z.infer<typeof identitySchema>) { return this.account.submitIdentity(u, b); }
 
   /* family */

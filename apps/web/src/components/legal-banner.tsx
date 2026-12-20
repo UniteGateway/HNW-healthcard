@@ -6,6 +6,7 @@ import { FileText } from 'lucide-react';
 import { Button } from '@hnw/ui';
 import { api } from '@/lib/api';
 import { useMe } from '@/lib/session';
+import { useT } from '@/lib/i18n';
 
 export interface MyLegal {
   pending: Array<{ slug: string; version: number; previouslyAccepted: number | null; title: string; summary: string | null; effectiveAt: string }>;
@@ -17,6 +18,7 @@ export function LegalAcceptBanner() {
   const me = useMe();
   const path = usePathname();
   const qc = useQueryClient();
+  const tr = useT();
   const signedIn = !!me.data && me.data.platformRole === 'MEMBER';
   const q = useQuery({ queryKey: ['me', 'legal'], enabled: signedIn, queryFn: () => api<MyLegal>('/me/legal'), staleTime: 5 * 60_000 });
   const accept = useMutation({
@@ -30,11 +32,11 @@ export function LegalAcceptBanner() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 text-sm text-navy sm:px-6">
         <FileText className="h-5 w-5 shrink-0 text-orange" aria-hidden />
         <p className="min-w-0 flex-1">
-          {p.some((x) => x.previouslyAccepted) ? 'We’ve updated ' : 'Please review and accept '}
-          {p.map((x, i) => <span key={x.slug}>{i > 0 ? ' and ' : ''}<Link className="font-semibold underline" href={`/legal-and-privacy?doc=${x.slug}`}>{x.title.toLowerCase()}</Link> (version {x.version})</span>)}.
-          {p.find((x) => x.summary) ? <span className="text-slate-600"> What changed: {p.filter((x) => x.summary).map((x) => x.summary).join(' ')}</span> : null}
+          {tr(p.some((x) => x.previouslyAccepted) ? 'We’ve updated ' : 'Please review and accept ')}
+          {p.map((x, i) => <span key={x.slug}>{i > 0 ? ` ${tr('and')} ` : ''}<Link className="font-semibold underline" href={`/legal-and-privacy?doc=${x.slug}`}>{x.title.toLowerCase()}</Link> ({tr('version')} {x.version})</span>)}.
+          {p.find((x) => x.summary) ? <span className="text-slate-600"> {tr('What changed:')} {p.filter((x) => x.summary).map((x) => x.summary).join(' ')}</span> : null}
         </p>
-        <Button size="sm" loading={accept.isPending} onClick={() => accept.mutate()}>I accept</Button>
+        <Button size="sm" loading={accept.isPending} onClick={() => accept.mutate()}>{tr('I accept')}</Button>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Activity, Bookmark, CalendarDays, Compass, HeartPulse, Home, LayoutGrid, LifeBuoy, Settings, Sparkles, Users, Wallet } from 'lucide-react';
 import { cn } from '@hnw/ui';
+import { useT } from '@/lib/i18n';
 
 const NAV = [
   { href: '/member', label: 'Home', icon: Home },
@@ -23,6 +24,7 @@ const SETTINGS = ['/member/settings', '/member/accessibility', '/member/account-
 
 export default function MemberLayout({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const tr = useT();
   if (path === '/member') return <>{children}</>;
   return (
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -31,7 +33,7 @@ export default function MemberLayout({ children }: { children: ReactNode }) {
           const active = n.href === '/member' ? false : path.startsWith(n.href) || (n.href === '/member/settings' && SETTINGS.includes(path));
           return (
             <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={cn('flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition', active ? 'bg-navy text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-navy')}>
-              <n.icon className={cn('h-4 w-4', active ? 'text-orange-300' : 'text-slate-400')} />{n.label}
+              <n.icon className={cn('h-4 w-4', active ? 'text-orange-300' : 'text-slate-400')} />{tr(n.label)}
             </Link>
           );
         })}

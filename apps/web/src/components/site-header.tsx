@@ -2,8 +2,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy, Settings, Users, CalendarDays } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, CalendarClock, X, Phone, Stethoscope, Home, QrCode, ShieldCheck as Shield, Video, Radio, FlaskConical, FolderLock, LifeBuoy, Settings, Users, CalendarDays, Globe } from 'lucide-react';
 import { cn } from '@hnw/ui';
+import { useLang, useT } from '@/lib/i18n';
+import { api } from '@/lib/api';
 import { isStaff, useLogout, useMe } from '@/lib/session';
 import { LinkButton } from '@/components/link-button';
 import { Logo, Wordmark } from './brand';
@@ -53,6 +55,7 @@ const MENUS: Array<{ label: string; href?: string; items?: NavItem[] }> = [
 ];
 
 function Dropdown({ label, items, active }: { label: string; items: NavItem[]; active: boolean }) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -71,7 +74,7 @@ function Dropdown({ label, items, active }: { label: string; items: NavItem[]; a
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
       >
-        {label} <ChevronDown className={cn('h-4 w-4 transition', open && 'rotate-180')} />
+        {tr(label)} <ChevronDown className={cn('h-4 w-4 transition', open && 'rotate-180')} />
         {active && <span className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full bg-orange" />}
       </button>
       {open && (
@@ -80,10 +83,10 @@ function Dropdown({ label, items, active }: { label: string; items: NavItem[]; a
             {items.map((i) => (
               <Link key={i.href} href={i.href} className="flex items-start justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-soft">
                 <span>
-                  <span className="block text-sm font-semibold text-navy">{i.label}</span>
-                  {i.desc && <span className="block text-xs text-slate-500">{i.desc}</span>}
+                  <span className="block text-sm font-semibold text-navy">{tr(i.label)}</span>
+                  {i.desc && <span className="block text-xs text-slate-500">{tr(i.desc)}</span>}
                 </span>
-                {i.live ? <span className="mt-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Live</span> : <span className="mt-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Soon</span>}
+                {i.live ? <span className="mt-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">{tr('Live')}</span> : <span className="mt-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">{tr('Soon')}</span>}
               </Link>
             ))}
           </div>
@@ -93,7 +96,25 @@ function Dropdown({ label, items, active }: { label: string; items: NavItem[]; a
   );
 }
 
+function LangSwitch() {
+  const { lang, setLang } = useLang();
+  const tr = useT();
+  const { data: me } = useMe();
+  return (
+    <label className="hidden items-center gap-1 rounded-full px-2 text-sm text-navy ring-1 ring-navy-100 md:flex">
+      <Globe className="h-4 w-4 text-slate-500" aria-hidden />
+      <span className="sr-only">{tr('Language')}</span>
+      <select value={lang} onChange={(e) => { const l = e.target.value as 'en' | 'hi' | 'mr'; setLang(l); if (me) void api('/me/details', { method: 'PATCH', body: { language: l } }).catch(() => {}); }} className="h-9 bg-transparent pr-1 text-sm focus:outline-none">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="mr">मराठी</option>
+      </select>
+    </label>
+  );
+}
+
 function AccountMenu() {
+  const tr = useT();
   const { data: me } = useMe();
   const logout = useLogout();
   const [open, setOpen] = useState(false);
@@ -110,23 +131,23 @@ function AccountMenu() {
       </button>
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 max-h-[80vh] w-64 overflow-y-auto rounded-2xl bg-white p-2 shadow-lift ring-1 ring-navy-100/70">
-          <p className="px-3 py-2 text-xs text-slate-500">Signed in as<br /><span className="font-medium text-navy">{me.email}</span></p>
-          <Link href="/member" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Home className="h-4 w-4" /> My HNW</Link>
-          <Link href="/membership/digital-card" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><QrCode className="h-4 w-4" /> Digital card</Link>
-          <Link href="/member/calendar" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarDays className="h-4 w-4" /> Calendar</Link>
-          <Link href="/member/family-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Users className="h-4 w-4" /> Family</Link>
-          <Link href="/hospitals/upcoming-appointments" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Stethoscope className="h-4 w-4" /> My appointments</Link>
-          <Link href="/telemedicine/consultation-history" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Video className="h-4 w-4" /> My teleconsultations</Link>
-          <Link href="/diagnostics/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><FlaskConical className="h-4 w-4" /> My lab tests</Link>
-          <Link href="/diagnostics/records" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><FolderLock className="h-4 w-4" /> Medical records</Link>
-          {me.organizations.length > 0 && <Link href="/portal/doctor" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Radio className="h-4 w-4" /> Doctor console</Link>}
-          <Link href="/marketplace/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarClock className="h-4 w-4" /> My bookings</Link>
-          <Link href="/partner" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LayoutDashboard className="h-4 w-4" /> Provider portal</Link>
-          {isStaff(me) && <Link href="/admin" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><ShieldCheck className="h-4 w-4" /> HNW admin console</Link>}
-          <Link href="/member/settings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Settings className="h-4 w-4" /> Settings</Link>
-          <Link href="/support/privacy-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Shield className="h-4 w-4" /> Privacy & security</Link>
-          <Link href="/support" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LifeBuoy className="h-4 w-4" /> Help & support</Link>
-          <button onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-danger hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
+          <p className="px-3 py-2 text-xs text-slate-500">{tr('Signed in as')}<br /><span className="font-medium text-navy">{me.email}</span></p>
+          <Link href="/member" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Home className="h-4 w-4" /> {tr('My HNW')}</Link>
+          <Link href="/membership/digital-card" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><QrCode className="h-4 w-4" /> {tr('Digital card')}</Link>
+          <Link href="/member/calendar" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarDays className="h-4 w-4" /> {tr('Calendar')}</Link>
+          <Link href="/member/family-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Users className="h-4 w-4" /> {tr('Family')}</Link>
+          <Link href="/hospitals/upcoming-appointments" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Stethoscope className="h-4 w-4" /> {tr('My appointments')}</Link>
+          <Link href="/telemedicine/consultation-history" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Video className="h-4 w-4" /> {tr('My teleconsultations')}</Link>
+          <Link href="/diagnostics/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><FlaskConical className="h-4 w-4" /> {tr('My lab tests')}</Link>
+          <Link href="/diagnostics/records" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><FolderLock className="h-4 w-4" /> {tr('Medical records')}</Link>
+          {me.organizations.length > 0 && <Link href="/portal/doctor" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Radio className="h-4 w-4" /> {tr('Doctor console')}</Link>}
+          <Link href="/marketplace/bookings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><CalendarClock className="h-4 w-4" /> {tr('My bookings')}</Link>
+          <Link href="/partner" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LayoutDashboard className="h-4 w-4" /> {tr('Provider portal')}</Link>
+          {isStaff(me) && <Link href="/admin" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><ShieldCheck className="h-4 w-4" /> {tr('HNW admin console')}</Link>}
+          <Link href="/member/settings" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Settings className="h-4 w-4" /> {tr('Settings')}</Link>
+          <Link href="/support/privacy-dashboard" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><Shield className="h-4 w-4" /> {tr('Privacy & security')}</Link>
+          <Link href="/support" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft"><LifeBuoy className="h-4 w-4" /> {tr('Help & support')}</Link>
+          <button onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-danger hover:bg-red-50"><LogOut className="h-4 w-4" /> {tr('Sign out')}</button>
         </div>
       )}
     </div>
@@ -134,6 +155,7 @@ function AccountMenu() {
 }
 
 export function SiteHeader() {
+  const tr = useT();
   const { data: me } = useMe();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -141,7 +163,7 @@ export function SiteHeader() {
   const isActive = (m: (typeof MENUS)[number]) => (m.href ? (m.href === '/' ? path === '/' : path.startsWith(m.href)) : !!m.items?.some((i) => path.startsWith(i.href)));
   return (
     <header className="no-print sticky top-0 z-40 border-b border-navy-100/50 bg-white/90 backdrop-blur-xl">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">{tr('Skip to content')}</a>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Wordmark />
         <nav className="hidden items-center lg:flex" aria-label="Primary">
@@ -150,13 +172,14 @@ export function SiteHeader() {
               <Dropdown key={m.label} label={m.label} items={m.items} active={isActive(m)} />
             ) : (
               <Link key={m.label} href={m.href!} className={cn('relative whitespace-nowrap px-2 py-2 text-sm font-medium xl:px-3 xl:text-[15px]', m.label === 'About HNW' && 'hidden xl:block', isActive(m) ? 'text-navy' : 'text-slate-700 hover:text-navy')}>
-                {m.label}
+                {tr(m.label)}
                 {isActive(m) && <span className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full bg-orange" />}
               </Link>
             ),
           )}
         </nav>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <LangSwitch />
           <Link href="/marketplace/search" aria-label="Search" className="hidden h-10 w-10 sm:grid place-items-center rounded-full ring-1 ring-navy-100 text-navy hover:bg-soft"><Search className="h-[18px] w-[18px]" /></Link>
           {me ? (
             <>
@@ -168,8 +191,8 @@ export function SiteHeader() {
             </>
           ) : (
             <>
-              <LinkButton href="/login" variant="secondary" className="hidden px-6 sm:inline-flex">Login</LinkButton>
-              <LinkButton href="/register" variant="accent" className="px-6">Join HNW</LinkButton>
+              <LinkButton href="/login" variant="secondary" className="hidden px-6 sm:inline-flex">{tr('Login')}</LinkButton>
+              <LinkButton href="/register" variant="accent" className="px-6">{tr('Join HNW')}</LinkButton>
             </>
           )}
           <button className="grid h-10 w-10 place-items-center rounded-full lg:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>
@@ -183,16 +206,16 @@ export function SiteHeader() {
           {MENUS.map((m) => (
             <div key={m.label} className="py-1">
               {m.href ? (
-                <Link href={m.href} className="block rounded-xl px-3 py-2 font-semibold text-navy hover:bg-soft">{m.label}</Link>
+                <Link href={m.href} className="block rounded-xl px-3 py-2 font-semibold text-navy hover:bg-soft">{tr(m.label)}</Link>
               ) : (
                 <>
-                  <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wider text-orange">{m.label}</p>
-                  {m.items!.map((i) => <Link key={i.href} href={i.href} className="block rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft">{i.label}</Link>)}
+                  <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wider text-orange">{tr(m.label)}</p>
+                  {m.items!.map((i) => <Link key={i.href} href={i.href} className="block rounded-xl px-3 py-2 text-sm text-navy hover:bg-soft">{tr(i.label)}</Link>)}
                 </>
               )}
             </div>
           ))}
-          {!me && <LinkButton href="/login" variant="secondary" className="mt-2 w-full">Login</LinkButton>}
+          {!me && <LinkButton href="/login" variant="secondary" className="mt-2 w-full">{tr('Login')}</LinkButton>}
         </nav>
       )}
     </header>

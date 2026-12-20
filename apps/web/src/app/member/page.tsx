@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Bell, CalendarClock, CheckCircle2, Circle, CreditCard, Gift, QrCode, Search, ShieldCheck, Sparkles, Stethoscope, UserRound } from 'lucide-react';
 import { Card, CardBody, CardHeader, ErrorState, LoadingBlock, Stat, buttonClass, cn } from '@hnw/ui';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { RequireAuth, type Me } from '@/lib/session';
 import type { MyMembership } from '@/lib/membership';
 import { fmtValid } from '@/lib/membership';
@@ -71,6 +72,7 @@ function ForYou() {
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
 function Dashboard({ me }: { me: Me }) {
+  const tr = useT();
   const q = useQuery({ queryKey: ['member-home'], queryFn: () => api<Home>('/member/home') });
   if (q.isLoading) return <LoadingBlock rows={8} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -84,7 +86,7 @@ function Dashboard({ me }: { me: Me }) {
       <WelcomeBanner
         image={IMG.familyHome}
         eyebrow={`HNW member${h.profile.city ? ` · ${h.profile.city}` : ''}`}
-        title={`${greeting()}, ${first}`}
+        title={`${tr(greeting())}, ${first}`}
         description={m?.status === 'ACTIVE' ? `Your ${m.plan.name} membership is active until ${fmtDate(m.endsAt)}.` : 'Finish setting up to start using HNW benefits.'}
         actions={<>
           <Link href="/membership/digital-card" className={buttonClass({ variant: 'accent' })}><QrCode className="h-4 w-4" /> My card</Link>
@@ -121,12 +123,12 @@ function Dashboard({ me }: { me: Me }) {
 
       <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
         <Card>
-          <CardHeader title="Your benefits" description={m?.status === 'ACTIVE' ? `Live in ${m.city}` : undefined} action={<Link href="/membership/benefit-ledger" className="text-sm font-medium text-orange-600 hover:underline">Ledger →</Link>} />
+          <CardHeader title={tr('Your benefits')} description={m?.status === 'ACTIVE' ? `Live in ${m.city}` : undefined} action={<Link href="/membership/benefit-ledger" className="text-sm font-medium text-orange-600 hover:underline">Ledger →</Link>} />
           <CardBody>{m?.status === 'ACTIVE' ? <BenefitBalances benefits={m.benefits} /> : <div className="text-sm text-slate-600">No active membership. <Link href="/membership/card-comparison" className="font-semibold text-orange-600 underline">Compare cards</Link></div>}</CardBody>
         </Card>
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Coming up" action={<Link href="/hospitals/upcoming-appointments" className="text-sm font-medium text-orange-600 hover:underline">All appointments →</Link>} />
+            <CardHeader title={tr('Coming up')} action={<Link href="/hospitals/upcoming-appointments" className="text-sm font-medium text-orange-600 hover:underline">All appointments →</Link>} />
             <CardBody>
               {h.bookings.upcoming.length === 0 && h.appointments.length === 0 ? <p className="text-sm text-slate-500">Nothing scheduled. <Link href="/hospitals" className="font-medium text-orange-600 underline">Book an OPD visit</Link></p> : (
                 <ul className="divide-y divide-navy-50">
@@ -147,7 +149,7 @@ function Dashboard({ me }: { me: Me }) {
             </CardBody>
           </Card>
           <Card>
-            <CardHeader title="Latest updates" action={<Link href="/notifications" className="text-sm font-medium text-orange-600 hover:underline">All →</Link>} />
+            <CardHeader title={tr('Latest updates')} action={<Link href="/notifications" className="text-sm font-medium text-orange-600 hover:underline">All →</Link>} />
             <CardBody>
               {h.notifications.latest.length === 0 ? <p className="text-sm text-slate-500">No updates yet.</p> : (
                 <ul className="space-y-3">
