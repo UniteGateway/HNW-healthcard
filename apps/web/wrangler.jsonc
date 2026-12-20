@@ -1,0 +1,12 @@
+{
+  // HNW website on Cloudflare Workers, built with OpenNext.
+  // Deployed by .github/workflows/deploy-cloudflare.yml. The worker name can be
+  // overridden in that workflow with the CF_WORKER_NAME repository variable.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hnw-platform",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true }
+}

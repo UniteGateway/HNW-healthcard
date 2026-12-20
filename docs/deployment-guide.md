@@ -42,3 +42,37 @@ A free-tier demo for showing the platform. It is **not** a production deployment
 Demo limits: the Render free server sleeps after 15 minutes idle (first request then takes about a minute); uploaded files are stored on the server's temporary disk and are lost on restart; live updates (queues, doctor status) don't connect across the two domains, so pages refresh on load instead; `HNW_DEMO_MODE=true` shows sign-in and verification codes on screen.
 
 Before any real member uses it: remove `HNW_DEMO_MODE` and `SEED_DEMO_DATA`, connect real payment, SMS, email, video and storage providers, move to paid plans with backups, and complete `docs/go-live-checklist.md`.
+
+## Cloudflare Workers website (GitHub Actions)
+
+The website can also run on Cloudflare Workers, built with OpenNext
+(`apps/web/open-next.config.ts`, `apps/web/wrangler.jsonc`). The workflow
+`.github/workflows/deploy-cloudflare.yml` builds and deploys it on every push to
+`main`, or by hand from **Actions → Deploy website to Cloudflare → Run workflow**.
+
+It changes **only** the worker named by `CF_WORKER_NAME` (default `hnw-platform`,
+i.e. `https://hnw-platform.<subdomain>.workers.dev`). Other workers and sites on the
+Cloudflare account are not touched.
+
+One-time setup in GitHub → **Settings → Secrets and variables → Actions**:
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `CLOUDFLARE_API_TOKEN` | A Cloudflare API token made from the **Edit Cloudflare Workers** template, limited to this account |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers & Pages → Account ID |
+| Variable | `API_URL` | The HNW server address the site should use, without a trailing `/` |
+| Variable | `CF_WORKER_NAME` | Optional; only if the worker isn't called `hnw-platform` |
+
+Until the two secrets and `API_URL` exist, the workflow skips the deploy and shows a
+warning; it never fails a merge.
+
+Notes:
+- **The server isn't deployed by this workflow.** Only the website is. `API_URL` must
+  point at a running HNW server (Render via `render.yaml`, or any other host). The
+  server's `WEB_ORIGIN` and `WEBAUTHN_RP_ID` must match the workers.dev address.
+- **Size:** the compressed worker is about 7.6 MB, above the 3 MB limit of the free
+  Workers plan. It needs the Workers Paid plan (10 MB limit).
+- **Next.js version:** OpenNext refuses Next.js 15 after its support window, so the
+  build passes `--dangerouslyUseUnsupportedNextVersion`. Upgrading to Next.js 16 removes
+  the flag and should be planned before real users.
+- Never commit the API token. Store it only as a GitHub secret.
