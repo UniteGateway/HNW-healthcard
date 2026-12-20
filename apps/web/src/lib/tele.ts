@@ -29,7 +29,7 @@ export interface Consult {
   queue: { position: number; waitMinutes: number } | null;
   doctor: TeleDoctor; patient: TelePatient | null; notes: TeleNotes | null; hasNotes: boolean;
   prescription: { id: string; code: string; issuedAt: string; validUntil: string; body: RxBody } | { restricted: true; code: string } | null;
-  shares: Array<{ id: string; title: string; createdAt: string; revokedAt: string | null; content: string | null }>;
+  shares: Array<{ id: string; title: string; createdAt: string; revokedAt: string | null; content: string | null; recordId?: string | null; hasFile?: boolean }>;
   feedback: { rating: number; comment: string | null } | null;
   viewer: 'patient' | 'doctor' | 'support'; restricted: boolean; isDemo: boolean;
 }

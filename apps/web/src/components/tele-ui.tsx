@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Clock3, Languages, MessageSquare, Mic, MicOff, Phone, PhoneOff, Send, ShieldAlert, Star, Video, VideoOff } from 'lucide-react';
 import { Badge, Button, Card, Input, cn } from '@hnw/ui';
 import { RX_LIST_LABEL, TELE_STATUS_LABEL, type TeleStatus } from '@hnw/validation';
+import { useWebRtcCall, type CallState } from '@/lib/webrtc';
 import { api } from '@/lib/api';
 import { fmtDate, fmtDateTime, fmtTime, formatINR } from '@/lib/format';
 import { CONSULT_LABEL, CONSULT_TONE, MODE_LABEL, SEX_LABEL, type ChatMessage, type ConsultMode, type ConsultStatus, type RxBody, type TeleDoctor } from '@/lib/tele';
@@ -91,11 +92,21 @@ export function TeleUrgentNotice({ className, compact }: { className?: string; c
   );
 }
 
+function MediaView({ stream, muted, className, label }: { stream: MediaStream | null; muted?: boolean; className?: string; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => { if (ref.current) ref.current.srcObject = stream; }, [stream]);
+  return <video ref={ref} autoPlay playsInline muted={muted} aria-label={label} className={className} />;
+}
+
+const CALL_STATE_LABEL: Record<CallState, string> = {
+  idle: 'Starting…', media: 'Asking for microphone and camera…', waiting: 'Waiting for the other person to join…', connecting: 'Connecting…', connected: 'Connected', failed: 'Couldn’t connect', ended: 'Call ended',
+};
+
 /**
- * The call stage. With the sandbox video provider no audio or video is transmitted: it shows the call layout and
- * controls so the workflow can be tested end to end, and says so plainly.
+ * The call stage: a direct browser-to-browser audio or video call (WebRTC). Only the connection set-up passes
+ * through HNW, over the signed-in socket; audio and video go between the two browsers, encrypted.
  */
-export function CallStage({ consultId, mode, otherName, selfName, startedAt, live }: { consultId: string; mode: ConsultMode; otherName: string; selfName: string; startedAt: string | null; live: boolean }) {
+export function CallStage({ consultId, mode, otherName, selfName, startedAt, live, role }: { consultId: string; mode: ConsultMode; otherName: string; selfName: string; startedAt: string | null; live: boolean; role: 'patient' | 'doctor' }) {
   const [mic, setMic] = useState(true);
   const [cam, setCam] = useState(mode === 'VIDEO');
   const [now, setNow] = useState(Date.now());
@@ -103,35 +114,44 @@ export function CallStage({ consultId, mode, otherName, selfName, startedAt, liv
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const tok = useQuery({ queryKey: ['tele', 'call', consultId], enabled: live && mode !== 'CHAT', queryFn: () => api<{ provider: string; live: boolean; token: string | null }>(`/tele/consults/${consultId}/call`), staleTime: 60_000 });
+  const tok = useQuery({ queryKey: ['tele', 'call', consultId], enabled: live && mode !== 'CHAT', queryFn: () => api<{ provider: string; live: boolean; token: string | null; peerToPeer?: boolean; iceServers?: RTCIceServer[] }>(`/tele/consults/${consultId}/call`), staleTime: 60 * 60_000 });
+  const call = useWebRtcCall({ consultId, role, video: mode === 'VIDEO', enabled: live && mode !== 'CHAT' && !!tok.data?.peerToPeer, iceServers: tok.data?.iceServers });
   const secs = startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0;
   const clock = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+  const showRemoteVideo = mode === 'VIDEO' && call.remote && call.remoteMedia.cam && call.state === 'connected';
   return (
-    <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-white shadow-card">
+    <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-white shadow-card" data-call-state={call.state}>
       <div aria-hidden className="absolute -right-16 -top-16 -z-10 h-64 w-64 rounded-full bg-orange/20 blur-3xl" />
-      <div className="flex items-center justify-between px-5 pt-4 text-xs text-white/70">
+      <div className="relative z-10 flex items-center justify-between px-5 pt-4 text-xs text-white/70">
         <span className="inline-flex items-center gap-1.5"><span className={cn('h-2 w-2 rounded-full', live ? 'animate-pulse bg-red-500' : 'bg-white/40')} aria-hidden />{live ? `${MODE_LABEL[mode]} call · ${clock}` : 'Call ended'}</span>
-        <span>End-to-end encrypted in production</span>
+        <span role="status">{CALL_STATE_LABEL[call.state]}</span>
       </div>
-      <div className="grid min-h-[260px] place-items-center px-6 py-8 sm:min-h-[320px]">
-        <div className="text-center">
-          <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-white/10 text-3xl font-bold ring-4 ring-white/10">{initials(otherName)}</span>
-          <p className="mt-3 text-lg font-semibold">{otherName}</p>
-          <p className="text-sm text-white/60">{mode === 'VIDEO' ? (live ? 'Video connected' : 'Video') : 'Voice call'}</p>
-        </div>
+      <div className="relative grid min-h-[260px] place-items-center px-6 py-8 sm:min-h-[360px]">
+        {mode === 'VIDEO' && <MediaView stream={call.remote} label={`${otherName}’s video`} className={cn('absolute inset-0 h-full w-full object-cover', !showRemoteVideo && 'invisible')} />}
+        {mode !== 'VIDEO' && call.remote && <MediaView stream={call.remote} label={`${otherName}’s audio`} className="hidden" />}
+        {!showRemoteVideo && (
+          <div className="text-center">
+            <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-white/10 text-3xl font-bold ring-4 ring-white/10">{initials(otherName)}</span>
+            <p className="mt-3 text-lg font-semibold">{otherName}</p>
+            <p className="text-sm text-white/60">{call.state === 'connected' ? (mode === 'VIDEO' ? 'Camera off' : 'Voice call') : CALL_STATE_LABEL[call.state]}{call.state === 'connected' && !call.remoteMedia.mic ? ' · muted' : ''}</p>
+          </div>
+        )}
       </div>
       {mode === 'VIDEO' && (
-        <div className="absolute bottom-20 right-4 grid h-24 w-32 place-items-center rounded-2xl bg-navy-600/80 text-sm ring-1 ring-white/20 sm:h-28 sm:w-40">
-          {cam ? <span className="font-semibold">{initials(selfName)} · You</span> : <VideoOff className="h-5 w-5 text-white/60" aria-label="Camera off" />}
+        <div className="absolute bottom-20 right-4 z-10 grid h-24 w-32 place-items-center overflow-hidden rounded-2xl bg-navy-600/80 text-sm ring-1 ring-white/20 sm:h-28 sm:w-40">
+          {cam && call.local ? <MediaView stream={call.local} muted label="Your camera" className="h-full w-full scale-x-[-1] object-cover" /> : cam ? <span className="font-semibold">{initials(selfName)} · You</span> : <VideoOff className="h-5 w-5 text-white/60" aria-label="Camera off" />}
         </div>
       )}
-      <div className="flex items-center justify-center gap-3 pb-5">
-        <button type="button" onClick={() => setMic((v) => !v)} aria-pressed={!mic} aria-label={mic ? 'Mute' : 'Unmute'} className={cn('grid h-12 w-12 place-items-center rounded-full transition', mic ? 'bg-white/15 hover:bg-white/25' : 'bg-white text-navy')}>{mic ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}</button>
-        {mode === 'VIDEO' && <button type="button" onClick={() => setCam((v) => !v)} aria-pressed={!cam} aria-label={cam ? 'Turn camera off' : 'Turn camera on'} className={cn('grid h-12 w-12 place-items-center rounded-full transition', cam ? 'bg-white/15 hover:bg-white/25' : 'bg-white text-navy')}>{cam ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}</button>}
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-red-500/90" aria-hidden><PhoneOff className="h-5 w-5" /></span>
+      <div className="relative z-10 flex items-center justify-center gap-3 pb-5">
+        <button type="button" onClick={() => { setMic((v) => { call.setTrack('audio', !v, cam); return !v; }); }} aria-pressed={!mic} aria-label={mic ? 'Mute' : 'Unmute'} className={cn('grid h-12 w-12 place-items-center rounded-full transition', mic ? 'bg-white/15 hover:bg-white/25' : 'bg-white text-navy')}>{mic ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}</button>
+        {mode === 'VIDEO' && <button type="button" onClick={() => { setCam((v) => { call.setTrack('video', !v, mic); return !v; }); }} aria-pressed={!cam} aria-label={cam ? 'Turn camera off' : 'Turn camera on'} className={cn('grid h-12 w-12 place-items-center rounded-full transition', cam ? 'bg-white/15 hover:bg-white/25' : 'bg-white text-navy')}>{cam ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}</button>}
+        {call.state === 'failed' && <button type="button" onClick={() => call.retry()} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy">Try again</button>}
       </div>
-      {tok.data && !tok.data.live && (
-        <p className="border-t border-white/10 bg-black/20 px-5 py-2.5 text-center text-xs text-white/70">Test mode: no audio or video is transmitted. A video provider has to be connected before real calls can take place. Use the chat to talk.</p>
+      {(call.error || call.state === 'failed') && (
+        <p className="relative z-10 border-t border-white/10 bg-black/30 px-5 py-2.5 text-center text-xs text-white/80">{call.error || 'Your networks couldn’t connect directly. Try again, switch to another network, or use the chat.'}</p>
+      )}
+      {tok.data && !tok.data.peerToPeer && !tok.data.live && (
+        <p className="relative z-10 border-t border-white/10 bg-black/20 px-5 py-2.5 text-center text-xs text-white/70">Test mode: no audio or video is transmitted. Use the chat to talk.</p>
       )}
     </div>
   );

@@ -1368,6 +1368,8 @@ model TeleShare {
   consult       TeleConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
   title         String
   contentCipher String
+  /// A record from the member's medical vault shared into the consultation (file opened by the doctor is logged).
+  recordId      String?
   revokedAt     DateTime?
   createdAt     DateTime    @default(now())
 

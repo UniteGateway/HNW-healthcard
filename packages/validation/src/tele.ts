@@ -177,7 +177,9 @@ export const teleRequestSchema = z
 export type TeleRequestInput = z.infer<typeof teleRequestSchema>;
 
 export const teleMessageSchema = z.object({ body: z.string().trim().min(1).max(2000) });
-export const teleShareSchema = z.object({ title: z.string().trim().min(2).max(120), content: z.string().trim().min(2).max(5000) });
+export const teleShareSchema = z
+  .object({ title: z.string().trim().max(120).optional().or(z.literal('')), content: z.string().trim().max(5000).optional().or(z.literal('')), recordId: z.string().max(40).optional().or(z.literal('')) })
+  .refine((v) => !!v.recordId || ((v.title ?? '').length >= 2 && (v.content ?? '').length >= 2), { message: 'Choose a record from your vault, or give a title and the report text' });
 
 export const teleNotesSchema = z.object({
   history: z.string().trim().min(3).max(3000),
