@@ -39,6 +39,7 @@ import { seedWellness } from './seed-wellness';
 import { seedWealth } from './seed-wealth';
 import { seedKiosk } from './seed-kiosk';
 import { seedStays } from './seed-stays';
+import { seedLegal } from './seed-legal';
 import { seedMember } from './seed-member';
 
 const BED_TITLES: Record<string, string> = { GENERAL_WARD: 'General ward', SEMI_PRIVATE: 'Semi-private', PRIVATE: 'Private room', ICU: 'ICU', HDU: 'HDU', NICU: 'NICU', PICU: 'PICU', ISOLATION: 'Isolation', DAYCARE: 'Day-care' };
@@ -249,6 +250,7 @@ async function main() {
     console.log('Wealth seed:', JSON.stringify(await seedWealth(prisma)));
     console.log('Kiosk seed:', JSON.stringify(await seedKiosk(prisma)));
     console.log('Hospital stays seed:', JSON.stringify(await seedStays(prisma)));
+    console.log('Legal seed:', JSON.stringify(await seedLegal(prisma)));
     return;
   }
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -641,6 +643,7 @@ async function main() {
   await seedWealth(prisma);
   await seedKiosk(prisma);
   await seedStays(prisma);
+  await seedLegal(prisma);
   const counts = {
     users: await prisma.user.count(),
     organizations: await prisma.organization.count(),

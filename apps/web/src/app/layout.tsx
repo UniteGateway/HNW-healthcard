@@ -3,6 +3,7 @@ import '@fontsource-variable/plus-jakarta-sans';
 import './globals.css';
 import { Providers } from './providers';
 import { SiteFooter, SiteHeader } from '@/components/site-header';
+import { LegalAcceptBanner } from '@/components/legal-banner';
 import { A11Y_BOOT, A11yProvider } from '@/components/a11y-provider';
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <A11yProvider />
           <SiteHeader />
+          <LegalAcceptBanner />
           <main id="main" className="min-h-[60vh]">{children}</main>
           <SiteFooter />
         </Providers>

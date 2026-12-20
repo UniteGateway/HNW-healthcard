@@ -116,7 +116,7 @@ export class PrivacyService {
       this.prisma.notification.findMany({ where: { userId: id } }),
       this.prisma.session.findMany({ where: { userId: id }, select: { createdAt: true, lastSeenAt: true, userAgent: true, revokedAt: true } }),
     ]);
-    const [family, addresses, deliveries, passkeys, saved, identity, stays] = await Promise.all([
+    const [family, addresses, deliveries, passkeys, saved, identity, stays, legal] = await Promise.all([
       this.prisma.familyMember.findMany({ where: { userId: id }, include: { cards: { select: { cardNumber: true, status: true, issuedAt: true, revokedAt: true } } } }),
       this.prisma.address.findMany({ where: { userId: id } }),
       this.prisma.cardDelivery.findMany({ where: { userId: id } }),
@@ -124,6 +124,7 @@ export class PrivacyService {
       this.prisma.savedService.findMany({ where: { userId: id } }),
       this.prisma.identityCheck.findMany({ where: { userId: id } }),
       this.prisma.admission.findMany({ where: { userId: id }, include: { billItems: true, payments: true } }),
+      this.prisma.legalAcceptance.findMany({ where: { userId: id }, select: { slug: true, version: true, acceptedAt: true } }),
     ]);
     const doc = {
       about: 'Your data held by HNW — Health & Wealth. Files in your medical vault can be downloaded from the vault itself; this export lists them. Encrypted fields are shown decrypted.',
@@ -132,7 +133,7 @@ export class PrivacyService {
       hospitalAppointments: readable(appointments), teleconsultations: readable(teleconsults), prescriptions: readable(prescriptions), labBookings: readable(labBookings),
       medicalRecords: readable(records), recordShares: readable(shares), recordAccessLog: readable(accesses), marketplaceBookings: readable(bookings),
       supportRequests: readable(tickets), notifications: readable(notifications), signInSessions: readable(sessions),
-      familyMembers: readable(family), addresses: readable(addresses), printedCards: readable(deliveries), passkeys: readable(passkeys), savedServices: readable(saved), identityChecks: readable(identity), hospitalStays: readable(stays),
+      familyMembers: readable(family), addresses: readable(addresses), printedCards: readable(deliveries), passkeys: readable(passkeys), savedServices: readable(saved), identityChecks: readable(identity), hospitalStays: readable(stays), legalAcceptances: legal,
     };
     const bytes = Buffer.from(JSON.stringify(doc, null, 2), 'utf8');
     const file = await this.storage.saveGenerated(bytes, `hnw-data-export-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', { userId: id });

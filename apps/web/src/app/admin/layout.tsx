@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
-  Activity, BarChart3, Inbox, Newspaper, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
+  Activity, BarChart3, Inbox, Newspaper, Scale, CalendarClock, CreditCard, FileCheck2, FlaskConical, Gauge, Gavel, Gift, Headphones, Hospital, IndianRupee, KeyRound, LayoutGrid,
   Building2, MonitorSmartphone, Droplet, MessagesSquare, Trophy, LineChart, Megaphone, Pill, Package, Receipt, ScrollText, ShieldAlert, ShieldCheck, ShoppingBag, Stethoscope, Store, Truck, Users, UserX, Wallet, Landmark, type LucideIcon,
 } from 'lucide-react';
 import { Badge, Notice, cn } from '@hnw/ui';
@@ -55,6 +55,7 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
   ] },
   { title: 'Website', items: [
     { href: '/admin/content', label: 'Website content', icon: Newspaper, perm: 'content.manage' },
+    { href: '/admin/legal', label: 'Legal documents', icon: Scale, perm: 'content.manage' },
     { href: '/admin/enquiries', label: 'Website enquiries', icon: Inbox, perm: 'enquiries.handle' },
   ] },
   { title: 'Trust & safety', items: [

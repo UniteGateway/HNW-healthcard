@@ -4347,3 +4347,35 @@ model AdmissionPayment {
 
   @@index([admissionId])
 }
+
+/// A version of a legal document (terms, privacy notice, refund rules…). Published versions are never edited.
+model LegalDocument {
+  id            String    @id @default(cuid())
+  slug          String
+  version       Int
+  title         String
+  body          String
+  summary       String?
+  status        String    @default("DRAFT")
+  effectiveAt   DateTime?
+  createdById   String
+  publishedById String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([slug, version])
+  @@index([slug, status])
+}
+
+/// A member's acceptance of one version of a legal document. Kept as evidence; never deleted with the account's other data.
+model LegalAcceptance {
+  id          String   @id @default(cuid())
+  userId      String
+  documentId  String
+  slug        String
+  version     Int
+  acceptedAt  DateTime @default(now())
+
+  @@unique([userId, documentId])
+  @@index([userId, slug])
+}

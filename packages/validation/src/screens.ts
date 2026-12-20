@@ -98,7 +98,7 @@ const OVERRIDES: Record<string, Partial<ScreenDef>> = {
   'M01-018': { status: 'IMPLEMENTED', api: ['GET /api/site/content?kind=ARTICLE', 'GET /api/site/content/:slug'], db: ['SiteContent'], tests: 'api+e2e' },
   'M01-019': { status: 'IMPLEMENTED', api: ['POST /api/site/enquiries (CONTACT)'], db: ['Enquiry'], tests: 'api+e2e' },
   'M01-020': { status: 'IMPLEMENTED', api: [], tests: 'e2e' },
-  'M01-021': { status: 'PARTIAL', api: [], tests: 'e2e' },
+  'M01-021': { status: 'IMPLEMENTED', api: ['GET /api/legal', 'GET /api/legal/:slug', 'GET /api/me/legal', 'POST /api/me/legal/accept', 'POST /api/admin/legal'], db: ['LegalDocument', 'LegalAcceptance'], tests: 'api+e2e' },
   'M01-022': { status: 'IMPLEMENTED', api: ['GET /api/site/content?kind=JOB', 'POST /api/site/enquiries (CAREERS)'], db: ['SiteContent', 'Enquiry'], tests: 'api+e2e' },
   'M02-004': { route: '/login', status: 'IMPLEMENTED', api: ['POST /api/auth/login', 'POST /api/auth/otp/verify'], db: ['User', 'Session', 'OtpChallenge'], tests: 'api+e2e' },
   'M02-005': { route: '/auth/mobile-otp', status: 'IMPLEMENTED', api: ['POST /api/auth/otp/request', 'POST /api/auth/otp/verify'], db: ['OtpChallenge', 'User', 'Session'], tests: 'api' },
