@@ -23,7 +23,16 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
     signal: init.signal,
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: unknown = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // A text or HTML page instead of JSON means the request never reached the HNW server (not configured,
+      // asleep or restarting) — say so plainly rather than showing a parser error.
+      throw new ApiError('HNW’s server isn’t responding right now. If the demo server was asleep, wait about a minute and tap Try again.', res.status || 503, {});
+    }
+  }
   if (!res.ok) {
     const body = (data ?? {}) as ApiError['body'];
     let msg = typeof body.message === 'string' ? body.message : Array.isArray(body.message) ? body.message.join(', ') : res.statusText;

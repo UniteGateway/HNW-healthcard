@@ -19,8 +19,8 @@ export default function HealthSolutions() {
           { icon: HeartPulse, title: 'Medical records vault', text: 'Reports, summaries and uploads in one encrypted vault. Share with a doctor for up to 90 days and withdraw any time.', href: '/diagnostics/records', status: 'live' },
           { icon: BedDouble, title: 'Infrastructure marketplace', text: 'Hospitals and eligible members can request operation theatres, beds, clinical staff and equipment from verified owners.', href: '/marketplace', status: 'live' },
           { icon: Pill, title: 'Pharmacy', text: 'Medicines from licensed pharmacies, with prescription checks as the law requires.', href: '/pharmacy', status: 'live' },
-          { icon: Droplet, title: 'Blood bank network', text: 'Availability from licensed blood banks and a donor programme.', href: '/blood-bank', status: 'soon' },
-          { icon: Baby, title: 'BSquare for children', text: 'Growth tracking and screenings with parental consent, reviewed by professionals.', href: '/bsquare', status: 'soon' },
+          { icon: Droplet, title: 'Blood bank network', text: 'Availability from licensed blood banks and a donor programme.', href: '/blood-bank', status: 'live' },
+          { icon: Baby, title: 'BSquare for children', text: 'Growth tracking and screenings with parental consent, reviewed by professionals.', href: '/bsquare', status: 'live' },
           { icon: Stethoscope, title: 'Doctor network', text: 'Browse verified doctors by specialty and city, with their hospital and online availability.', href: '/doctor-network', status: 'live' },
         ]} />
       </Section>
