@@ -537,7 +537,7 @@ await adm.page.setViewportSize({ width: 1280, height: 800 });
 ok(adm.errors.length === 0, `no console errors (super admin pages): ${adm.errors.slice(0, 2).join(' | ')}`);
 {
   const sup = await session('support@hnw-demo.example');
-  await visit(sup, '/admin', /Support desk|support/i, 'support agent lands on the support desk');
+  await visit(sup, '/admin', 'Support desk', 'support agent lands on the support desk');
   await sup.page.goto(`${BASE}/admin/payments`);
   ok(await sup.page.getByText(/can’t open this page/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'support agent cannot open payments');
   ok((await sup.page.request.get(`${BASE}/api/admin/executive`)).status() === 403, 'support agent gets 403 from the executive API');
