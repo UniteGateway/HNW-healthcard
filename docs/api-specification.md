@@ -215,3 +215,17 @@ Visits (live kiosk and verified operator required): `POST /kiosk/sessions` (card
 Sales and maintenance: `POST /kiosk/sales` (idempotent; returns the activation code once), `POST /kiosk/tickets`, `PATCH /kiosk/tickets/:id`.
 Members (own data only): `GET /kiosk/my-visits`, `PATCH /kiosk/my-visits/:id/referral` (BOOKED or DISMISSED).
 Admin (`kiosks.manage`): `GET /admin/kiosks`, `PATCH /admin/kiosks/:id` (ACTIVE, SUSPENDED or CLOSED with a reason), `PUT /admin/kiosks/fees`, `POST /admin/kiosks/operators/:orgId/payout`.
+
+## Hospital stays (Module 05)
+Members: `POST /admissions` (planned-stay request to a hospital; never an emergency booking), `GET /admissions/mine`, `GET /admissions/:id`, `POST /admissions/:id/checklist`, `POST /admissions/:id/payment-mode` (self-pay, cashless or reimbursement with insurer details), `POST /admissions/:id/cancel`, `POST /admissions/:id/claim`.
+Hospitals (organisation staff): `GET /orgs/:orgId/admissions`, `POST /admissions/:id/accept` (bed verified within 2 hours), `POST …/decline`, `POST …/hospital-cancel`, `POST …/hospital-checklist`, `POST …/admit`, `POST …/preauth`, `POST …/discharge` (summary by a verified doctor), `POST …/bill/items`, `DELETE …/bill/items/:itemId`, `POST …/bill/finalise`, `POST …/bill/payments`. Lab capacity: `GET /orgs/:orgId/lab/capacity`.
+
+## Telemedicine calls and shared files
+`GET /tele/consults/:id/call` (ICE servers; only the two parties), WebSocket event `call-signal` relayed between the patient and the doctor in an active consultation. `POST /tele/consults/:id/shares` (a vault file the member owns), `POST /tele/consults/:id/shares/:shareId/revoke`, `GET /tele/consults/:id/shares/:shareId/file` (doctor, while the consultation is open; logged).
+
+## Legal documents and identity
+Public: `GET /legal`, `GET /legal/:slug` (current version). Members: `GET /me/legal`, `POST /me/legal/accept`. Admin: `GET/POST /admin/legal`, `GET/PATCH/DELETE /admin/legal/:id`, `POST /admin/legal/:id/publish`. Identity: `GET/POST /me/identity`; admin (`members.manage`): `GET /admin/identity-checks?status=`, `POST /admin/identity-checks/:id/decide`.
+
+## AI & IoT (Module 27)
+AI (members): `GET/PUT /ai/settings` (useHealthData, useFinanceProfile, keepHistory), `POST /ai/ask` (mode GENERAL, HEALTH or FINANCE; 20 a minute; emergency and crisis words are answered by the safety check and never reach the model), `GET /ai/health-summary` and `GET /ai/wellness` (403 without health-data consent), `POST /ai/symptom-guidance` (rule-based care level and online doctors), `GET /ai/reports`, `GET /ai/reports/:id/explain` (own released reports; consent required), `POST /ai/discover` (HNWmart search; never uses health data), `POST /ai/doctor-match` (specialty suggestion and available doctors), `GET /ai/transparency`, `DELETE /ai/history`.
+Devices: `GET/POST /iot/devices` (token returned once; at most 8), `POST /iot/devices/:id/revoke`, `POST /iot/readings` (public; header `x-device-token`; 30 a minute; reading type must match the device; no future or older-than-7-day readings), `POST /iot/readings/manual`, `GET /iot/readings?type=&days=`, `GET /iot/alerts?status=`, `POST /iot/alerts/:id/review` (ACKNOWLEDGE, DISMISS with a note for urgent alerts, BOOK_DOCTOR).

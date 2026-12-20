@@ -9,7 +9,7 @@ export default function FinanceEducationPage() {
   const s = useAiSettings();
   return (
     <AiShell title="Money basics" description="Learn how budgeting, saving, loans, insurance and investing work. Education only, never a recommendation to buy a product.">
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
           <Notice tone="warning" title="Not financial advice">HNW is not a lender, insurer or investment adviser. Products are offered only by licensed partners. For personal advice, speak to a SEBI-registered investment adviser or an IRDAI-licensed agent.</Notice>
           <AiChat mode="FINANCE" placeholder="e.g. What is an emergency fund?" suggestions={['What is an emergency fund?', 'How is an EMI calculated?', 'What does a health insurance waiting period mean?', 'How does a SIP work?']} />

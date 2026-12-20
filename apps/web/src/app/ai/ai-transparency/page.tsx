@@ -29,7 +29,7 @@ function Inner() {
   const d = q.data!;
   const dirty = s.useHealthData !== d.settings.useHealthData || s.useFinanceProfile !== d.settings.useFinanceProfile || s.keepHistory !== d.settings.keepHistory;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <Card>
         <CardHeader title="Your AI log" description="Every time an AI feature ran for you, what it used, and what our safety checks did." action={d.items.length ? <Button size="sm" variant="ghost" loading={clear.isPending} onClick={() => { if (confirm('Delete your whole AI log? This cannot be undone.')) clear.mutate(); }}><Trash2 className="h-4 w-4" /> Delete log</Button> : undefined} />
         <CardBody>

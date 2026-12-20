@@ -17,7 +17,7 @@ const TOOLS = [
 export default function AiAssistantPage() {
   return (
     <AiShell title="AI assistant" description="Help finding HNW services and general health and money information. It supports you and your doctor; it never diagnoses.">
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <AiChat mode="GENERAL" placeholder="Ask about HNW services, booking, wellness…" suggestions={['How do I book a free OPD visit?', 'How do home sample collections work?', 'Tips to sleep better', 'How do I order medicines?']} />
           <AiNote>The assistant gives general information and can be wrong. It does not diagnose, prescribe or give personal financial advice. If something feels urgent, call for help first.</AiNote>

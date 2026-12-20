@@ -34,7 +34,7 @@ function ManualEntry({ devices }: { devices: IotDevice[] }) {
     onSuccess: () => { setV({}); qc.invalidateQueries({ queryKey: ['iot'] }); },
   });
   if (!active.length) return <Notice tone="info">Connect a device first in <Link className="underline" href="/ai/wearable-manager">My devices</Link>.</Notice>;
-  const fields: Array<[string, string]> = type === 'BLOOD_PRESSURE' ? [['systolic', 'Systolic (top)'], ['diastolic', 'Diastolic (bottom)'], ['pulse', 'Pulse']] : type === 'SPO2' ? [['spo2', 'SpO₂ %'], ['pulse', 'Pulse']] : type === 'GLUCOSE' ? [['mgdl', 'mg/dL']] : type === 'TEMPERATURE' ? [['celsius', '°C']] : [['kg', 'kg']];
+  const fields: Array<[string, string]> = type === 'BLOOD_PRESSURE' ? [['systolic', 'Systolic'], ['diastolic', 'Diastolic'], ['pulse', 'Pulse']] : type === 'SPO2' ? [['spo2', 'SpO₂ %'], ['pulse', 'Pulse']] : type === 'GLUCOSE' ? [['mgdl', 'mg/dL']] : type === 'TEMPERATURE' ? [['celsius', '°C']] : [['kg', 'kg']];
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       <Field label="Device" htmlFor="mr-dev"><Select id="mr-dev" value={deviceId} onChange={(e) => { setDeviceId(e.target.value); setV({}); }}>{active.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</Select></Field>
@@ -55,8 +55,8 @@ function Inner() {
   const s = SERIES[type];
   const points = (q.data ?? []).slice().reverse().map((r) => ({ at: r.takenAt, numeric: Number((r.values as unknown as Record<string, number>)[s.key]) })).filter((p) => Number.isFinite(p.numeric));
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap gap-2">
           {TYPES.map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)} className={`rounded-full px-3 py-1.5 text-sm ring-1 ${type === t ? 'bg-navy text-white ring-navy' : 'bg-white text-slate-700 ring-navy-100'}`}>{MEASUREMENT_LABELS[t]}</button>)}
           <Select aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))} className="ml-auto w-36"><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option></Select>

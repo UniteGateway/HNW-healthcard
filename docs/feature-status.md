@@ -273,5 +273,26 @@ Legend: ✅ working with API, persistence and tests · 🟡 partial · ⬜ plann
 | Member kiosk readings page | ✅ | Kiosk loses access 12 hours after the visit |
 | Camera QR scanning, Bluetooth device link, bank payouts | ⏳ | Typed entry today; needs device and payout integrations |
 
+## Last screens — hospital stays, calls, legal, languages, identity
+| Feature | Status | Notes |
+|---|---|---|
+| Hospital map, planned admissions, discharge summaries, bills, insurance coordination | ✅ | Bed verified by the hospital before acceptance; never an emergency booking |
+| Telemedicine audio and video calls; sharing vault files with the doctor | ✅ | Browser-to-browser WebRTC; a TURN relay is needed for strict mobile networks |
+| Versioned legal documents with acceptance | ✅ | Drafts need a lawyer's review |
+| Hindi and Marathi for menus, onboarding and member home | 🟡 | Other pages are English |
+| Identity verification with admin review | ✅ | Sandbox decision in the demo; real partner needed |
+
+## Module 27 — AI & IoT
+| Feature | Status | Notes |
+|---|---|---|
+| AI assistant and money basics chat | ✅ | Test-mode texts until `AI_PROVIDER=claude` and a key are set |
+| Emergency and crisis safety check before any model call | ✅ | 112/108 and Tele-MANAS; never sent to the model |
+| Health summary, wellness ideas, report explainer | ✅ | Separate consent; facts and plain-language words only, no diagnosis |
+| Symptom guidance and doctor matching | ✅ | Fixed rules; suggests a kind of doctor and who is online |
+| Product discovery | ✅ | HNWmart search; never uses health data |
+| Wearables: device tokens, readings, alerts | ✅ | Tokens hashed; readings encrypted; urgent alerts point to 112/108 |
+| AI log, consents and deletion | ✅ | Text kept only if the member chooses |
+| Google Fit, Apple Health, Bluetooth devices | ⏳ | Need partner apps and reviews |
+
 ## Modules 01–28
-Besides the modules above (including Pharmacy, M08 and M19, HNWmart, M10 and M21, Referral & cashback, M11, Fitness & lifestyle, M13, Community, M15, Wealth & finance with the financial partner dashboard, M12 and M22, and Health kiosks, M25), only partner sign-up and admin partner approval are implemented elsewhere; a few more are partially covered by Module 29 screens (`screen-inventory.md`). Everything else is **planned** — routes resolve to an honest "planned" page and are tracked at `/roadmap`.
+All 469 tracked screens are implemented (`screen-inventory.md`). Items marked ⏳ above need outside accounts or partner integrations.

@@ -121,7 +121,7 @@ function Dashboard({ me }: { me: Me }) {
       <QuickActions />
       <ForYou />
 
-      <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title={tr('Your benefits')} description={m?.status === 'ACTIVE' ? `Live in ${m.city}` : undefined} action={<Link href="/membership/benefit-ledger" className="text-sm font-medium text-orange-600 hover:underline">Ledger →</Link>} />
           <CardBody>{m?.status === 'ACTIVE' ? <BenefitBalances benefits={m.benefits} /> : <div className="text-sm text-slate-600">No active membership. <Link href="/membership/card-comparison" className="font-semibold text-orange-600 underline">Compare cards</Link></div>}</CardBody>

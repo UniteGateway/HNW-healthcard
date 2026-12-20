@@ -96,15 +96,15 @@ function Dropdown({ label, items, active }: { label: string; items: NavItem[]; a
   );
 }
 
-function LangSwitch() {
+function LangSwitch({ className = 'hidden md:flex lg:hidden xl:flex text-navy ring-navy-100', dark = false }: { className?: string; dark?: boolean }) {
   const { lang, setLang } = useLang();
   const tr = useT();
   const { data: me } = useMe();
   return (
-    <label className="hidden items-center gap-1 rounded-full px-2 text-sm text-navy ring-1 ring-navy-100 md:flex">
+    <label className={cn('items-center gap-1 rounded-full px-2 text-sm ring-1', className)}>
       <Globe className="h-4 w-4 text-slate-500" aria-hidden />
       <span className="sr-only">{tr('Language')}</span>
-      <select value={lang} onChange={(e) => { const l = e.target.value as 'en' | 'hi' | 'mr'; setLang(l); if (me) void api('/me/details', { method: 'PATCH', body: { language: l } }).catch(() => {}); }} className="h-9 bg-transparent pr-1 text-sm focus:outline-none">
+      <select value={lang} onChange={(e) => { const l = e.target.value as 'en' | 'hi' | 'mr'; setLang(l); if (me) void api('/me/details', { method: 'PATCH', body: { language: l } }).catch(() => {}); }} className={cn('h-9 bg-transparent pr-1 text-sm focus:outline-none', dark && '[&>option]:text-navy')}>
         <option value="en">English</option>
         <option value="hi">हिन्दी</option>
         <option value="mr">मराठी</option>
@@ -126,7 +126,7 @@ function AccountMenu() {
     <div className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 ring-1 ring-navy-100 hover:bg-soft">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-navy-500 to-navy text-xs font-bold text-white">{initials}</span>
-        <span className="hidden max-w-[9rem] truncate text-sm font-medium text-navy xl:inline">{me.name.replace(/\s*\(.*\)/, "")}</span>
+        <span className="hidden max-w-[9rem] truncate text-sm font-medium text-navy 2xl:inline">{me.name.replace(/\s*\(.*\)/, "")}</span>
         <ChevronDown className="h-4 w-4 text-slate-500" />
       </button>
       {open && (
@@ -171,7 +171,7 @@ export function SiteHeader() {
             m.items ? (
               <Dropdown key={m.label} label={m.label} items={m.items} active={isActive(m)} />
             ) : (
-              <Link key={m.label} href={m.href!} className={cn('relative whitespace-nowrap px-2 py-2 text-sm font-medium xl:px-3 xl:text-[15px]', m.label === 'About HNW' && 'hidden xl:block', isActive(m) ? 'text-navy' : 'text-slate-700 hover:text-navy')}>
+              <Link key={m.label} href={m.href!} className={cn('relative whitespace-nowrap px-2 py-2 text-sm font-medium xl:px-3 xl:text-[15px]', m.label === 'About HNW' && 'hidden 2xl:block', isActive(m) ? 'text-navy' : 'text-slate-700 hover:text-navy')}>
                 {tr(m.label)}
                 {isActive(m) && <span className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full bg-orange" />}
               </Link>
@@ -238,6 +238,7 @@ export function SiteFooter() {
             <Logo tone="light" className="h-12 w-auto" />
             <p className="mt-4 max-w-xs text-sm text-navy-200">One Card for Health &amp; Wealth Solutions — a membership ecosystem for health, wellness, finance and lifestyle.</p>
             <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-200 ring-1 ring-red-400/30"><Phone className="h-3.5 w-3.5" /> Emergency? Call 112 · Ambulance 108</p>
+            <div className="mt-4"><LangSwitch className="inline-flex text-white ring-white/30" dark /></div>
           </div>
           {FOOT.map((c) => (
             <div key={c.h}>
